@@ -1,0 +1,39 @@
+<?php
+
+namespace App\Modules\Identity\Http\Requests;
+
+use Illuminate\Foundation\Http\FormRequest;
+
+class RegisterRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function rules(): array
+    {
+        return [
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['nullable', 'email', 'max:255', 'unique:users,email', 'required_without:phone'],
+            'phone' => ['nullable', 'string', 'max:20', 'unique:users,phone', 'required_without:email'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'locale' => ['nullable', 'string', 'in:ar,en'],
+            'device_name' => ['nullable', 'string', 'max:255'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'email.required_without' => 'Please provide either an email address or a phone number.',
+            'phone.required_without' => 'Please provide either a phone number or an email address.',
+        ];
+    }
+}
