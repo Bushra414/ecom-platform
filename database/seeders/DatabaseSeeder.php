@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class DatabaseSeeder extends Seeder
 {
@@ -18,24 +19,43 @@ class DatabaseSeeder extends Seeder
     {
         $this->call(RolesAndPermissionsSeeder::class);
 
-        $user = User::factory()->create([
-            'name' => 'Abdel Aziz Market Admin',
-            'email' => 'admin@shoppingstreets.eg',
-            'phone' => '+201000000001',
-            'password_hash' => Hash::make('AdminSecret123!'),
-            'locale' => 'ar',
-            'status' => 'active',
-        ]);
+        $user = User::firstOrCreate(
+            ['email' => 'admin@shoppingstreets.eg'],
+            [
+                'public_id' => (string) Str::ulid(),
+                'name' => 'Abdel Aziz Market Admin',
+                'phone' => '+201000000001',
+                'password_hash' => Hash::make('AdminSecret123!'),
+                'locale' => 'ar',
+                'status' => 'active',
+            ]
+        );
         $user->assignRole('super_admin');
 
-        $customer = User::factory()->create([
-            'name' => 'Demo Customer',
-            'email' => 'customer@shoppingstreets.eg',
-            'phone' => '+201000000002',
-            'password_hash' => Hash::make('Customer123!'),
-            'locale' => 'ar',
-            'status' => 'active',
-        ]);
+        $customer = User::firstOrCreate(
+            ['email' => 'customer@shoppingstreets.eg'],
+            [
+                'public_id' => (string) Str::ulid(),
+                'name' => 'Demo Customer',
+                'phone' => '+201000000002',
+                'password_hash' => Hash::make('Customer123!'),
+                'locale' => 'ar',
+                'status' => 'active',
+            ]
+        );
         $customer->assignRole('customer');
+
+        $merchant = User::firstOrCreate(
+            ['email' => 'merchant@shoppingstreets.eg'],
+            [
+                'public_id' => (string) Str::ulid(),
+                'name' => 'Demo Merchant Store',
+                'phone' => '+201000000003',
+                'password_hash' => Hash::make('Merchant123!'),
+                'locale' => 'ar',
+                'status' => 'active',
+            ]
+        );
+        $merchant->assignRole('merchant');
     }
 }

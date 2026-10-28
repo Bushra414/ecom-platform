@@ -1,0 +1,55 @@
+<?php
+
+return [
+    'failed' => 'These credentials do not match our records.',
+    'password' => 'The provided password is incorrect.',
+    'throttle' => 'Too many login attempts. Please try again in :seconds seconds.',
+
+    // Common Auth & Branding
+    'brand_name' => 'Shopping Streets',
+    'brand_tagline' => 'Trade & Retail Gateway — Abdel Aziz St, Cairo',
+    'marketplace_badge' => 'Shopping Streets Marketplace',
+    'verified_account' => 'Verified Account',
+    'processing' => 'Processing...',
+    'loading' => 'Loading...',
+    'toggle_password' => 'Toggle password visibility',
+    'switch_language' => 'Switch Language',
+
+    // Login Page
+    'meta_title' => 'Sign In — NileMart Marketplace',
+    'sign_in_heading' => 'Sign In',
+    'portal_customer' => 'Customer / Shopper',
+    'portal_merchant' => 'Merchant / Seller',
+    'sign_in_subheading' => 'Enter your email address or phone number to continue',
+    'customer_subheading' => 'Sign in to track orders, saved items and wallet balance',
+    'merchant_subheading' => 'Sign in to manage your store, inventory, orders and sales',
+    'identifier_label' => 'Email or Phone Number',
+    'identifier_placeholder' => 'name@example.com or +2010...',
+    'password_label' => 'Password',
+    'password_placeholder' => '••••••••',
+    'remember_me' => 'Remember me',
+    'sign_in_button' => 'Sign In to Account',
+    'no_account' => "Don't have an account yet?",
+    'create_account_link' => 'Create a new account',
+    'create_customer_account_link' => 'Create customer account',
+    'create_merchant_account_link' => 'Register as a merchant',
+    'demo_box_title' => '⚡ Click to auto-fill (Demo Accounts):',
+    'demo_pill_click' => 'Click to fill',
+
+    // Register Page
+    'register_meta_title' => 'Create an Account — Shopping Streets Marketplace',
+    'register_heading' => 'Join Shopping Streets',
+    'register_subheading' => 'Create an account to shop from Abdel Aziz Street and merchant hubs',
+    'full_name_label' => 'Full Name',
+    'full_name_placeholder' => 'e.g. John Doe',
+    'email_label' => 'Email Address',
+    'email_or_phone_hint' => '(or phone number)',
+    'phone_label' => 'Phone Number',
+    'phone_format_hint' => '(E.164)',
+    'phone_placeholder' => '+201012345678',
+    'contact_requirement_note' => '💡 Note: At least one contact method is required (email or phone number).',
+    'confirm_password_label' => 'Confirm Password',
+    'register_button' => 'Create Account & Start Shopping',
+    'already_have_account' => 'Already have an account?',
+    'sign_in_link' => 'Sign In',
+];

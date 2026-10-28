@@ -18,22 +18,77 @@ class AuthWebTest extends TestCase
         $this->seed(RolesAndPermissionsSeeder::class);
     }
 
-    public function test_login_screen_can_be_rendered(): void
+    public function test_login_screen_can_be_rendered_in_english(): void
     {
         $response = $this->get('/login');
 
         $response->assertStatus(200);
         $response->assertViewIs('auth.login');
-        $response->assertSee('أسواق مصر');
+        $response->assertSee('dir="ltr"', false);
+        $response->assertSee('lang="en"', false);
+        $response->assertSee('Shopping Streets');
+        $response->assertSee('Sign In');
+        $response->assertSee('Email or Phone Number');
+        $response->assertSee('Password');
+        $response->assertSee('Remember me');
     }
 
-    public function test_register_screen_can_be_rendered(): void
+    public function test_login_screen_can_be_rendered_in_arabic_with_rtl(): void
+    {
+        $response = $this->get('/ar/login');
+
+        $response->assertStatus(200);
+        $response->assertViewIs('auth.login');
+        $response->assertSee('dir="rtl"', false);
+        $response->assertSee('lang="ar"', false);
+        $response->assertSee('rtl.css');
+        $response->assertSee('أسواق مصر');
+        $response->assertSee('تسجيل الدخول');
+        $response->assertSee('البريد الإلكتروني أو رقم الهاتف');
+        $response->assertSee('كلمة المرور');
+        $response->assertSee('تذكر تسجيل الدخول');
+    }
+
+    public function test_login_screen_contains_language_switcher(): void
+    {
+        $responseEn = $this->get('/login');
+        $responseEn->assertStatus(200);
+        $responseEn->assertSee('lang-switcher-pill');
+        $responseEn->assertSee('/ar/login');
+
+        $responseAr = $this->get('/ar/login');
+        $responseAr->assertStatus(200);
+        $responseAr->assertSee('lang-switcher-pill');
+        $responseAr->assertSee('/login');
+    }
+
+    public function test_register_screen_can_be_rendered_in_english(): void
     {
         $response = $this->get('/register');
 
         $response->assertStatus(200);
         $response->assertViewIs('auth.register');
+        $response->assertSee('dir="ltr"', false);
+        $response->assertSee('lang="en"', false);
+        $response->assertSee('Join Shopping Streets');
+        $response->assertSee('Full Name');
+        $response->assertSee('Email Address');
+        $response->assertSee('Phone Number');
+    }
+
+    public function test_register_screen_can_be_rendered_in_arabic_with_rtl(): void
+    {
+        $response = $this->get('/ar/register');
+
+        $response->assertStatus(200);
+        $response->assertViewIs('auth.register');
+        $response->assertSee('dir="rtl"', false);
+        $response->assertSee('lang="ar"', false);
+        $response->assertSee('rtl.css');
         $response->assertSee('انضم إلى أسواق مصر');
+        $response->assertSee('الاسم بالكامل');
+        $response->assertSee('البريد الإلكتروني');
+        $response->assertSee('رقم الهاتف');
     }
 
     public function test_user_can_login_via_web_session(): void
@@ -48,8 +103,58 @@ class AuthWebTest extends TestCase
             'password' => 'WebPass123!',
         ]);
 
-        $response->assertRedirect('/dashboard');
+        $response->assertRedirect('/customer/dashboard');
         $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_user_can_login_via_arabic_web_session(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'aruser@shoppingstreets.eg',
+            'password_hash' => Hash::make('ArPass123!'),
+        ]);
+
+        $response = $this->post('/ar/login', [
+            'identifier' => 'aruser@shoppingstreets.eg',
+            'password' => 'ArPass123!',
+        ]);
+
+        $response->assertRedirect('/ar/customer/dashboard');
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_super_admin_login_redirects_to_admin_dashboard(): void
+    {
+        $admin = User::factory()->create([
+            'email' => 'superadmin@shoppingstreets.eg',
+            'password_hash' => Hash::make('AdminPass123!'),
+        ]);
+        $admin->assignRole('super_admin');
+
+        $response = $this->post('/login', [
+            'identifier' => 'superadmin@shoppingstreets.eg',
+            'password' => 'AdminPass123!',
+        ]);
+
+        $response->assertRedirect('/admin/dashboard');
+        $this->assertAuthenticatedAs($admin);
+    }
+
+    public function test_merchant_login_redirects_to_merchant_dashboard(): void
+    {
+        $merchant = User::factory()->create([
+            'email' => 'merchant@shoppingstreets.eg',
+            'password_hash' => Hash::make('MerchantPass123!'),
+        ]);
+        $merchant->assignRole('merchant');
+
+        $response = $this->post('/login', [
+            'identifier' => 'merchant@shoppingstreets.eg',
+            'password' => 'MerchantPass123!',
+        ]);
+
+        $response->assertRedirect('/merchant/dashboard');
+        $this->assertAuthenticatedAs($merchant);
     }
 
     public function test_user_can_register_via_web_session(): void
@@ -61,7 +166,7 @@ class AuthWebTest extends TestCase
             'password_confirmation' => 'NewPassword123!',
         ]);
 
-        $response->assertRedirect('/dashboard');
+        $response->assertRedirect('/customer/dashboard');
 
         $this->assertDatabaseHas('users', [
             'email' => 'newweb@shoppingstreets.eg',
@@ -90,14 +195,24 @@ class AuthWebTest extends TestCase
         $response->assertRedirect('/login');
     }
 
-    public function test_authenticated_user_can_access_dashboard(): void
+    public function test_authenticated_user_dashboard_gateway_redirects_to_customer_dashboard(): void
     {
         $user = User::factory()->create();
 
         $response = $this->actingAs($user)->get('/dashboard');
 
+        $response->assertRedirect('/customer/dashboard');
+    }
+
+    public function test_customer_can_render_customer_dashboard(): void
+    {
+        $user = User::factory()->create();
+        $user->assignRole('customer');
+
+        $response = $this->actingAs($user)->get('/customer/dashboard');
+
         $response->assertStatus(200);
-        $response->assertViewIs('dashboard');
+        $response->assertViewIs('customer.dashboard');
         $response->assertSee($user->name);
     }
 }

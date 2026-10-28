@@ -1,0 +1,55 @@
+<?php
+
+return [
+    'failed' => 'بيانات الاعتماد هذه غير متطابقة مع سجلاتنا.',
+    'password' => 'كلمة المرور غير صحيحة.',
+    'throttle' => 'عدد محاولات تسجيل الدخول كثيرة جداً. يرجى المحاولة مرة أخرى بعد :seconds ثانية.',
+
+    // Common Auth & Branding
+    'brand_name' => 'أسواق مصر',
+    'brand_tagline' => 'بوابة التجارة والمحلات — شارع عبد العزيز، القاهرة',
+    'marketplace_badge' => 'سوق الشوارع التجارية',
+    'verified_account' => 'حساب موثق',
+    'processing' => 'جاري المعالجة...',
+    'loading' => 'جاري التحميل...',
+    'toggle_password' => 'تبديل رؤية كلمة المرور',
+    'switch_language' => 'تغيير اللغة',
+
+    // Login Page
+    'meta_title' => 'تسجيل الدخول — أسواق مصر',
+    'sign_in_heading' => 'تسجيل الدخول',
+    'portal_customer' => 'متسوق / عميل',
+    'portal_merchant' => 'تاجر / صاحب متجر',
+    'sign_in_subheading' => 'أدخل بريدك الإلكتروني أو رقم هاتفك للمتابعة',
+    'customer_subheading' => 'سجّل لمتابعة شحناتك، قائمة الرغبات ورصيد محفظتك',
+    'merchant_subheading' => 'سجّل للوصول إلى لوحة تحكم المتجر، المنتجات والمبيعات',
+    'identifier_label' => 'البريد الإلكتروني أو رقم الهاتف',
+    'identifier_placeholder' => 'name@example.com أو +2010...',
+    'password_label' => 'كلمة المرور',
+    'password_placeholder' => '••••••••',
+    'remember_me' => 'تذكر تسجيل الدخول',
+    'sign_in_button' => 'دخول إلى الحساب',
+    'no_account' => 'ليس لديك حساب بعد؟',
+    'create_account_link' => 'إنشاء حساب جديد',
+    'create_customer_account_link' => 'إنشاء حساب متسوق',
+    'create_merchant_account_link' => 'تسجيل متجر جديد كتاجر',
+    'demo_box_title' => '⚡ اضغط للملء التلقائي (Demo Accounts):',
+    'demo_pill_click' => 'اضغط للملء',
+
+    // Register Page
+    'register_meta_title' => 'إنشاء حساب جديد — أسواق مصر',
+    'register_heading' => 'انضم إلى أسواق مصر',
+    'register_subheading' => 'سجل حسابك للتسوق من محلات شارع عبد العزيز والمناطق التجارية',
+    'full_name_label' => 'الاسم بالكامل',
+    'full_name_placeholder' => 'مثال: أحمد محمد علي',
+    'email_label' => 'البريد الإلكتروني',
+    'email_or_phone_hint' => '(أو رقم الهاتف)',
+    'phone_label' => 'رقم الهاتف',
+    'phone_format_hint' => '(E.164)',
+    'phone_placeholder' => '+201012345678',
+    'contact_requirement_note' => '💡 ملاحظة: يلزم توفير وسيلة تواصل واحدة على الأقل (البريد الإلكتروني أو رقم الهاتف).',
+    'confirm_password_label' => 'تأكيد كلمة المرور',
+    'register_button' => 'إنشاء الحساب وبدء التسوق',
+    'already_have_account' => 'لديك حساب بالفعل؟',
+    'sign_in_link' => 'تسجيل الدخول',
+];

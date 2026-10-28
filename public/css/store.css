@@ -1,0 +1,250 @@
+/* Storefront Base & Luxury Design Upgrades */
+
+/* Fluid reset and native scrolling */
+html,
+body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100vh;
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+/* Custom tinted scrollbar */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: #f1f5f9;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+}
+
+/* Header offset helper */
+body.has-store-header {
+    padding-top: 112px; /* 7rem / h-28 */
+}
+
+/* Tabular figures for prices, stock & countdown timers */
+.font-price-xl,
+.font-price-lg,
+.font-price-sm,
+#hero-countdown,
+.tabular-numbers {
+    font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* Modern text wrapping to eliminate orphaned words */
+h1, h2, h3, h4, .text-balance {
+    text-wrap: balance;
+}
+
+p, .text-pretty {
+    text-wrap: pretty;
+}
+
+/* Material Symbols Optical Fill Class */
+.material-symbols-fill {
+    font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+}
+
+/* True Glassmorphism with edge refraction */
+.glass-panel {
+    background: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.65);
+    box-shadow: 0 8px 32px 0 rgba(9, 20, 38, 0.08);
+}
+
+.glass-dark {
+    background: rgba(9, 20, 38, 0.78);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 12px 36px 0 rgba(0, 0, 0, 0.25);
+}
+
+/* Tactile button feedback & micro-interactions */
+button:not(:disabled),
+a.btn-interactive {
+    transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+button:not(:disabled):active,
+a.btn-interactive:active {
+    transform: scale(0.98);
+}
+
+/* RTL Specific Overrides */
+[dir="rtl"] {
+    font-family: 'Cairo', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+}
+
+[dir="rtl"] .material-symbols-outlined.rtl-flip {
+    transform: scaleX(-1);
+}
+
+[dir="rtl"] h1,
+[dir="rtl"] h2,
+[dir="rtl"] h3 {
+    line-height: 1.35 !important;
+}
+
+[dir="rtl"] .font-headline-xl,
+[dir="rtl"] .font-headline-lg,
+[dir="rtl"] .font-headline-md,
+[dir="rtl"] .font-headline-sm {
+    letter-spacing: normal !important;
+}
+
+/* Product Card Hover & Transitions */
+.product-grid-container {
+    transition: all 0.25s ease-in-out;
+}
+
+.product-card-hover {
+    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease;
+}
+
+.product-card-hover:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 28px -4px rgba(9, 20, 38, 0.12);
+}
+
+/* List view mode styling */
+@media (min-width: 640px) {
+    .store-product-card.store-card-list {
+        flex-direction: row !important;
+        align-items: stretch;
+    }
+
+    .store-product-card.store-card-list > div:first-child {
+        width: 240px !important;
+        flex-shrink: 0;
+        aspect-ratio: auto !important;
+    }
+
+    .store-product-card.store-card-list > div:last-child {
+        padding: 1.25rem;
+    }
+}
+
+/* Range input styling for shopping controls */
+input[type="range"] {
+    accent-color: #fea619;
+}
+
+/* Clean line clamp fallbacks */
+.line-clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.line-clamp-1 {
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+/* ==========================================================================
+   Storefront Mega-Menu & Navbar Dropdowns
+   ========================================================================== */
+
+/* The secondary navbar and scroll container: never clip mega menus on desktop */
+.mega-nav-strip {
+    overflow: visible !important;
+}
+
+.mega-nav-strip nav {
+    overflow: visible !important;
+}
+
+/* Individual dropdown wrapper */
+.mega-menu-item {
+    position: relative;
+}
+
+/* Invisible hover bridge: covers the gap between nav item and dropdown */
+.mega-menu-item::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    height: 12px;
+    z-index: 59;
+}
+
+/* The mega menu panel */
+.mega-menu-panel {
+    position: absolute;
+    top: calc(100% + 2px);
+    z-index: 60;
+    background-color: #ffffff !important;
+    color: #0b1c30 !important;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(6px);
+    transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+                transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+                visibility 0.2s;
+    box-shadow: 0 16px 36px -6px rgba(9, 20, 38, 0.22), 0 0 0 1px rgba(9, 20, 38, 0.08);
+}
+
+/* Open state on hover, focus-within, and active class */
+.mega-menu-item:hover > .mega-menu-panel,
+.mega-menu-item:focus-within > .mega-menu-panel,
+.mega-menu-item.is-active > .mega-menu-panel {
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+    transform: translateY(0) !important;
+}
+
+/* Rotate chevron when open */
+.mega-menu-item:hover .mega-menu-chevron,
+.mega-menu-item:focus-within .mega-menu-chevron,
+.mega-menu-item.is-active .mega-menu-chevron {
+    transform: rotate(180deg);
+}
+
+/* Left & Right alignment helpers for LTR & RTL */
+.mega-align-left {
+    left: 0;
+    right: auto;
+}
+[dir="rtl"] .mega-align-left {
+    left: auto;
+    right: 0;
+}
+
+.mega-align-right {
+    right: 0;
+    left: auto;
+}
+[dir="rtl"] .mega-align-right {
+    right: auto;
+    left: 0;
+}
+
+/* Safety constraint to guarantee panels never overflow viewport */
+.mega-menu-panel {
+    max-width: min(740px, calc(100vw - 2rem));
+}
+

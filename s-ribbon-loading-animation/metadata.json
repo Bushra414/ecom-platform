@@ -1,0 +1,6 @@
+{
+  "name": "S-Ribbon Loading Animation",
+  "description": "A premium, smooth SVG-based loading animation featuring a dimensional folded ribbon S logo with outline tracing, orange facets, and 3D navy ribbon fills.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

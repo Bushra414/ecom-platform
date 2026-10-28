@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ LaravelLocalization::getCurrentLocaleDirection() }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>@yield('title', 'أسواق مصر — منصة التجارة والمحلات') | Shopping Streets</title>
+    <title>@yield('title', __('dashboard.site_title'))</title>
 
     <!-- Google Fonts: Cairo for Arabic & Plus Jakarta Sans for Latin -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14,10 +14,13 @@
 
     <!-- Public Stylesheet -->
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+    @if(LaravelLocalization::getCurrentLocaleDirection() === 'rtl')
+    <link rel="stylesheet" href="{{ asset('css/rtl.css') }}">
+    @endif
 
     @stack('styles')
 </head>
-<body>
+<body dir="{{ LaravelLocalization::getCurrentLocaleDirection() }}">
     @if(auth()->check())
     <!-- Navigation Bar for Authenticated Users -->
     <nav class="navbar">
@@ -25,13 +28,32 @@
             <a href="{{ route('dashboard') }}" class="brand-badge">
                 <div class="brand-icon">ع</div>
                 <div>
-                    <span class="brand-title">أسواق مصر</span>
-                    <span class="brand-subtitle">شارع عبد العزيز، القاهرة</span>
+                    <span class="brand-title">{{ __('dashboard.brand_title') }}</span>
+                    <span class="brand-subtitle">{{ __('dashboard.brand_subtitle') }}</span>
                 </div>
             </a>
 
             <div style="display: flex; align-items: center; gap: 1.25rem;">
-                <div style="text-align: {{ app()->getLocale() === 'en' ? 'left' : 'right' }};">
+                <!-- Language Switcher -->
+                <div style="display: flex; align-items: center; gap: 0.5rem; background: rgba(15, 23, 42, 0.7); padding: 0.35rem 0.65rem; border-radius: 0.5rem; border: 1px solid var(--border-subtle); font-size: 0.8125rem;">
+                    @foreach(LaravelLocalization::getSupportedLocales() as $localeCode => $properties)
+                        <a href="{{ LaravelLocalization::getLocalizedURL($localeCode, url()->current()) }}"
+                           style="color: {{ app()->getLocale() === $localeCode ? 'var(--brand-gold)' : 'var(--text-muted)' }}; font-weight: {{ app()->getLocale() === $localeCode ? '700' : '400' }}; text-decoration: none;">
+                           {{ $localeCode === 'ar' ? 'العربية' : 'English' }}
+                        </a>
+                        @if(!$loop->last)
+                            <span style="color: var(--text-dim);">|</span>
+                        @endif
+                    @endforeach
+                </div>
+
+                @if(auth()->user()->hasRole(['admin', 'super_admin']))
+                    <a href="{{ route('admin.dashboard') }}" class="btn btn-primary" style="font-size: 0.8125rem; padding: 0.4rem 0.85rem; background: var(--brand-gold); color: #020617; border-radius: 0.5rem; font-weight: 600; text-decoration: none;">
+                        {{ __('dashboard.admin_dashboard_link') }}
+                    </a>
+                @endif
+
+                <div style="text-align: {{ LaravelLocalization::getCurrentLocaleDirection() === 'rtl' ? 'right' : 'left' }};">
                     <div style="font-size: 0.875rem; font-weight: 700; color: #ffffff;">{{ auth()->user()->name }}</div>
                     <div style="font-size: 0.75rem; color: var(--text-dim);">{{ auth()->user()->email ?? auth()->user()->phone }}</div>
                 </div>
@@ -39,7 +61,7 @@
                 <form method="POST" action="{{ route('logout') }}" style="display: inline;">
                     @csrf
                     <button type="submit" id="logout-button" class="btn btn-danger-outline" data-no-disable="true">
-                        تسجيل الخروج
+                        {{ __('dashboard.logout') }}
                     </button>
                 </form>
             </div>

@@ -1,0 +1,276 @@
+/* ==========================================================================
+   Shopping Streets & Mavora Admin — Comprehensive RTL Stylesheet
+   Direction: Right-to-Left (RTL) for Arabic (العربية)
+   ========================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Tajawal:wght@400;500;700;800&display=swap');
+
+html[dir="rtl"],
+body[dir="rtl"],
+[dir="rtl"] {
+    direction: rtl;
+    text-align: right;
+    font-family: 'Cairo', 'Tajawal', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    letter-spacing: normal !important;
+}
+
+[dir="rtl"] * {
+    letter-spacing: normal !important;
+}
+
+/* ==========================================================================
+   1. Typography & Headings
+   ========================================================================== */
+[dir="rtl"] h1,
+[dir="rtl"] h2,
+[dir="rtl"] h3,
+[dir="rtl"] h4,
+[dir="rtl"] h5,
+[dir="rtl"] h6,
+[dir="rtl"] .font-sans,
+[dir="rtl"] .font-cairo {
+    font-family: 'Cairo', 'Tajawal', system-ui, -apple-system, sans-serif !important;
+}
+
+/* ==========================================================================
+   2. Admin Sidebar (#main-sidebar)
+   ========================================================================== */
+[dir="rtl"] #main-sidebar {
+    left: auto !important;
+    right: 0 !important;
+    border-right: none !important;
+    border-left: 1px solid #242d25 !important;
+    transform: translateX(100%);
+}
+
+@media (min-width: 768px) {
+    [dir="rtl"] #main-sidebar {
+        transform: translateX(0) !important;
+    }
+}
+
+[dir="rtl"] #main-sidebar.mobile-open {
+    transform: translateX(0) !important;
+}
+
+/* Sidebar navigation item layout */
+[dir="rtl"] .nav-item {
+    text-align: right;
+}
+
+[dir="rtl"] .nav-item svg {
+    margin-left: 0.75rem;
+    margin-right: 0;
+}
+
+/* Sidebar close button on mobile */
+[dir="rtl"] #close-mobile-sidebar {
+    margin-right: auto;
+    margin-left: 0;
+}
+
+/* ==========================================================================
+   3. Top Navigation Bar & Global Search
+   ========================================================================== */
+[dir="rtl"] header[data-purpose="top-header"] {
+    border-color: #242d25;
+}
+
+/* Search input container */
+[dir="rtl"] #top-search-trigger {
+    position: relative;
+}
+
+[dir="rtl"] #top-search-trigger .absolute.left-0 {
+    left: auto !important;
+    right: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0.875rem !important;
+}
+
+[dir="rtl"] #top-search-trigger input {
+    text-align: right !important;
+    padding-left: 3rem !important;
+    padding-right: 2.75rem !important;
+}
+
+[dir="rtl"] #top-search-trigger .absolute.right-0 {
+    right: auto !important;
+    left: 0 !important;
+    padding-right: 0 !important;
+    padding-left: 0.625rem !important;
+}
+
+/* Dropdown menus (Notifications, Quick Menu, Language Switcher, User Menu) */
+[dir="rtl"] #dropdown-notifications,
+[dir="rtl"] #quick-new-menu,
+[dir="rtl"] #lang-switch-menu,
+[dir="rtl"] .dropdown-menu-end {
+    right: auto !important;
+    left: 0 !important;
+    text-align: right !important;
+}
+
+[dir="rtl"] #dropdown-notifications {
+    transform-origin: top left;
+}
+
+[dir="rtl"] #quick-new-menu {
+    transform-origin: top left;
+}
+
+[dir="rtl"] #lang-switch-menu {
+    transform-origin: top left;
+}
+
+/* ==========================================================================
+   4. Tables & Data Grids
+   ========================================================================== */
+[dir="rtl"] table {
+    text-align: right;
+}
+
+[dir="rtl"] th,
+[dir="rtl"] td {
+    text-align: right !important;
+}
+
+[dir="rtl"] th:first-child,
+[dir="rtl"] td:first-child {
+    border-top-right-radius: 0.75rem;
+    border-bottom-right-radius: 0.75rem;
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+}
+
+[dir="rtl"] th:last-child,
+[dir="rtl"] td:last-child {
+    border-top-left-radius: 0.75rem;
+    border-bottom-left-radius: 0.75rem;
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+/* Table checkboxes */
+[dir="rtl"] table input[type="checkbox"] {
+    margin-left: 0.5rem;
+    margin-right: 0;
+}
+
+/* ==========================================================================
+   5. Form Inputs, Selects & Labels
+   ========================================================================== */
+[dir="rtl"] input[type="text"],
+[dir="rtl"] input[type="search"],
+[dir="rtl"] input[type="email"],
+[dir="rtl"] input[type="password"],
+[dir="rtl"] input[type="number"],
+[dir="rtl"] input[type="tel"],
+[dir="rtl"] textarea,
+[dir="rtl"] select {
+    text-align: right !important;
+    direction: rtl;
+}
+
+[dir="rtl"] select {
+    background-position: left 0.75rem center !important;
+    padding-left: 2rem !important;
+    padding-right: 0.75rem !important;
+}
+
+[dir="rtl"] label {
+    text-align: right;
+}
+
+/* ==========================================================================
+   6. Modals & Slide-Over Drawers
+   ========================================================================== */
+/* Slide-over panel (slides from left in RTL for natural feel) */
+[dir="rtl"] .drawer-panel {
+    right: auto !important;
+    left: 0 !important;
+    transform: translateX(-100%) !important;
+}
+
+[dir="rtl"] .drawer-panel.open,
+[dir="rtl"] .drawer-overlay:not(.hidden) .drawer-panel {
+    transform: translateX(0) !important;
+}
+
+/* Modal close button */
+[dir="rtl"] .modal-card button[data-modal-close],
+[dir="rtl"] .drawer-panel button[data-drawer-close] {
+    right: auto !important;
+    left: 1rem !important;
+}
+
+/* Modal and drawer headers */
+[dir="rtl"] .modal-card h3,
+[dir="rtl"] .drawer-panel h3 {
+    text-align: right !important;
+}
+
+/* ==========================================================================
+   7. Badges, Icons & Flex Helpers
+   ========================================================================== */
+[dir="rtl"] .badge span[style*="margin-inline-end"],
+[dir="rtl"] .badge-emerald span,
+[dir="rtl"] .pulse-animation {
+    margin-left: 0.35rem;
+    margin-right: 0;
+}
+
+/* Arrow icons flip */
+[dir="rtl"] .arrow-next svg,
+[dir="rtl"] svg.flip-rtl {
+    transform: scaleX(-1);
+}
+
+[dir="rtl"] .breadcrumb-separator {
+    display: inline-block;
+    transform: scaleX(-1);
+}
+
+/* Toast notifications */
+[dir="rtl"] #toast-container {
+    right: auto !important;
+    left: 1rem !important;
+}
+
+/* ==========================================================================
+   8. Public Layouts (Shopping Streets / أسواق مصر)
+   ========================================================================== */
+[dir="rtl"] .navbar-inner {
+    flex-direction: row;
+    justify-content: space-between;
+}
+
+[dir="rtl"] .brand-badge {
+    flex-direction: row;
+}
+
+[dir="rtl"] .brand-icon {
+    margin-left: 0.75rem;
+    margin-right: 0;
+}
+
+[dir="rtl"] .api-grid {
+    direction: rtl;
+}
+
+[dir="rtl"] .api-card {
+    text-align: right;
+}
+
+[dir="rtl"] .api-method {
+    margin-left: 0.5rem;
+    margin-right: 0;
+}
+
+/* Smooth transitions */
+[dir="rtl"] .dashboard-section,
+[dir="rtl"] #main-sidebar,
+[dir="rtl"] .drawer-panel,
+[dir="rtl"] .modal-card {
+    transition-property: transform, opacity, background-color, border-color, color;
+}

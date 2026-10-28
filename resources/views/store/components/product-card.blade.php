@@ -1,0 +1,91 @@
+@props([
+    'product',
+    'viewMode' => 'grid' // 'grid' | 'list'
+])
+
+@php
+    $isAr = app()->getLocale() === 'ar';
+    $title = $isAr && !empty($product['title_ar']) ? $product['title_ar'] : $product['title'];
+    $badge = $isAr && !empty($product['badge_ar']) ? $product['badge_ar'] : ($product['badge'] ?? null);
+    $price = number_format($product['price']);
+    $origPrice = !empty($product['original_price']) ? number_format($product['original_price']) : null;
+@endphp
+
+<div class="store-product-card {{ $viewMode === 'list' ? 'store-card-list' : 'store-card-grid' }} group bg-surface-container-lowest rounded-xl overflow-hidden border border-outline-variant/30 hover:border-secondary-container/80 transition-all duration-200 product-card-hover shadow-sm flex flex-col justify-between">
+    <!-- Card Top Container (Image + Badges) -->
+    <div class="relative overflow-hidden bg-surface-container-low flex items-center justify-center p-space-md aspect-[4/3]">
+        <!-- Promo Badge -->
+        @if ($badge)
+            <span class="absolute top-space-sm left-space-sm rtl:left-auto rtl:right-space-sm z-10 bg-error text-on-error font-label-badge text-label-badge px-2 py-0.5 rounded shadow-sm uppercase">
+                {{ $badge }}
+            </span>
+        @elseif (!empty($product['discount_pct']))
+            <span class="absolute top-space-sm left-space-sm rtl:left-auto rtl:right-space-sm z-10 bg-secondary-container text-on-secondary-container font-label-badge text-label-badge px-2 py-0.5 rounded shadow-sm font-bold">
+                -{{ $product['discount_pct'] }}%
+            </span>
+        @endif
+
+        <!-- Favorite Button -->
+        <button type="button" aria-label="{{ __('Save to Wishlist') }}" class="absolute top-space-sm right-space-sm rtl:right-auto rtl:left-space-sm z-10 w-8 h-8 rounded-full bg-surface-container-lowest/80 backdrop-blur hover:bg-surface-container-lowest text-on-surface hover:text-error flex items-center justify-center transition-colors shadow-sm">
+            <span class="material-symbols-outlined text-lg">favorite</span>
+        </button>
+
+        <!-- Product Image -->
+        <img src="{{ $product['image'] }}" alt="{{ $title }}" class="w-full h-full object-contain mix-blend-multiply group-hover:scale-105 transition-transform duration-300" loading="lazy">
+    </div>
+
+    <!-- Card Content Details -->
+    <div class="p-space-md flex-1 flex flex-col justify-between gap-space-xs">
+        <div>
+            <!-- Brand & Express Tag -->
+            <div class="flex items-center justify-between gap-1 text-body-sm text-on-surface-variant">
+                <span class="font-semibold text-primary uppercase text-[11px] tracking-wider">{{ $product['brand'] }}</span>
+                @if (!empty($product['express_delivery']))
+                    <span class="inline-flex items-center gap-0.5 text-secondary font-bold text-[10px]">
+                        <span class="material-symbols-outlined text-xs">bolt</span>NileExpress
+                    </span>
+                @endif
+            </div>
+
+            <!-- Product Title -->
+            <h3 class="font-headline-sm text-headline-sm text-on-surface line-clamp-2 mt-1 hover:text-primary transition-colors cursor-pointer" title="{{ $title }}">
+                {{ $title }}
+            </h3>
+
+            <!-- Star Rating & Review Count -->
+            <div class="flex items-center gap-1 mt-1.5">
+                <div class="flex items-center text-secondary-container text-xs">
+                    <span class="material-symbols-outlined text-sm font-fill">star</span>
+                </div>
+                <span class="font-bold text-xs text-on-surface">{{ number_format($product['rating'], 1) }}</span>
+                <span class="text-xs text-outline">({{ $product['review_count'] }})</span>
+            </div>
+        </div>
+
+        <div class="pt-space-sm border-t border-surface-container mt-space-sm">
+            <!-- Price Display -->
+            <div class="flex items-baseline gap-space-xs flex-wrap">
+                <span class="font-price-lg text-price-lg text-on-surface font-extrabold">{{ $price }} <span class="text-xs font-normal">EGP</span></span>
+                @if ($origPrice)
+                    <span class="text-xs text-outline line-through">{{ $origPrice }} EGP</span>
+                @endif
+            </div>
+
+            <!-- Installment Tag -->
+            @if (!empty($product['installment_monthly']))
+                <p class="text-[11px] text-on-tertiary-container font-medium mt-0.5 flex items-center gap-0.5">
+                    <span class="material-symbols-outlined text-xs">credit_card</span>
+                    {{ __('From') }} {{ number_format($product['installment_monthly']) }} {{ __('EGP/mo (0% Interest)') }}
+                </p>
+            @endif
+
+            <!-- Quick Add Action -->
+            <div class="mt-space-sm flex items-center gap-space-xs">
+                <button type="button" class="flex-1 bg-primary hover:bg-primary-container text-on-primary font-label-button text-label-button py-2 px-space-sm rounded-lg transition-colors flex items-center justify-center gap-1 shadow-sm">
+                    <span class="material-symbols-outlined text-base">add_shopping_cart</span>
+                    <span>{{ __('Add to Cart') }}</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>

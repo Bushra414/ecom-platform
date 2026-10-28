@@ -32,6 +32,10 @@ class RolesAndPermissionsSeeder extends Seeder
             'manage-payouts',
             'view-audit-logs',
             'manage-admins',
+            'view-merchant-dashboard',
+            'manage-store-products',
+            'manage-store-orders',
+            'manage-store-settings',
         ];
 
         foreach ($guards as $guard) {
@@ -41,6 +45,14 @@ class RolesAndPermissionsSeeder extends Seeder
 
             // Roles
             $customerRole = Role::firstOrCreate(['name' => 'customer', 'guard_name' => $guard]);
+
+            $merchantRole = Role::firstOrCreate(['name' => 'merchant', 'guard_name' => $guard]);
+            $merchantRole->syncPermissions([
+                'view-merchant-dashboard',
+                'manage-store-products',
+                'manage-store-orders',
+                'manage-store-settings',
+            ]);
 
             $moderatorRole = Role::firstOrCreate(['name' => 'market_moderator', 'guard_name' => $guard]);
             $moderatorRole->syncPermissions([

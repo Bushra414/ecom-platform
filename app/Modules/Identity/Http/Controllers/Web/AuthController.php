@@ -38,7 +38,17 @@ class AuthController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->intended(route('dashboard'));
+        $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
+
+        if ($user->hasRole(['admin', 'super_admin'])) {
+            return redirect()->intended(route($lp.'admin.dashboard'));
+        }
+
+        if ($user->hasRole('merchant')) {
+            return redirect()->intended(route($lp.'merchant.dashboard'));
+        }
+
+        return redirect()->intended(route($lp.'customer.dashboard'));
     }
 
     /**
@@ -47,6 +57,16 @@ class AuthController extends Controller
     public function showRegister(): View
     {
         return view('auth.register');
+    }
+
+    /**
+     * Show merchant onboarding registration page.
+     */
+    public function showMerchantRegister(): View
+    {
+        return view('auth.register', [
+            'isMerchant' => true,
+        ]);
     }
 
     /**
@@ -60,7 +80,13 @@ class AuthController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->route('dashboard');
+        $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
+
+        if ($user->hasRole('merchant')) {
+            return redirect()->route($lp.'merchant.dashboard');
+        }
+
+        return redirect()->route($lp.'customer.dashboard');
     }
 
     /**
@@ -70,16 +96,27 @@ class AuthController extends Controller
     {
         $action->execute($request);
 
-        return redirect()->route('login');
+        $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
+
+        return redirect()->route($lp.'login');
     }
 
     /**
-     * Show authenticated user dashboard.
+     * Show authenticated user dashboard or redirect to actor portal.
      */
-    public function dashboard(Request $request): View
+    public function dashboard(Request $request): RedirectResponse
     {
-        return view('dashboard', [
-            'user' => $request->user(),
-        ]);
+        $user = $request->user();
+        $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
+
+        if ($user->hasRole(['admin', 'super_admin'])) {
+            return redirect()->route($lp.'admin.dashboard');
+        }
+
+        if ($user->hasRole('merchant')) {
+            return redirect()->route($lp.'merchant.dashboard');
+        }
+
+        return redirect()->route($lp.'customer.dashboard');
     }
 }

@@ -1,9 +1,24 @@
 @extends('layouts.app')
 
-@section('title', 'إنشاء حساب جديد')
+@section('title', __('auth.register_meta_title'))
 
 @section('content')
 <div class="auth-page-wrapper">
+    <!-- Language Switcher Pill -->
+    <div class="auth-top-bar">
+        <div class="lang-switcher-pill">
+            @foreach(LaravelLocalization::getSupportedLocales() as $localeCode => $properties)
+                <a href="{{ LaravelLocalization::getLocalizedURL($localeCode, url()->current()) }}"
+                   class="lang-switcher-link {{ app()->getLocale() === $localeCode ? 'is-active' : '' }}">
+                   {{ $localeCode === 'ar' ? 'العربية' : 'English' }}
+                </a>
+                @if(!$loop->last)
+                    <span class="lang-switcher-divider">|</span>
+                @endif
+            @endforeach
+        </div>
+    </div>
+
     <div class="auth-card-wide">
         <!-- Brand Header -->
         <div class="auth-header">
@@ -15,26 +30,26 @@
                     <line x1="23" y1="11" x2="17" y2="11"/>
                 </svg>
             </div>
-            <h1 class="auth-title font-cairo">انضم إلى أسواق مصر</h1>
-            <p class="auth-subtitle">سجل حسابك للتسوق من محلات شارع عبد العزيز والمناطق التجارية</p>
+            <h1 class="auth-title font-cairo">{{ __('auth.register_heading') }}</h1>
+            <p class="auth-subtitle">{{ __('auth.register_subheading') }}</p>
         </div>
 
         <!-- Glassmorphism Card -->
         <div class="card-glass">
-            <form method="POST" action="{{ route('register') }}" id="register-form">
+            <form method="POST" action="{{ LaravelLocalization::localizeURL(route('register')) }}" id="register-form">
                 @csrf
 
                 <!-- Name Input -->
                 <div class="form-group">
                     <label for="name" class="form-label">
-                        الاسم بالكامل <span class="required">*</span>
+                        {{ __('auth.full_name_label') }} <span class="required">*</span>
                     </label>
                     <input
                         type="text"
                         name="name"
                         id="name"
                         class="form-input @error('name') is-invalid @enderror"
-                        placeholder="مثال: أحمد محمد علي"
+                        placeholder="{{ __('auth.full_name_placeholder') }}"
                         value="{{ old('name') }}"
                         required
                         autofocus
@@ -50,7 +65,7 @@
                 <div class="form-grid-2">
                     <div class="form-group">
                         <label for="email" class="form-label">
-                            البريد الإلكتروني <span style="font-size: 0.7rem; color: var(--text-dim);">(أو رقم الهاتف)</span>
+                            {{ __('auth.email_label') }} <span style="font-size: 0.7rem; color: var(--text-dim);">{{ __('auth.email_or_phone_hint') }}</span>
                         </label>
                         <input
                             type="email"
@@ -69,14 +84,14 @@
 
                     <div class="form-group">
                         <label for="phone" class="form-label">
-                            رقم الهاتف <span style="font-size: 0.7rem; color: var(--text-dim);">(E.164)</span>
+                            {{ __('auth.phone_label') }} <span style="font-size: 0.7rem; color: var(--text-dim);">{{ __('auth.phone_format_hint') }}</span>
                         </label>
                         <input
                             type="tel"
                             name="phone"
                             id="phone"
                             class="form-input @error('phone') is-invalid @enderror"
-                            placeholder="+201012345678"
+                            placeholder="{{ __('auth.phone_placeholder') }}"
                             value="{{ old('phone') }}"
                         >
                         @error('phone')
@@ -88,21 +103,21 @@
                 </div>
 
                 <div style="padding: 0.75rem 1rem; border-radius: 0.75rem; background: var(--brand-gold-muted); border: 1px solid rgba(245, 158, 11, 0.2); font-size: 0.75rem; color: #fde68a; margin-bottom: 1.25rem;">
-                    💡 ملاحظة: يلزم توفير وسيلة تواصل واحدة على الأقل (البريد الإلكتروني أو رقم الهاتف).
+                    {{ __('auth.contact_requirement_note') }}
                 </div>
 
                 <!-- Password & Confirmation Grid -->
                 <div class="form-grid-2">
                     <div class="form-group">
                         <label for="password" class="form-label">
-                            كلمة المرور <span class="required">*</span>
+                            {{ __('auth.password_label') }} <span class="required">*</span>
                         </label>
                         <input
                             type="password"
                             name="password"
                             id="password"
                             class="form-input @error('password') is-invalid @enderror"
-                            placeholder="8 أحرف على الأقل"
+                            placeholder="••••••••"
                             required
                             autocomplete="new-password"
                         >
@@ -115,14 +130,14 @@
 
                     <div class="form-group">
                         <label for="password_confirmation" class="form-label">
-                            تأكيد كلمة المرور <span class="required">*</span>
+                            {{ __('auth.confirm_password_label') }} <span class="required">*</span>
                         </label>
                         <input
                             type="password"
                             name="password_confirmation"
                             id="password_confirmation"
                             class="form-input"
-                            placeholder="إعادة كتابة كلمة المرور"
+                            placeholder="••••••••"
                             required
                             autocomplete="new-password"
                         >
@@ -130,16 +145,16 @@
                 </div>
 
                 <!-- Submit Button -->
-                <button type="submit" id="register-submit-button" class="btn btn-primary" style="margin-top: 0.5rem;">
-                    إنشاء الحساب الآن
+                <button type="submit" id="register-submit-button" class="btn btn-primary" data-processing-text="{{ __('auth.processing') }}" style="margin-top: 0.5rem;">
+                    {{ __('auth.register_button') }}
                 </button>
             </form>
 
             <!-- Login Link -->
             <div style="margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--border-subtle); text-align: center; font-size: 0.8125rem; color: var(--text-muted);">
-                <span>لديك حساب بالفعل؟</span>
-                <a href="{{ route('login') }}" id="navigate-to-login-link" style="font-weight: 700; margin-inline-start: 0.35rem;">
-                    تسجيل الدخول
+                <span>{{ __('auth.already_have_account') }}</span>
+                <a href="{{ LaravelLocalization::localizeURL(route('login')) }}" id="navigate-to-login-link" style="font-weight: 700; margin-inline-start: 0.35rem;">
+                    {{ __('auth.sign_in_link') }}
                 </a>
             </div>
         </div>
