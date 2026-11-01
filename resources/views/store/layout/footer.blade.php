@@ -57,7 +57,7 @@
             <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface" href="#">{{ __('Report a Problem') }}</a>
         </div>
         <div class="flex flex-col gap-space-xs">
-            <h5 class="font-headline-sm text-headline-sm mb-space-xs text-on-surface">{{ __('About NileMart') }}</h5>
+            <h5 class="font-headline-sm text-headline-sm mb-space-xs text-on-surface">{{ __('About Shaabyati') }}</h5>
             <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface" href="#">{{ __('About Us') }}</a>
             <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface" href="#">{{ __('Careers') }}</a>
             <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface" href="#">{{ __('Press Releases') }}</a>
@@ -73,10 +73,10 @@
             <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface" href="#">{{ __('Security Center') }}</a>
         </div>
         <div class="flex flex-col gap-space-xs">
-            <h5 class="font-headline-sm text-headline-sm mb-space-xs text-on-surface">{{ __('NileMart Services') }}</h5>
+            <h5 class="font-headline-sm text-headline-sm mb-space-xs text-on-surface">{{ __('Shaabyati Services') }}</h5>
             <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface" href="#">{{ __('NilePay Wallet') }}</a>
             <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface" href="#">{{ __('NileExpress Logistics') }}</a>
-            <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface" href="#">{{ __('Sell on NileMart') }}</a>
+            <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface" href="#">{{ __('Sell on Shaabyati') }}</a>
             <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface" href="#">{{ __('Affiliate Program') }}</a>
             <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface" href="#">{{ __('Corporate Buying') }}</a>
         </div>
@@ -94,7 +94,7 @@
     <div class="bg-surface-container py-space-md">
         <div class="max-w-[1440px] mx-auto px-gutter-desktop flex flex-col md:flex-row items-center justify-between gap-space-md">
             <div class="flex items-center gap-space-md flex-wrap">
-                <span class="font-headline-sm text-headline-sm text-on-surface">{{ __('Get NileMart App:') }}</span>
+                <span class="font-headline-sm text-headline-sm text-on-surface">{{ __('Get Shaabyati App:') }}</span>
                 <div class="flex items-center gap-space-xs">
                     <span class="px-space-sm py-1 bg-primary text-on-primary rounded font-label-badge text-label-badge cursor-pointer hover:bg-primary-container transition-colors">App Store</span>
                     <span class="px-space-sm py-1 bg-primary text-on-primary rounded font-label-badge text-label-badge cursor-pointer hover:bg-primary-container transition-colors">Google Play</span>
@@ -115,10 +115,13 @@
         </div>
     </div>
 
-    <!-- Copyright -->
-    <div class="max-w-[1440px] mx-auto px-gutter-desktop py-space-md flex items-center justify-center text-center">
+    <!-- Copyright & Brand -->
+    <div class="max-w-[1440px] mx-auto px-gutter-desktop py-space-md flex flex-col sm:flex-row items-center justify-between gap-space-md text-center">
+        <a href="{{ route($lp.'store.index') }}" class="inline-flex items-center" aria-label="Shaabyati — شعبياتي">
+            <x-brand-logo variant="horizontal" theme="light" size="36" class="h-9 sm:h-10 w-auto object-contain transition-transform hover:scale-105" />
+        </a>
         <p class="font-body-sm text-body-sm text-on-surface-variant">
-            &copy; {{ date('Y') }} {{ __('NileMart E-Commerce S.A.E. All rights reserved. Registered in Egypt.') }}
+            &copy; {{ date('Y') }} {{ __('Shaabyati E-Commerce S.A.E. All rights reserved. Registered in Egypt.') }}
         </p>
     </div>
 </footer>

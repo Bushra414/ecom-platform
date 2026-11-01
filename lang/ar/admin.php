@@ -2,8 +2,8 @@
 
 return [
     // Brand & Header
-    'brand_name' => 'مافورا',
-    'brand_subtitle' => 'محامص لو تايد للقهوة المختصة',
+    'brand_name' => 'شعبياتي',
+    'brand_subtitle' => 'لوحة الإدارة المركزية',
     'switch_language' => 'تغيير اللغة',
     'current_lang' => 'العربية',
     'search_placeholder' => 'البحث في الطلبات، المحاصيل، المتاجر... (⌘K)',

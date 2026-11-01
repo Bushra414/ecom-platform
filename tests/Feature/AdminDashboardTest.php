@@ -118,7 +118,7 @@ class AdminDashboardTest extends TestCase
         $response->assertSee('dir="rtl"', false);
         $response->assertSee('lang="ar"', false);
         $response->assertSee('rtl.css');
-        $response->assertSee('مافورا');
+        $response->assertSee('شعبياتي');
         $response->assertSee('لوحة التحكم الرئيسية');
         $response->assertSee('إدارة الطلبات');
         $response->assertSee('الكتالوج والتجار');
@@ -138,7 +138,7 @@ class AdminDashboardTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee('dir="ltr"', false);
         $response->assertSee('lang="en"', false);
-        $response->assertSee('Mavora');
+        $response->assertSee('Shaabyati');
         $response->assertSee('Dashboard');
         $response->assertSee('Orders');
         $response->assertSee('Recent Orders');
@@ -179,7 +179,7 @@ class AdminDashboardTest extends TestCase
         $responseEn = $this->actingAs($user)->get('/customer/dashboard');
         $responseEn->assertStatus(200);
         $responseEn->assertSee('dir="ltr"', false);
-        $responseEn->assertSee('NileMart Customer');
+        $responseEn->assertSee('Shaabyati Customer');
 
         // Arabic
         $responseAr = $this->actingAs($user)->get('/ar/customer/dashboard');

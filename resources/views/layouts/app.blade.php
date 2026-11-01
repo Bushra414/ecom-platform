@@ -7,6 +7,13 @@
 
     <title>@yield('title', __('dashboard.site_title'))</title>
 
+    <!-- Shaabyati Brand Icons & Manifest -->
+    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="48x48">
+    <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
+    <link rel="manifest" href="{{ asset('site.webmanifest') }}">
+    <meta name="theme-color" content="#0E1B2E">
+
     <!-- Google Fonts: Cairo for Arabic & Plus Jakarta Sans for Latin -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -25,8 +32,8 @@
     <!-- Navigation Bar for Authenticated Users -->
     <nav class="navbar">
         <div class="container navbar-inner">
-            <a href="{{ route('dashboard') }}" class="brand-badge">
-                <div class="brand-icon">ع</div>
+            <a href="{{ route('dashboard') }}" class="brand-badge" style="gap: 0.75rem;">
+                <x-brand-logo size="36" variant="mark" />
                 <div>
                     <span class="brand-title">{{ __('dashboard.brand_title') }}</span>
                     <span class="brand-subtitle">{{ __('dashboard.brand_subtitle') }}</span>

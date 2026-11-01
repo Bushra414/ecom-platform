@@ -35,6 +35,9 @@ final class RegisterUser
             ]);
 
             $user->assignRole('customer');
+            if ($data->role === 'merchant') {
+                $user->assignRole('merchant');
+            }
 
             event(new UserRegistered($user));
 

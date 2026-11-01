@@ -1,6 +1,6 @@
 @extends('store.layout.app')
 
-@section('title', __('NileMart — Enterprise Marketplace & Shopping Hub'))
+@section('title', __('Shaabyati — Enterprise Marketplace & Shopping Hub'))
 
 @section('content')
 <div class="flex flex-col w-full">

@@ -141,17 +141,8 @@
             <!-- Brand Logo & Store Selector -->
             <div class="flex items-center justify-between px-2 pt-1">
                 <div class="flex items-center gap-3">
-                    <div
-                        class="w-10 h-10 rounded-xl bg-[#202922] border border-[#2d3a30] flex items-center justify-center text-[#C2E88F] shadow-sm">
-                        <!-- Wavy coffee steam logo mark -->
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-linecap="round"
-                            stroke-linejoin="round" stroke-width="2.2" viewbox="0 0 24 24">
-                            <path d="M18 8h1a4 4 0 0 1 0 8h-1"></path>
-                            <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"></path>
-                            <path d="M6 1v3"></path>
-                            <path d="M10 1v3"></path>
-                            <path d="M14 1v3"></path>
-                        </svg>
+                    <div class="w-10 h-10 rounded-xl bg-[#202922] border border-[#2d3a30] flex items-center justify-center shadow-sm overflow-hidden">
+                        <x-brand-logo size="32" variant="mark" />
                     </div>
                     <div class="leading-tight">
                         <h1 class="text-base font-semibold tracking-wide text-white flex items-center gap-1.5">
@@ -263,7 +254,7 @@
                         </a>
                         <!-- Stores & Verification -->
                         <a class="nav-item flex items-center justify-between px-3 py-2 rounded-xl text-[#9cb0a0] hover:text-white hover:bg-[#1c241e] transition group"
-                            data-nav-target="section-merchants" href="#merchants">
+                            href="{{ route((app()->getLocale() === 'ar' ? 'ar.' : '').'admin.merchants.verification.index') }}">
                             <div class="flex items-center gap-3">
                                 <svg class="w-4 h-4 text-[#728575] group-hover:text-white transition" fill="none"
                                     stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"

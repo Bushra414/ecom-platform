@@ -6,9 +6,9 @@ return [
     'throttle' => 'عدد محاولات تسجيل الدخول كثيرة جداً. يرجى المحاولة مرة أخرى بعد :seconds ثانية.',
 
     // Common Auth & Branding
-    'brand_name' => 'أسواق مصر',
-    'brand_tagline' => 'بوابة التجارة والمحلات — شارع عبد العزيز، القاهرة',
-    'marketplace_badge' => 'سوق الشوارع التجارية',
+    'brand_name' => 'شعبياتي',
+    'brand_tagline' => 'سوق مصر الشعبي — Shaabyati',
+    'marketplace_badge' => 'سوق شعبياتي',
     'verified_account' => 'حساب موثق',
     'processing' => 'جاري المعالجة...',
     'loading' => 'جاري التحميل...',
@@ -16,7 +16,7 @@ return [
     'switch_language' => 'تغيير اللغة',
 
     // Login Page
-    'meta_title' => 'تسجيل الدخول — أسواق مصر',
+    'meta_title' => 'تسجيل الدخول — شعبياتي',
     'sign_in_heading' => 'تسجيل الدخول',
     'portal_customer' => 'متسوق / عميل',
     'portal_merchant' => 'تاجر / صاحب متجر',
@@ -37,9 +37,9 @@ return [
     'demo_pill_click' => 'اضغط للملء',
 
     // Register Page
-    'register_meta_title' => 'إنشاء حساب جديد — أسواق مصر',
-    'register_heading' => 'انضم إلى أسواق مصر',
-    'register_subheading' => 'سجل حسابك للتسوق من محلات شارع عبد العزيز والمناطق التجارية',
+    'register_meta_title' => 'إنشاء حساب جديد — شعبياتي',
+    'register_heading' => 'انضم إلى شعبياتي',
+    'register_subheading' => 'سجل حسابك للتسوق من أفضل تجار السوق الشعبي المصري',
     'full_name_label' => 'الاسم بالكامل',
     'full_name_placeholder' => 'مثال: أحمد محمد علي',
     'email_label' => 'البريد الإلكتروني',

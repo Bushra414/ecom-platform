@@ -6,9 +6,9 @@ return [
     'throttle' => 'Too many login attempts. Please try again in :seconds seconds.',
 
     // Common Auth & Branding
-    'brand_name' => 'Shopping Streets',
-    'brand_tagline' => 'Trade & Retail Gateway — Abdel Aziz St, Cairo',
-    'marketplace_badge' => 'Shopping Streets Marketplace',
+    'brand_name' => 'Shaabyati',
+    'brand_tagline' => "Egypt's Street Market — شعبياتي",
+    'marketplace_badge' => 'Shaabyati Marketplace',
     'verified_account' => 'Verified Account',
     'processing' => 'Processing...',
     'loading' => 'Loading...',
@@ -16,7 +16,7 @@ return [
     'switch_language' => 'Switch Language',
 
     // Login Page
-    'meta_title' => 'Sign In — NileMart Marketplace',
+    'meta_title' => 'Sign In — Shaabyati',
     'sign_in_heading' => 'Sign In',
     'portal_customer' => 'Customer / Shopper',
     'portal_merchant' => 'Merchant / Seller',
@@ -37,9 +37,9 @@ return [
     'demo_pill_click' => 'Click to fill',
 
     // Register Page
-    'register_meta_title' => 'Create an Account — Shopping Streets Marketplace',
-    'register_heading' => 'Join Shopping Streets',
-    'register_subheading' => 'Create an account to shop from Abdel Aziz Street and merchant hubs',
+    'register_meta_title' => 'Create an Account — Shaabyati',
+    'register_heading' => 'Join Shaabyati',
+    'register_subheading' => "Create an account to shop from Egypt's finest street market merchants",
     'full_name_label' => 'Full Name',
     'full_name_placeholder' => 'e.g. John Doe',
     'email_label' => 'Email Address',

@@ -1,6 +1,6 @@
 @extends('store.layout.app')
 
-@section('title', __('All Categories & Departments — NileMart Egypt'))
+@section('title', __('All Categories & Departments — Shaabyati Egypt'))
 
 @php
     $lp = app()->getLocale() === 'ar' ? 'ar.' : '';

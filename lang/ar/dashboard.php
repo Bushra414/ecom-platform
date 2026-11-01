@@ -1,9 +1,9 @@
 <?php
 
 return [
-    'site_title' => 'أسواق مصر — منصة التجارة والمحلات',
-    'brand_title' => 'أسواق مصر',
-    'brand_subtitle' => 'شارع عبد العزيز، القاهرة',
+    'site_title' => 'شعبياتي — منصة التجارة والمحلات',
+    'brand_title' => 'شعبياتي',
+    'brand_subtitle' => 'سوق مصر الشعبي',
     'logout' => 'تسجيل الخروج',
     'switch_language' => 'اللغة',
     'session_active' => 'جلسة تسجيل الدخول نشطة ومؤمّنة',

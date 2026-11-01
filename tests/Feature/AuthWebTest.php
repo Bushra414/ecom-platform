@@ -26,7 +26,7 @@ class AuthWebTest extends TestCase
         $response->assertViewIs('auth.login');
         $response->assertSee('dir="ltr"', false);
         $response->assertSee('lang="en"', false);
-        $response->assertSee('Shopping Streets');
+        $response->assertSee('Shaabyati');
         $response->assertSee('Sign In');
         $response->assertSee('Email or Phone Number');
         $response->assertSee('Password');
@@ -42,7 +42,7 @@ class AuthWebTest extends TestCase
         $response->assertSee('dir="rtl"', false);
         $response->assertSee('lang="ar"', false);
         $response->assertSee('rtl.css');
-        $response->assertSee('أسواق مصر');
+        $response->assertSee('شعبياتي');
         $response->assertSee('تسجيل الدخول');
         $response->assertSee('البريد الإلكتروني أو رقم الهاتف');
         $response->assertSee('كلمة المرور');
@@ -70,7 +70,7 @@ class AuthWebTest extends TestCase
         $response->assertViewIs('auth.register');
         $response->assertSee('dir="ltr"', false);
         $response->assertSee('lang="en"', false);
-        $response->assertSee('Join Shopping Streets');
+        $response->assertSee('Join Shaabyati');
         $response->assertSee('Full Name');
         $response->assertSee('Email Address');
         $response->assertSee('Phone Number');
@@ -85,7 +85,7 @@ class AuthWebTest extends TestCase
         $response->assertSee('dir="rtl"', false);
         $response->assertSee('lang="ar"', false);
         $response->assertSee('rtl.css');
-        $response->assertSee('انضم إلى أسواق مصر');
+        $response->assertSee('انضم إلى شعبياتي');
         $response->assertSee('الاسم بالكامل');
         $response->assertSee('البريد الإلكتروني');
         $response->assertSee('رقم الهاتف');
@@ -170,6 +170,54 @@ class AuthWebTest extends TestCase
 
         $this->assertDatabaseHas('users', [
             'email' => 'newweb@shoppingstreets.eg',
+        ]);
+
+        $this->assertAuthenticated();
+    }
+
+    public function test_merchant_register_screen_can_be_rendered(): void
+    {
+        $response = $this->get('/merchant/register');
+
+        $response->assertStatus(200);
+        $response->assertViewIs('auth.register');
+        $response->assertSee('reg-portal-btn-merchant');
+        $response->assertSee('container active', false);
+    }
+
+    public function test_user_can_register_as_merchant_via_web_session_and_redirects_to_onboarding(): void
+    {
+        $response = $this->post('/register', [
+            'name' => 'Kareem Merchant',
+            'email' => 'kareem.merchant@shoppingstreets.eg',
+            'phone' => '+201099887766',
+            'password' => 'MerchantSecret123!',
+            'password_confirmation' => 'MerchantSecret123!',
+            'role' => 'merchant',
+            'is_merchant' => '1',
+        ]);
+
+        $response->assertRedirect('/merchant/onboarding');
+
+        $user = User::where('email', 'kareem.merchant@shoppingstreets.eg')->firstOrFail();
+        $this->assertTrue($user->hasRole('merchant'));
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_user_can_register_with_first_and_last_name(): void
+    {
+        $response = $this->post('/register', [
+            'first-name' => 'Fletcher',
+            'last-name' => 'Smith',
+            'email' => 'fletcher@shoppingstreets.eg',
+            'password' => 'FletcherPass123!',
+        ]);
+
+        $response->assertRedirect('/customer/dashboard');
+
+        $this->assertDatabaseHas('users', [
+            'name' => 'Fletcher Smith',
+            'email' => 'fletcher@shoppingstreets.eg',
         ]);
 
         $this->assertAuthenticated();

@@ -7,7 +7,7 @@
     $subName = $isAr ? $subcategory['name_ar'] : $subcategory['name'];
 @endphp
 
-@section('title', $subName . ' — ' . $catName . ' | NileMart Egypt')
+@section('title', $subName . ' — ' . $catName . ' | Shaabyati Egypt')
 
 @section('content')
 <div class="max-w-[1440px] mx-auto px-gutter-desktop py-space-md">

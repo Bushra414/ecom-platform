@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Merge into your app theme (Android 12+ SplashScreen API; use androidx.core:core-splashscreen for older versions) -->
+<resources>
+    <style name="Theme.Shaabyati.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#0E1B2E</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash</item>
+        <item name="postSplashScreenTheme">@style/Theme.Shaabyati</item>
+    </style>
+</resources>

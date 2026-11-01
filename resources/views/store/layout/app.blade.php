@@ -5,7 +5,18 @@
     <meta charset="utf-8">
     <meta content="width=device-width, initial-scale=1.0" name="viewport">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'NileMart — Enterprise Marketplace & Shopping Hub')</title>
+    <!-- Shaabyati Brand Icons & Manifest -->
+    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="48x48">
+    <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
+    <link rel="manifest" href="{{ asset('site.webmanifest') }}">
+    <meta name="theme-color" content="#0E1B2E">
+    <meta property="og:image" content="{{ asset('og-image.png') }}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="{{ asset('og-image.png') }}">
+    <title>@yield('title', 'Shaabyati — Enterprise Marketplace & Shopping Hub')</title>
 
     <!-- Google Fonts: Plus Jakarta Sans & Cairo & Material Symbols -->
     <link rel="preconnect" href="https://fonts.googleapis.com">

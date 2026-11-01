@@ -12,6 +12,23 @@ class RegisterRequest extends FormRequest
     }
 
     /**
+     * Prepare inputs for validation.
+     */
+    protected function prepareForValidation(): void
+    {
+        if ($this->filled('first-name') || $this->filled('last-name')) {
+            $fullName = trim(($this->input('first-name') ?? '').' '.($this->input('last-name') ?? ''));
+            if ($fullName !== '') {
+                $this->merge(['name' => $fullName]);
+            }
+        }
+
+        if (! $this->has('password_confirmation') && $this->has('password')) {
+            $this->merge(['password_confirmation' => $this->input('password')]);
+        }
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function rules(): array
@@ -23,6 +40,8 @@ class RegisterRequest extends FormRequest
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'locale' => ['nullable', 'string', 'in:ar,en'],
             'device_name' => ['nullable', 'string', 'max:255'],
+            'role' => ['nullable', 'string', 'in:customer,merchant'],
+            'is_merchant' => ['nullable', 'boolean'],
         ];
     }
 

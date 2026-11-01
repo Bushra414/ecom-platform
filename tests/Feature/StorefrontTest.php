@@ -12,7 +12,7 @@ class StorefrontTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertSee('dir="ltr"', false);
-        $response->assertSee('NileMart');
+        $response->assertSee('Shaabyati');
         $response->assertSee('Ramadan &amp; Spring Mega', false);
         $response->assertSee('hero-countdown');
         $response->assertSee('More Reasons to Shop');
@@ -26,7 +26,7 @@ class StorefrontTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertSee('dir="rtl"', false);
-        $response->assertSee('NileMart');
+        $response->assertSee('Shaabyati');
         $response->assertSee('English');
     }
 

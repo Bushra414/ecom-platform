@@ -7,7 +7,7 @@
     $catDeal = $isAr ? ($category['featured_deal_ar'] ?? '') : ($category['featured_deal'] ?? '');
 @endphp
 
-@section('title', $catName . ' — NileMart Egypt')
+@section('title', $catName . ' — Shaabyati Egypt')
 
 @section('content')
 <div class="max-w-[1440px] mx-auto px-gutter-desktop py-space-md">

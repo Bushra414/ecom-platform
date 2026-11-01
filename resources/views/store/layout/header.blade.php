@@ -11,10 +11,8 @@
         <div class="h-16 px-gutter-desktop flex items-center justify-between gap-space-md max-w-[1440px] mx-auto w-full">
             <!-- Brand Logo & Location Deliver-to -->
             <div class="flex items-center gap-space-md shrink-0">
-                <a class="flex items-center gap-space-xs" href="{{ route($lp.'store.index') }}">
-                    <img alt="NileMart Marketplace Logo" class="h-8 w-auto object-contain"
-                        src="https://lh3.googleusercontent.com/aida/AEtjO1UIevhFVtXt3MQvy43Wr9utVBLrcL4gf6FEMGfQkd3OZpEf4fPX871wLtOV3pepiqknOnL4d45Y-C674b9I40fR4iHMofyZue6Zs_9Wb_YMUncw16sWBu2bcWpYdD82LIxl6sCodUq1W7GvohURMhon8uf1ngRn87saluK4NxjzhzzclBReLtq4Vk5D2a0zNnkRHYNXcgLbB2pFMKlZQ0qGBptvYEWCmYanPQaxHf7lHrjk_aFzHs_ywkU">
-                    <span class="font-headline-md text-headline-md tracking-tight text-on-primary hidden sm:inline-block">Nile<span class="text-secondary-container">Mart</span></span>
+                <a class="flex items-center" href="{{ route($lp.'store.index') }}" aria-label="Shaabyati — شعبياتي">
+                    <x-brand-logo variant="horizontal" theme="dark" size="44" class="h-10 sm:h-11 md:h-12 w-auto object-contain shrink-0 drop-shadow-sm transition-transform hover:scale-105" />
                 </a>
                 <button class="flex items-center gap-space-xs bg-primary-container hover:bg-surface-variant hover:text-on-surface px-space-sm py-1 rounded transition-colors text-left" type="button">
                     <span class="material-symbols-outlined text-secondary-container text-base">location_on</span>

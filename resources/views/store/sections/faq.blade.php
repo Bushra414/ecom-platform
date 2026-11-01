@@ -3,10 +3,10 @@
     <div class="bg-surface-container-lowest rounded-2xl p-space-lg sm:p-space-xl border border-outline-variant/30 shadow-sm">
         <div class="max-w-4xl">
             <h2 class="font-headline-lg text-headline-lg text-on-surface font-extrabold tracking-tight">
-                {{ __("Why NileMart is Egypt's Favorite Online Shopping Destination") }}
+                {{ __("Why Shaabyati is Egypt's Favorite Online Shopping Destination") }}
             </h2>
             <p class="font-body-lg text-body-lg text-on-surface-variant mt-space-sm leading-relaxed text-pretty">
-                {{ __('NileMart connects Egyptian consumers to over 2,000,000 genuine products across 15+ comprehensive retail categories. From the latest smartphones, 4K Smart TVs, and kitchen appliances to everyday grocery staples, trendy Egyptian fashion, and authentic international fragrances, we deliver convenience and peace of mind to millions of homes across Cairo, Giza, Alexandria, the Delta, Upper Egypt, and the Red Sea.') }}
+                {{ __('Shaabyati connects Egyptian consumers to over 2,000,000 genuine products across 15+ comprehensive retail categories. From the latest smartphones, 4K Smart TVs, and kitchen appliances to everyday grocery staples, trendy Egyptian fashion, and authentic international fragrances, we deliver convenience and peace of mind to millions of homes across Cairo, Giza, Alexandria, the Delta, Upper Egypt, and the Red Sea.') }}
             </p>
 
             <!-- Trust Badges List -->
@@ -64,7 +64,7 @@
                         {{ __('Empowering Egyptian Manufacturers & Local Artisans') }}
                     </h3>
                     <p class="leading-relaxed">
-                        {{ __("Through our 'Made in Egypt' initiative, NileMart proudly showcases thousands of local Egyptian brands in apparel, home textiles, leather goods, and organic pantry items. Every purchase supports local factories, designers, and artisans creating high quality products made right along the Nile.") }}
+                        {{ __("Through our 'Made in Egypt' initiative, Shaabyati proudly showcases thousands of local Egyptian brands in apparel, home textiles, leather goods, and organic pantry items. Every purchase supports local factories, designers, and artisans creating high quality products made right along the Nile.") }}
                     </p>
                 </div>
             </div>

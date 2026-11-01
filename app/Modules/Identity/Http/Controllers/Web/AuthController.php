@@ -66,6 +66,7 @@ class AuthController extends Controller
     {
         return view('auth.register', [
             'isMerchant' => true,
+            'openRegister' => true,
         ]);
     }
 
@@ -83,7 +84,7 @@ class AuthController extends Controller
         $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
 
         if ($user->hasRole('merchant')) {
-            return redirect()->route($lp.'merchant.dashboard');
+            return redirect()->route($lp.'merchant.onboarding');
         }
 
         return redirect()->route($lp.'customer.dashboard');
@@ -114,7 +115,7 @@ class AuthController extends Controller
         }
 
         if ($user->hasRole('merchant')) {
-            return redirect()->route($lp.'merchant.dashboard');
+            return redirect()->route($lp.'merchant.onboarding');
         }
 
         return redirect()->route($lp.'customer.dashboard');

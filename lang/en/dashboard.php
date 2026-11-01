@@ -1,9 +1,9 @@
 <?php
 
 return [
-    'site_title' => 'Shopping Streets — Marketplace & Stores',
-    'brand_title' => 'Shopping Streets',
-    'brand_subtitle' => 'Abdel Aziz St, Cairo',
+    'site_title' => 'Shaabyati — Marketplace & Stores',
+    'brand_title' => 'Shaabyati',
+    'brand_subtitle' => "Egypt's Street Market",
     'logout' => 'Logout',
     'switch_language' => 'Language',
     'session_active' => 'Session active & secured',

@@ -2,8 +2,8 @@
 
 return [
     // Brand & Header
-    'brand_name' => 'Mavora',
-    'brand_subtitle' => 'Low Tide Coffee Roasters',
+    'brand_name' => 'Shaabyati',
+    'brand_subtitle' => 'Enterprise Administration Console',
     'switch_language' => 'Switch Language',
     'current_lang' => 'English',
     'search_placeholder' => 'Search orders, coffees, merchants... (⌘K)',

@@ -17,7 +17,11 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        $this->call(RolesAndPermissionsSeeder::class);
+        $this->call([
+            RolesAndPermissionsSeeder::class,
+            GeographyAndMarketSeeder::class,
+            CategoryAndBrandSeeder::class,
+        ]);
 
         $user = User::firstOrCreate(
             ['email' => 'admin@shoppingstreets.eg'],

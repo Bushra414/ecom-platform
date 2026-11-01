@@ -1,6 +1,6 @@
 @extends('store.layout.app')
 
-@section('title', __('My Account') . ' — NileMart')
+@section('title', __('My Account') . ' — Shaabyati')
 
 @section('content')
 @php
@@ -16,7 +16,7 @@
                 {{ strtoupper(substr($user->name ?? 'C', 0, 1)) }}
             </div>
             <div>
-                <span class="text-xs uppercase tracking-wider text-secondary-container font-bold">{{ __('NileMart Customer') }}</span>
+                <span class="text-xs uppercase tracking-wider text-secondary-container font-bold">{{ __('Shaabyati Customer') }}</span>
                 <h1 class="text-2xl font-bold mt-0.5">{{ __('Hello, :name', ['name' => $user->name ?? 'Shopper']) }}</h1>
                 <p class="text-xs text-on-primary-container mt-1">{{ $user->email ?? '' }}</p>
             </div>
@@ -101,7 +101,7 @@
                 <span class="material-symbols-outlined text-2xl">storefront</span>
             </div>
             <div>
-                <h3 class="font-bold text-base">{{ __('Want to sell on NileMart?') }}</h3>
+                <h3 class="font-bold text-base">{{ __('Want to sell on Shaabyati?') }}</h3>
                 <p class="text-xs text-on-primary-container mt-0.5">{{ __('Open your store today and start reaching millions of shoppers across Egypt.') }}</p>
             </div>
         </div>
