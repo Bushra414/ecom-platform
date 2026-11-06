@@ -67,7 +67,8 @@
 
     <!-- Active Filter Tags / Pills -->
     @php
-        $hasActive = !empty($activeFilters['brands']) || !empty($activeFilters['min_price']) || !empty($activeFilters['max_price']) || !empty($activeFilters['express_delivery']) || !empty($activeFilters['condition']) || !empty($activeFilters['warranty']);
+        $hasActiveAttrs = !empty($activeFilters['attrs']) && is_array($activeFilters['attrs']) && count(array_filter($activeFilters['attrs'])) > 0;
+        $hasActive = !empty($activeFilters['brands']) || !empty($activeFilters['min_price']) || !empty($activeFilters['max_price']) || !empty($activeFilters['express_delivery']) || !empty($activeFilters['condition']) || !empty($activeFilters['warranty']) || $hasActiveAttrs;
     @endphp
 
     @if ($hasActive)
@@ -76,35 +77,58 @@
 
             @if (!empty($activeFilters['brands']))
                 @foreach ((array) $activeFilters['brands'] as $b)
-                    <span class="inline-flex items-center gap-1 bg-surface-container px-2 py-0.5 rounded-full text-xs text-on-surface font-semibold">
-                        {{ $b }}
+                    <span class="inline-flex items-center gap-1 bg-surface-container px-2.5 py-0.5 rounded-full text-xs text-on-surface font-semibold border border-outline-variant/30">
+                        <span>{{ $b }}</span>
+                        <a href="{{ request()->fullUrlWithQuery(['brands' => array_values(array_diff((array) $activeFilters['brands'], [$b]))]) }}" class="hover:text-error ms-1 text-sm leading-none">&times;</a>
                     </span>
                 @endforeach
             @endif
 
             @if (!empty($activeFilters['min_price']) || !empty($activeFilters['max_price']))
-                <span class="inline-flex items-center gap-1 bg-surface-container px-2 py-0.5 rounded-full text-xs text-on-surface font-semibold">
-                    {{ $activeFilters['min_price'] ?: '0' }} - {{ $activeFilters['max_price'] ?: '∞' }} EGP
+                <span class="inline-flex items-center gap-1 bg-surface-container px-2.5 py-0.5 rounded-full text-xs text-on-surface font-semibold border border-outline-variant/30">
+                    <span>{{ $activeFilters['min_price'] ?: '0' }} - {{ $activeFilters['max_price'] ?: '∞' }} EGP</span>
+                    <a href="{{ request()->fullUrlWithQuery(['min_price' => null, 'max_price' => null]) }}" class="hover:text-error ms-1 text-sm leading-none">&times;</a>
                 </span>
             @endif
 
             @if (!empty($activeFilters['express_delivery']))
-                <span class="inline-flex items-center gap-1 bg-secondary-container/20 text-on-secondary-container px-2 py-0.5 rounded-full text-xs font-semibold">
-                    <span class="material-symbols-outlined text-xs">bolt</span> NileExpress
+                <span class="inline-flex items-center gap-1 bg-secondary-container/20 text-on-secondary-container px-2.5 py-0.5 rounded-full text-xs font-semibold border border-secondary/20">
+                    <span class="material-symbols-outlined text-xs">local_shipping</span> Shaabyati Express
+                    <a href="{{ request()->fullUrlWithQuery(['express_delivery' => null]) }}" class="hover:text-error ms-1 text-sm leading-none">&times;</a>
                 </span>
             @endif
 
             @if (!empty($activeFilters['condition']))
-                <span class="inline-flex items-center gap-1 bg-surface-container px-2 py-0.5 rounded-full text-xs text-on-surface font-semibold">
-                    {{ ucfirst($activeFilters['condition']) }}
+                <span class="inline-flex items-center gap-1 bg-surface-container px-2.5 py-0.5 rounded-full text-xs text-on-surface font-semibold border border-outline-variant/30">
+                    <span>{{ ucfirst($activeFilters['condition']) }}</span>
+                    <a href="{{ request()->fullUrlWithQuery(['condition' => null]) }}" class="hover:text-error ms-1 text-sm leading-none">&times;</a>
                 </span>
             @endif
 
             @if (!empty($activeFilters['warranty']))
-                <span class="inline-flex items-center gap-1 bg-surface-container px-2 py-0.5 rounded-full text-xs text-on-surface font-semibold">
-                    {{ ucfirst($activeFilters['warranty']) }} Warranty
+                <span class="inline-flex items-center gap-1 bg-surface-container px-2.5 py-0.5 rounded-full text-xs text-on-surface font-semibold border border-outline-variant/30">
+                    <span>{{ ucfirst($activeFilters['warranty']) }} Warranty</span>
+                    <a href="{{ request()->fullUrlWithQuery(['warranty' => null]) }}" class="hover:text-error ms-1 text-sm leading-none">&times;</a>
                 </span>
             @endif
+
+            @if ($hasActiveAttrs)
+                @foreach ($activeFilters['attrs'] as $code => $val)
+                    @if (!empty($val))
+                        @php
+                            $displayVal = is_array($val) ? implode(', ', $val) : ($val === '1' ? __('Yes') : $val);
+                        @endphp
+                        <span class="inline-flex items-center gap-1 bg-[#E89725]/10 text-[#E89725] px-2.5 py-0.5 rounded-full text-xs font-semibold border border-[#E89725]/30">
+                            <span>{{ $code }}: {{ $displayVal }}</span>
+                            <a href="{{ request()->fullUrlWithQuery(['attr' => array_diff_key((array) $activeFilters['attrs'], [$code => ''])]) }}" class="hover:text-error ms-1 text-sm leading-none">&times;</a>
+                        </span>
+                    @endif
+                @endforeach
+            @endif
+
+            <a href="{{ url()->current() }}" class="text-xs text-error hover:underline font-bold ms-1">
+                {{ __('Clear All') }}
+            </a>
         </div>
     @endif
 </div>

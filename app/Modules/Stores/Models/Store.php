@@ -5,7 +5,10 @@ namespace App\Modules\Stores\Models;
 use App\Modules\Catalog\Models\Category;
 use App\Modules\Listings\Models\Listing;
 use App\Modules\Merchants\Models\Merchant;
+use App\Modules\Orders\Models\MerchantFinancialLedger;
+use App\Modules\Orders\Models\Suborder;
 use App\Modules\Stores\Enums\StoreStatus;
+use App\Modules\Stores\Enums\StoreVerificationStatus;
 use App\Modules\Stores\Enums\StoreVisibility;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -24,18 +27,29 @@ class Store extends Model
         'public_id',
         'merchant_id',
         'market_id',
+        'store_type_id',
+        'governorate_id',
+        'city_id',
+        'district',
         'name_ar',
         'name_en',
         'slug',
         'description',
         'contact_phone',
         'whatsapp_phone',
+        'logo_key',
+        'storefront_photo_key',
+        'interior_photo_key',
+        'license_document_key',
+        'rejection_reason',
         'status',
+        'verification_status',
         'visibility',
     ];
 
     protected $casts = [
         'status' => StoreStatus::class,
+        'verification_status' => StoreVerificationStatus::class,
         'visibility' => StoreVisibility::class,
     ];
 
@@ -49,6 +63,9 @@ class Store extends Model
             }
             if (empty($store->status)) {
                 $store->status = StoreStatus::Draft;
+            }
+            if (empty($store->verification_status)) {
+                $store->verification_status = StoreVerificationStatus::Draft;
             }
             if (empty($store->visibility)) {
                 $store->visibility = StoreVisibility::Hidden;
@@ -83,6 +100,21 @@ class Store extends Model
         return $this->belongsTo(Market::class);
     }
 
+    public function storeType(): BelongsTo
+    {
+        return $this->belongsTo(StoreType::class);
+    }
+
+    public function governorate(): BelongsTo
+    {
+        return $this->belongsTo(Governorate::class);
+    }
+
+    public function city(): BelongsTo
+    {
+        return $this->belongsTo(City::class);
+    }
+
     public function location(): HasOne
     {
         return $this->hasOne(StoreLocation::class);
@@ -108,5 +140,30 @@ class Store extends Model
     public function listings(): HasMany
     {
         return $this->hasMany(Listing::class);
+    }
+
+    public function suborders(): HasMany
+    {
+        return $this->hasMany(Suborder::class);
+    }
+
+    public function verificationReviews(): HasMany
+    {
+        return $this->hasMany(StoreVerificationReview::class)->latest('created_at');
+    }
+
+    public function financialLedgers(): HasMany
+    {
+        return $this->hasMany(MerchantFinancialLedger::class);
+    }
+
+    public function isVerified(): bool
+    {
+        return $this->verification_status === StoreVerificationStatus::Verified;
+    }
+
+    public function canAcceptOrders(): bool
+    {
+        return $this->isVerified() && $this->status === StoreStatus::Active;
     }
 }

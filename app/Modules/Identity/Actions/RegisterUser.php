@@ -32,6 +32,7 @@ final class RegisterUser
                 'password_hash' => Hash::make($data->password),
                 'locale' => $data->locale,
                 'status' => 'active',
+                'preferences' => ! empty($data->notifications) ? ['notifications' => $data->notifications] : null,
             ]);
 
             $user->assignRole('customer');

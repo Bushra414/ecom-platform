@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Store\CheckoutController;
+use App\Http\Controllers\Store\MarketController;
 use App\Http\Controllers\Store\StorefrontController;
 use App\Modules\Identity\Http\Controllers\Web\AuthController;
 use Illuminate\Support\Facades\Route;
@@ -16,6 +18,23 @@ $registerRoutes = function (string $namePrefix = ''): void {
         Route::get('/{category}', [StorefrontController::class, 'category'])->name($namePrefix.'categories.show');
         Route::get('/{category}/{subcategory}', [StorefrontController::class, 'subcategory'])->name($namePrefix.'categories.subcategory');
     });
+
+    // 2.1 Commercial Districts & Markets (C-02, C-03)
+    Route::prefix('markets')->group(function () use ($namePrefix): void {
+        Route::get('/', [MarketController::class, 'index'])->name($namePrefix.'markets.index');
+        Route::get('/{slug}', [MarketController::class, 'show'])->name($namePrefix.'markets.show');
+    });
+
+    // 2.2 Canonical Product & Store Offers Comparison (C-07)
+    Route::get('/products/{slug}', [StorefrontController::class, 'productShow'])->name($namePrefix.'products.show');
+
+    // 2.3 Physical Store Profile on Commercial Street (C-08)
+    Route::get('/stores/{slug}', [StorefrontController::class, 'storeShow'])->name($namePrefix.'stores.show');
+
+    // 2.4 Cart & Checkout Pipeline (C-12 to C-16)
+    Route::get('/cart', [CheckoutController::class, 'cart'])->name($namePrefix.'cart.index');
+    Route::get('/checkout', [CheckoutController::class, 'checkout'])->name($namePrefix.'checkout.index');
+    Route::get('/checkout/confirmation/{order}', [CheckoutController::class, 'confirmation'])->name($namePrefix.'checkout.confirmation');
 
     // 3. Guest Authentication Routes (Customers & Merchants share /login)
     Route::middleware('guest')->group(function () use ($namePrefix): void {

@@ -42,6 +42,9 @@ class RegisterRequest extends FormRequest
             'device_name' => ['nullable', 'string', 'max:255'],
             'role' => ['nullable', 'string', 'in:customer,merchant'],
             'is_merchant' => ['nullable', 'boolean'],
+            'whatsapp_orders' => ['nullable', 'boolean'],
+            'sms_delivery' => ['nullable', 'boolean'],
+            'whatsapp_deals' => ['nullable', 'boolean'],
         ];
     }
 

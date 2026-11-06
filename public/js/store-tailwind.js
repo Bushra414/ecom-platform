@@ -1,4 +1,4 @@
-// Tailwind Configuration for NileMart Storefront
+// Tailwind Configuration for Shaabyati Storefront
 window.tailwindConfig = {
     darkMode: "class",
     theme: {
@@ -9,15 +9,15 @@ window.tailwindConfig = {
                 "on-primary-fixed-variant": "#3c475a",
                 "inverse-primary": "#bcc7de",
                 "surface-container-highest": "#d3e4fe",
-                "secondary-container": "#fea619",
-                "on-secondary-container": "#684000",
+                "secondary-container": "#E89725",
+                "on-secondary-container": "#4a2a00",
                 "on-surface-variant": "#45474c",
-                "on-primary-fixed": "#111c2d",
+                "on-primary-fixed": "#0E1B2E",
                 "tertiary-fixed": "#6ffbbe",
                 "on-tertiary-container": "#00a472",
                 "tertiary-container": "#00301e",
                 "error": "#ba1a1a",
-                "primary": "#091426",
+                "primary": "#0E1B2E",
                 "tertiary-fixed-dim": "#4edea3",
                 "on-tertiary": "#ffffff",
                 "on-primary": "#ffffff",
@@ -32,7 +32,7 @@ window.tailwindConfig = {
                 "on-tertiary-fixed-variant": "#005236",
                 "surface": "#f8f9ff",
                 "inverse-on-surface": "#eaf1ff",
-                "secondary": "#855300",
+                "secondary": "#E89725",
                 "surface-tint": "#545f73",
                 "surface-container-lowest": "#ffffff",
                 "outline": "#75777d",
@@ -40,16 +40,16 @@ window.tailwindConfig = {
                 "tertiary": "#00190e",
                 "surface-bright": "#f8f9ff",
                 "error-container": "#ffdad6",
-                "primary-container": "#1e293b",
+                "primary-container": "#132238",
                 "surface-container": "#e5eeff",
                 "outline-variant": "#c5c6cd",
-                "on-background": "#0b1c30",
+                "on-background": "#0E1B2E",
                 "surface-container-high": "#dce9ff",
-                "on-primary-container": "#8590a6",
+                "on-primary-container": "#8B9EB7",
                 "surface-container-low": "#eff4ff",
                 "on-tertiary-fixed": "#002113",
                 "on-secondary-fixed-variant": "#653e00",
-                "on-surface": "#0b1c30",
+                "on-surface": "#0E1B2E",
                 "surface-dim": "#cbdbf5",
                 // Redesign upgrades: marketing urgency & emerald retail
                 "urgency": "#e11d48",
@@ -58,12 +58,12 @@ window.tailwindConfig = {
                 "emerald-container": "#ecfdf5"
             },
             boxShadow: {
-                sm: "0 1px 3px 0 rgba(9, 20, 38, 0.05), 0 1px 2px -1px rgba(9, 20, 38, 0.03)",
-                DEFAULT: "0 4px 14px -2px rgba(9, 20, 38, 0.08), 0 2px 6px -2px rgba(9, 20, 38, 0.04)",
-                md: "0 10px 25px -4px rgba(9, 20, 38, 0.10), 0 4px 10px -3px rgba(9, 20, 38, 0.05)",
-                lg: "0 18px 40px -6px rgba(9, 20, 38, 0.15), 0 8px 16px -4px rgba(9, 20, 38, 0.08)",
-                "tinted-gold": "0 8px 24px -4px rgba(254, 166, 25, 0.30)",
-                "tinted-primary": "0 14px 34px -4px rgba(9, 20, 38, 0.40)"
+                sm: "0 1px 3px 0 rgba(14, 27, 46, 0.05), 0 1px 2px -1px rgba(14, 27, 46, 0.03)",
+                DEFAULT: "0 4px 14px -2px rgba(14, 27, 46, 0.08), 0 2px 6px -2px rgba(14, 27, 46, 0.04)",
+                md: "0 10px 25px -4px rgba(14, 27, 46, 0.10), 0 4px 10px -3px rgba(14, 27, 46, 0.05)",
+                lg: "0 18px 40px -6px rgba(14, 27, 46, 0.15), 0 8px 16px -4px rgba(14, 27, 46, 0.08)",
+                "tinted-gold": "0 8px 24px -4px rgba(232, 151, 37, 0.30)",
+                "tinted-primary": "0 14px 34px -4px rgba(14, 27, 46, 0.40)"
             },
             borderRadius: {
                 DEFAULT: "0.25rem",

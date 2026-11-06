@@ -99,4 +99,9 @@ class Listing extends Model
     {
         return $this->hasMany(ListingStatusHistory::class)->latest('created_at');
     }
+
+    public function movements(): HasMany
+    {
+        return $this->hasMany(InventoryMovement::class)->latest('created_at');
+    }
 }

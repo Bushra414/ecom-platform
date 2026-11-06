@@ -5,6 +5,7 @@ namespace App\Modules\Stores\Actions;
 use App\Modules\Merchants\Models\Merchant;
 use App\Modules\Stores\Data\CreateStoreData;
 use App\Modules\Stores\Enums\StoreStatus;
+use App\Modules\Stores\Enums\StoreVerificationStatus;
 use App\Modules\Stores\Enums\StoreVisibility;
 use App\Modules\Stores\Models\Market;
 use App\Modules\Stores\Models\Store;
@@ -34,12 +35,21 @@ class CreateStore
             $store = Store::create([
                 'merchant_id' => $merchant->id,
                 'market_id' => $data->marketId,
+                'store_type_id' => $data->storeTypeId,
+                'governorate_id' => $data->governorateId,
+                'city_id' => $data->cityId,
+                'district' => $data->district,
                 'name_ar' => $data->nameAr,
                 'name_en' => $data->nameEn,
                 'description' => $data->description,
                 'contact_phone' => $data->contactPhone,
                 'whatsapp_phone' => $data->whatsappPhone,
+                'logo_key' => $data->logoKey,
+                'storefront_photo_key' => $data->storefrontPhotoKey,
+                'interior_photo_key' => $data->interiorPhotoKey,
+                'license_document_key' => $data->licenseDocumentKey,
                 'status' => StoreStatus::Draft,
+                'verification_status' => StoreVerificationStatus::Draft,
                 'visibility' => StoreVisibility::Hidden,
             ]);
 
@@ -58,7 +68,7 @@ class CreateStore
                 $syncData = [];
                 foreach ($data->categoryIds as $catId) {
                     $syncData[$catId] = [
-                        'is_primary' => ($data->primaryCategoryId !== null && (int) $catId === $data->primaryCategoryId),
+                        'is_primary' => ($catId === $data->primaryCategoryId),
                     ];
                 }
                 $store->categories()->sync($syncData);
@@ -71,7 +81,7 @@ class CreateStore
                 ]);
             }
 
-            return $store->load(['location', 'categories', 'market']);
+            return $store->load(['location', 'market', 'categories', 'storeType']);
         });
     }
 }

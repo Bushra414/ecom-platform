@@ -25,13 +25,14 @@
                 extend: {
                     colors: {
                         brand: {
-                            lime: '#C2E88F',
-                            limeHover: '#b2de7a',
-                            darkGreen: '#1a2916',
-                            bg: '#111512',
-                            card: '#181e19',
-                            border: '#242d25',
-                            muted: '#7a8c7e',
+                            lime: '#E89725',
+                            limeHover: '#d48518',
+                            orange: '#E89725',
+                            darkGreen: '#182a45',
+                            bg: '#0E1B2E',
+                            card: '#132238',
+                            border: '#1e3557',
+                            muted: '#8B9EB7',
                         }
                     },
                     fontFamily: {
@@ -42,7 +43,9 @@
         }
     </script>
 </head>
-<body class="bg-brand-bg text-slate-100 min-h-screen flex items-center justify-center p-4 selection:bg-brand-lime selection:text-brand-bg font-sans">
+<body class="bg-brand-bg text-slate-100 min-h-screen flex items-center justify-center p-4 selection:bg-brand-lime selection:text-[#0E1B2E] font-sans">
+    <x-shaabyati-loader variant="fullscreen" id="shaabyati-loader" />
+
     <div class="w-full max-w-md">
         <!-- Top bar language switcher -->
         <div class="flex items-center justify-between mb-6">
@@ -88,7 +91,7 @@
                 $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
             @endphp
 
-            <form method="POST" action="{{ route($lp.'admin.login.submit') }}" class="space-y-4">
+            <form method="POST" action="{{ route($lp.'admin.login.submit') }}" id="login-form" class="space-y-4">
                 @csrf
 
                 <div>
@@ -103,7 +106,7 @@
                         autofocus
                         value="{{ old('identifier') }}"
                         placeholder="admin@shoppingstreets.eg"
-                        class="w-full bg-[#111512] border border-brand-border focus:border-brand-lime focus:ring-1 focus:ring-brand-lime rounded-xl px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 transition-colors"
+                        class="w-full bg-[#0a1424] border border-brand-border focus:border-brand-lime focus:ring-1 focus:ring-brand-lime rounded-xl px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 transition-colors"
                     >
                     @error('identifier')
                         <p class="text-xs text-rose-400 mt-1.5 font-medium">{{ $message }}</p>
@@ -120,7 +123,7 @@
                         id="password"
                         required
                         placeholder="••••••••••••"
-                        class="w-full bg-[#111512] border border-brand-border focus:border-brand-lime focus:ring-1 focus:ring-brand-lime rounded-xl px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 transition-colors"
+                        class="w-full bg-[#0a1424] border border-brand-border focus:border-brand-lime focus:ring-1 focus:ring-brand-lime rounded-xl px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 transition-colors"
                     >
                     @error('password')
                         <p class="text-xs text-rose-400 mt-1.5 font-medium">{{ $message }}</p>
@@ -129,14 +132,14 @@
 
                 <div class="flex items-center justify-between text-xs pt-1">
                     <label class="flex items-center gap-2 cursor-pointer text-slate-400 hover:text-slate-200">
-                        <input type="checkbox" name="remember" class="rounded bg-[#111512] border-brand-border text-brand-lime focus:ring-brand-lime">
+                        <input type="checkbox" name="remember" class="rounded bg-[#0a1424] border-brand-border text-brand-lime focus:ring-brand-lime">
                         <span>{{ __('auth.remember_me') }}</span>
                     </label>
                 </div>
 
                 <button
                     type="submit"
-                    class="w-full bg-brand-lime hover:bg-brand-limeHover text-[#111512] font-black text-sm py-3 px-4 rounded-xl transition-all shadow-lg shadow-brand-lime/10 hover:shadow-brand-lime/20 mt-2 flex items-center justify-center gap-2"
+                    class="w-full bg-brand-lime hover:bg-brand-limeHover text-[#0E1B2E] font-black text-sm py-3 px-4 rounded-xl transition-all shadow-lg shadow-brand-lime/10 hover:shadow-brand-lime/20 mt-2 flex items-center justify-center gap-2"
                 >
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/>
@@ -152,5 +155,6 @@
             </div>
         </div>
     </div>
+    <script src="{{ asset('js/shaabyati-loader.js') }}"></script>
 </body>
 </html>

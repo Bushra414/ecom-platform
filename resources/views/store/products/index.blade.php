@@ -49,7 +49,9 @@
         </div>
 
         <!-- Product Listing & Controls (Right Column, Flexible) -->
-        <div class="flex-1 min-w-0">
+        <div class="flex-1 min-w-0 relative min-h-[300px]">
+            <x-shaabyati-loader variant="table" id="products-catalog-loader" :hidden="true" />
+
             <!-- Shopping Toolbar (Sort, View Mode, Results Count, Active Tags) -->
             @include('store.components.toolbar', [
                 'pagination' => $pagination,

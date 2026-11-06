@@ -42,7 +42,7 @@
                 <span class="font-semibold text-primary uppercase text-[11px] tracking-wider">{{ $product['brand'] }}</span>
                 @if (!empty($product['express_delivery']))
                     <span class="inline-flex items-center gap-0.5 text-secondary font-bold text-[10px]">
-                        <span class="material-symbols-outlined text-xs">bolt</span>NileExpress
+                        <span class="material-symbols-outlined text-xs">local_shipping</span>Shaabyati Express
                     </span>
                 @endif
             </div>

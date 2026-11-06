@@ -40,7 +40,7 @@ class StorefrontTest extends TestCase
         $response->assertSee('Mobiles &amp; Tablets', false);
         $response->assertSee("Women's Fashion");
         $response->assertSee('Appliances');
-        $response->assertSee('Supermarket');
+        $response->assertSee('Home Appliances');
     }
 
     public function test_categories_directory_renders_in_arabic(): void

@@ -79,16 +79,16 @@ class CatalogAndListingTest extends TestCase
 
         $response->assertStatus(201)
             ->assertJsonPath('data.price', '17999.0000')
-            ->assertJsonPath('data.status', 'pending_review')
-            ->assertJsonPath('data.visibility', 'hidden')
+            ->assertJsonPath('data.status', 'active')
+            ->assertJsonPath('data.visibility', 'public')
             ->assertJsonPath('data.warranty.type', 'seller')
             ->assertJsonPath('data.warranty.months', 12);
 
         $this->assertDatabaseHas('listings', [
             'store_id' => $store->id,
             'product_variant_id' => $variant->id,
-            'status' => 'pending_review',
-            'visibility' => 'hidden',
+            'status' => 'active',
+            'visibility' => 'public',
         ]);
 
         $this->assertDatabaseHas('onboarding_progress', [

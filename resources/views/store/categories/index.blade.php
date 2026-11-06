@@ -26,7 +26,7 @@
                 {{ __('Browse All Departments & Categories') }}
             </h1>
             <p class="font-body-lg text-body-lg text-on-primary-container mt-space-sm leading-relaxed">
-                {{ __('Discover genuine authorized products across electronics, fashion, home appliances, and daily supermarket essentials with official Egypt brand warranties.') }}
+                {{ __('Discover genuine authorized products across electronics, fashion, home appliances, furniture, and authentic beauty products with official Egypt brand warranties.') }}
             </p>
         </div>
         <div class="absolute -right-10 -bottom-10 w-72 h-72 rounded-full bg-secondary-container/20 blur-3xl pointer-events-none"></div>

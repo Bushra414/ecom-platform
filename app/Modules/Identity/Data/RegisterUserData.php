@@ -14,6 +14,7 @@ readonly class RegisterUserData
         public string $locale = 'ar',
         public string $deviceName = 'web',
         public string $role = 'customer',
+        public array $notifications = [],
     ) {}
 
     public static function fromRequest(Request $request): self
@@ -23,6 +24,14 @@ readonly class RegisterUserData
             $role = 'merchant';
         }
 
+        $notifications = [
+            'whatsapp_orders' => $request->has('whatsapp_orders') ? $request->boolean('whatsapp_orders') : true,
+            'sms_delivery' => $request->has('sms_delivery') ? $request->boolean('sms_delivery') : true,
+            'whatsapp_deals' => $request->boolean('whatsapp_deals'),
+            'email_invoices' => true,
+            'price_drop_alerts' => true,
+        ];
+
         return new self(
             name: (string) $request->validated('name'),
             email: $request->validated('email') ? strtolower(trim((string) $request->validated('email'))) : null,
@@ -31,6 +40,7 @@ readonly class RegisterUserData
             locale: (string) ($request->validated('locale') ?? 'ar'),
             deviceName: (string) ($request->validated('device_name') ?? $request->header('User-Agent', 'mobile-device')),
             role: $role === 'merchant' ? 'merchant' : 'customer',
+            notifications: $notifications,
         );
     }
 }

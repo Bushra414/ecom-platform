@@ -6,6 +6,8 @@ use App\Models\User;
 use App\Modules\Merchants\Enums\VerificationStatus;
 use App\Modules\Merchants\Models\Merchant;
 use App\Modules\Merchants\Models\MerchantDocument;
+use App\Modules\Stores\Enums\StoreVerificationStatus;
+use App\Modules\Stores\Models\Store;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -15,9 +17,11 @@ class SubmitVerification
     /**
      * @param  array<array{file: UploadedFile, document_type: string}>  $documents
      */
-    public function execute(Merchant $merchant, User $uploader, array $documents): Merchant
+    public function execute(Merchant $merchant, User $uploader, array $documents, ?Store $targetStore = null): Merchant
     {
-        return DB::transaction(function () use ($merchant, $uploader, $documents): Merchant {
+        return DB::transaction(function () use ($merchant, $uploader, $documents, $targetStore): Merchant {
+            $crKey = null;
+
             foreach ($documents as $docItem) {
                 /** @var UploadedFile $file */
                 $file = $docItem['file'];
@@ -37,11 +41,26 @@ class SubmitVerification
                     'status' => 'pending',
                     'uploaded_by' => $uploader->id,
                 ]);
+
+                if ($docType === 'commercial_register') {
+                    $crKey = $path;
+                }
             }
 
             $merchant->update([
                 'verification_status' => VerificationStatus::Pending,
             ]);
+
+            $store = $targetStore ?? $merchant->stores()->first();
+            if ($store) {
+                $storeUpdate = [
+                    'verification_status' => StoreVerificationStatus::PendingVerification,
+                ];
+                if ($crKey) {
+                    $storeUpdate['license_document_key'] = $crKey;
+                }
+                $store->update($storeUpdate);
+            }
 
             if ($merchant->onboarding) {
                 $merchant->onboarding->update([
@@ -49,7 +68,7 @@ class SubmitVerification
                 ]);
             }
 
-            return $merchant->fresh(['documents', 'onboarding']);
+            return $merchant->fresh(['documents', 'onboarding', 'stores']);
         });
     }
 }

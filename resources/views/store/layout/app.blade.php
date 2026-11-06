@@ -39,6 +39,8 @@
 </head>
 
 <body class="bg-background font-body-md text-on-surface antialiased flex flex-col min-h-screen">
+    <x-shaabyati-loader variant="fullscreen" id="shaabyati-loader" />
+
     <!-- Header Navigation -->
     @include('store.layout.header')
 
@@ -51,6 +53,7 @@
     @include('store.layout.footer')
 
     <!-- Core Scripts -->
+    <script src="{{ asset('js/shaabyati-loader.js') }}"></script>
     <script src="{{ asset('js/store.js') }}"></script>
     @stack('scripts')
 </body>

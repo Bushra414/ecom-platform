@@ -7,6 +7,7 @@ use App\Modules\Catalog\Models\Category;
 use App\Modules\Merchants\Enums\BusinessType;
 use App\Modules\Merchants\Enums\MerchantStatus;
 use App\Modules\Merchants\Enums\VerificationStatus;
+use App\Modules\Orders\Models\MerchantFinancialLedger;
 use App\Modules\Stores\Models\Store;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -98,6 +99,26 @@ class Merchant extends Model
     public function onboarding(): HasOne
     {
         return $this->hasOne(OnboardingProgress::class);
+    }
+
+    public function financialLedgers(): HasMany
+    {
+        return $this->hasMany(MerchantFinancialLedger::class);
+    }
+
+    public function initialStore(): ?Store
+    {
+        return $this->stores()->oldest('id')->first();
+    }
+
+    public function canCreateAdditionalStore(): bool
+    {
+        $initial = $this->initialStore();
+        if (! $initial) {
+            return false;
+        }
+
+        return $initial->isVerified() || $this->verification_status?->isApproved();
     }
 
     public function hasOwner(User $user): bool

@@ -3,6 +3,7 @@
 namespace App\Modules\Listings\Actions;
 
 use App\Models\User;
+use App\Modules\Catalog\Enums\CatalogStatus;
 use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\Listings\Data\CreateListingData;
 use App\Modules\Listings\Enums\ListingStatus;
@@ -28,9 +29,15 @@ class CreateListing
         }
 
         return DB::transaction(function () use ($store, $actor, $variant, $data): Listing {
-            $initialStatus = $data->submitForReview
-                ? ListingStatus::PendingReview
-                : ListingStatus::Draft;
+            $isAlreadyVerified = $variant->product?->catalog_status === CatalogStatus::Active;
+
+            $initialStatus = $isAlreadyVerified
+                ? ListingStatus::Active
+                : ($data->submitForReview ? ListingStatus::PendingReview : ListingStatus::Draft);
+
+            $initialVisibility = $isAlreadyVerified
+                ? ListingVisibility::Public
+                : ListingVisibility::Hidden;
 
             $listing = Listing::create([
                 'merchant_id' => $store->merchant_id,
@@ -42,7 +49,7 @@ class CreateListing
                 'currency' => 'EGP',
                 'condition' => $data->condition,
                 'status' => $initialStatus,
-                'visibility' => ListingVisibility::Hidden,
+                'visibility' => $initialVisibility,
                 'stock_quantity' => $data->stockQuantity,
             ]);
 

@@ -19,17 +19,17 @@
 @endphp
 
 <!-- SECTION 10: Popular Searches & Quick Navigation -->
-<section class="w-full max-w-[1440px] mx-auto px-gutter-desktop py-space-md mb-space-md">
-    <div class="bg-surface-container-lowest rounded-2xl p-space-md sm:p-space-lg border border-outline-variant/30 shadow-sm">
-        <div class="flex items-center gap-space-xs mb-space-sm pb-space-xs border-b border-surface-container">
-            <span class="material-symbols-outlined text-secondary text-lg">trending_up</span>
-            <h2 class="font-headline-sm text-headline-sm text-on-surface uppercase tracking-wider font-bold">
-                {{ __('Popular Searches Across Egypt') }}
+<section class="w-full max-w-[1440px] mx-auto px-4 sm:px-6 py-2 mb-4">
+    <div class="bg-white rounded-xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
+        <div class="flex items-center gap-2 mb-3 pb-2 border-b border-slate-100">
+            <span class="material-symbols-outlined text-slate-500 text-base">trending_up</span>
+            <h2 class="text-sm font-semibold text-slate-900">
+                {{ __('Popular Searches in Egypt') }}
             </h2>
         </div>
         <div class="flex flex-wrap gap-2">
             @foreach ($tags as $tag)
-                <a class="px-3 py-1.5 bg-surface-container-low hover:bg-primary hover:text-on-primary rounded-xl font-body-sm text-body-sm text-on-surface-variant transition-all hover:-translate-y-0.5 active:scale-95 shadow-sm font-medium"
+                <a class="px-2.5 py-1 bg-slate-50 hover:bg-slate-100 hover:text-slate-900 border border-slate-200/60 rounded-md text-xs text-slate-700 transition-colors font-medium"
                     href="{{ route($lp.'categories.index') }}?q={{ urlencode($tag) }}">
                     {{ $tag }}
                 </a>

@@ -4,224 +4,225 @@
 
 @php
     $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
+    $currency = app()->getLocale() === 'ar' ? 'ج.م' : 'EGP';
 @endphp
 
 @section('content')
-<div class="space-y-6">
-
-    <!-- Hero Greeting Banner -->
-    <div class="bg-[#181e19] p-6 rounded-2xl border border-[#242d25] shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div class="flex items-center gap-4">
-            <div class="w-14 h-14 rounded-2xl bg-[#202922] border border-[#2d3a30] flex items-center justify-center text-[#C2E88F] font-bold text-xl flex-shrink-0 shadow-inner">
+<div class="space-y-5">
+    <!-- 1. Header Row: Business Context, Verification Status & Primary Actions -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-1">
+        <div class="flex items-center gap-3.5">
+            <div class="w-12 h-12 rounded-xl bg-[#182a45] border border-[#1e3557] flex items-center justify-center text-[#E89725] font-mono font-semibold text-lg shrink-0">
                 {{ strtoupper(substr($merchant?->display_name ?? $user->name ?? 'ME', 0, 2)) }}
             </div>
             <div>
-                <div class="flex items-center gap-3">
-                    <h1 class="text-xl sm:text-2xl font-bold text-white">
+                <div class="flex items-center gap-2.5 flex-wrap">
+                    <h1 class="text-xl sm:text-2xl font-semibold tracking-tight text-white">
                         {{ $merchant?->display_name ?? $user->name ?? 'Merchant Partner' }}
                     </h1>
                     @if($isVerified)
-                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#1b2f21] text-[#C2E88F] border border-[#294a31]">
-                            <svg class="w-3.5 h-3.5 text-[#C2E88F]" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-mono text-[#34D399] bg-[#102d24] border border-[#1b4d3e]">
+                            <svg class="w-3.5 h-3.5 text-[#34D399]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                 <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
                                 <path d="m9 12 2 2 4-4"></path>
                             </svg>
                             <span>Verified Business</span>
                         </span>
                     @else
-                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#342419] text-[#E5A93C] border border-[#4d3521]">
-                            <span>Onboarding Pending</span>
+                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-mono text-[#E89725] bg-[#2b2216] border border-[#3d2f1c]">
+                            <span>KYC Pending Review</span>
                         </span>
                     @endif
                 </div>
-                <div class="text-xs text-[#7e9182] mt-1.5 flex items-center gap-1.5">
-                    <svg class="w-3.5 h-3.5 text-[#fea619]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path d="M12 2a8 8 0 0 0-8 8c0 5.25 8 12 8 12s8-6.75 8-12a8 8 0 0 0-8-8z"></path>
-                        <circle cx="12" cy="10" r="3"></circle>
-                    </svg>
-                    <span>{{ $primaryMarket?->name ?? 'Abdel Aziz Street' }} District</span>
+                <div class="text-xs text-[#8B9EB7] mt-1 flex items-center gap-2">
+                    <span class="text-white">{{ $primaryMarket?->name ?? 'Abdel Aziz Street' }} Commercial District</span>
+                    <span class="text-[#5D7290]">·</span>
+                    <span class="font-mono text-[#5D7290]">{{ $stores->count() }} active branch{{ $stores->count() === 1 ? '' : 'es' }}</span>
                 </div>
             </div>
         </div>
 
-        @if(!$isVerified)
-            <div>
+        <!-- Action Buttons -->
+        <div class="flex items-center gap-2.5 self-start md:self-auto flex-wrap">
+            @if(!$isVerified)
                 <a href="{{ route($lp.'merchant.onboarding') }}"
-                   class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#fea619] hover:bg-[#e09112] text-[#111512] font-bold text-xs shadow transition">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <polyline points="9 11 12 14 22 4"></polyline>
-                        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
-                    </svg>
-                    <span>Complete Onboarding</span>
+                   class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#182a45] hover:bg-[#1e3557] text-[#E89725] font-medium text-xs border border-[#1e3557] transition-colors">
+                    <span>Submit Verification Docs →</span>
                 </a>
-            </div>
-        @endif
+            @endif
+
+            <a href="{{ route($lp.'merchant.inventory.index') }}"
+                class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#132238] hover:bg-[#182a45] border border-[#1e3557] text-xs font-medium text-[#8B9EB7] hover:text-white transition-colors">
+                <svg class="w-4 h-4 text-[#8B9EB7]" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                    <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                </svg>
+                <span>Stock Balance</span>
+            </a>
+
+            <a href="{{ route($lp.'merchant.products.create') }}"
+                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#E89725] hover:bg-[#d77a0a] text-xs font-semibold text-[#0E1B2E] transition-colors shadow-sm">
+                <svg class="w-4 h-4 text-[#0E1B2E]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+                <span>Add Product Offer</span>
+            </a>
+        </div>
     </div>
 
-    <!-- 3 Core Metric KPI Cards -->
+    <!-- 2. Core Operational Metrics (3 focused cards, no decorative icon boxes) -->
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <!-- Metric 1: Live Products -->
-        <div class="bg-[#181e19] p-5 rounded-2xl border border-[#242d25] shadow-sm">
-            <div class="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-[#7a8c7e]">
-                <span>Listed Products</span>
-                <div class="w-8 h-8 rounded-lg bg-[#202922] text-[#C2E88F] flex items-center justify-center">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path d="m20.59 13.41-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
-                        <line x1="7" x2="7.01" y1="7" y2="7"></line>
-                    </svg>
-                </div>
+        <!-- Metric 1: Live Catalog Listings -->
+        <div class="bg-[#132238] p-5 rounded-xl border border-[#1e3557]">
+            <div class="text-xs font-medium text-[#8B9EB7]">Published Listings</div>
+            <div class="text-2xl font-semibold font-mono text-white tracking-tight tabular-nums mt-1.5">
+                {{ $liveListingsCount }}
             </div>
-            <div class="text-3xl font-extrabold text-white mt-3">{{ $liveListingsCount }}</div>
-            <div class="flex items-center gap-1.5 text-xs text-[#a6b9a8] mt-1.5">
-                <span class="text-[#C2E88F] font-semibold">{{ $listings->count() }} total</span>
+            <div class="flex items-center gap-2 text-xs text-[#8B9EB7] mt-2 font-mono">
+                <span class="text-[#E89725]">{{ $listings->count() }} total offers</span>
                 @if($pendingListingsCount > 0)
-                    <span>&bull;</span>
-                    <span class="text-[#E5A93C] font-medium">{{ $pendingListingsCount }} in review</span>
+                    <span class="text-[#5D7290]">·</span>
+                    <span class="text-[#8B9EB7]">{{ $pendingListingsCount }} under moderation</span>
                 @endif
             </div>
         </div>
 
-        <!-- Metric 2: Physical Branches -->
-        <div class="bg-[#181e19] p-5 rounded-2xl border border-[#242d25] shadow-sm">
-            <div class="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-[#7a8c7e]">
-                <span>Physical Stores</span>
-                <div class="w-8 h-8 rounded-lg bg-[#202922] text-[#fea619] flex items-center justify-center">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
-                        <polyline points="9 22 9 12 15 12 15 22"></polyline>
-                    </svg>
-                </div>
+        <!-- Metric 2: Commercial Street Branches -->
+        <div class="bg-[#132238] p-5 rounded-xl border border-[#1e3557]">
+            <div class="text-xs font-medium text-[#8B9EB7]">Physical Store Branches</div>
+            <div class="text-2xl font-semibold font-mono text-white tracking-tight tabular-nums mt-1.5">
+                {{ $activeStoresCount }}
             </div>
-            <div class="text-3xl font-extrabold text-white mt-3">{{ $activeStoresCount }}</div>
-            <div class="text-xs text-[#a6b9a8] mt-1.5 truncate">
-                {{ $primaryMarket?->name ?? 'Abdel Aziz Street' }} District
+            <div class="text-xs text-[#8B9EB7] mt-2">
+                {{ $primaryMarket?->name ?? 'Abdel Aziz Street' }} hub
             </div>
         </div>
 
-        <!-- Metric 3: Total Stock Units -->
-        <div class="bg-[#181e19] p-5 rounded-2xl border border-[#242d25] shadow-sm">
-            <div class="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-[#7a8c7e]">
-                <span>Total Available Stock</span>
-                <div class="w-8 h-8 rounded-lg bg-[#202922] text-[#7EA8F8] flex items-center justify-center">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <line x1="16.5" y1="9.4" x2="7.5" y2="4.21"></line>
-                        <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
-                        <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
-                        <line x1="12" y1="22.08" x2="12" y2="12"></line>
-                    </svg>
-                </div>
+        <!-- Metric 3: Total Available Inventory -->
+        <div class="bg-[#132238] p-5 rounded-xl border border-[#1e3557]">
+            <div class="text-xs font-medium text-[#8B9EB7]">On-Hand Branch Stock</div>
+            <div class="text-2xl font-semibold font-mono text-white tracking-tight tabular-nums mt-1.5">
+                {{ number_format($totalStock) }} <span class="text-xs font-normal text-[#8B9EB7]">units</span>
             </div>
-            <div class="text-3xl font-extrabold text-white mt-3">{{ number_format($totalStock) }}</div>
-            <div class="text-xs text-[#a6b9a8] mt-1.5">
-                Units across all branches
+            <div class="text-xs text-[#34d399] mt-2 font-mono">
+                Ready for immediate pickup or delivery
             </div>
         </div>
     </div>
 
-    <!-- Physical Stores & Branches Section -->
-    <div id="stores" class="bg-[#181e19] rounded-2xl border border-[#242d25] p-5 space-y-4 shadow-sm">
-        <div class="flex items-center justify-between border-b border-[#242d25] pb-3">
+    <!-- 3. Physical Stores & Street Branches Section -->
+    <div id="stores" class="bg-[#132238] rounded-xl border border-[#1e3557] p-5 space-y-4">
+        <div class="flex items-center justify-between border-b border-[#1e3557] pb-3">
             <div>
-                <h2 class="text-base font-bold text-white">Physical Stores & Branches</h2>
-                <p class="text-xs text-[#7e9182]">Your registered locations across shopping districts.</p>
+                <h2 class="text-sm font-semibold text-white">Physical Store Branches</h2>
+                <p class="text-xs text-[#8B9EB7] mt-0.5">Commercial street shops fulfilling walk-in pickups and Cairo dispatch.</p>
             </div>
-            <span class="text-xs text-[#9cb0a0] font-medium">{{ $stores->count() }} locations</span>
+            <a href="{{ route($lp.'merchant.stores.index') }}" class="text-xs text-[#E89725] hover:underline font-medium">
+                Manage stores →
+            </a>
         </div>
 
-        <div class="space-y-3">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
             @forelse($stores as $store)
-                <div class="p-4 rounded-xl bg-[#141915] border border-[#232c25] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="p-4 rounded-lg bg-[#0a1424] border border-[#1e3557] flex flex-col justify-between gap-3">
                     <div class="space-y-1">
-                        <div class="flex items-center gap-2">
-                            <span class="font-semibold text-white text-sm">{{ $store->name }}</span>
-                            @if($store->market)
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#202922] text-[#fea619] border border-[#3d2e1c]">
-                                    {{ $store->market->name }}
-                                </span>
-                            @endif
+                        <div class="flex items-center justify-between">
+                            <span class="font-medium text-white text-sm">{{ $store->name }}</span>
+                            <span class="px-2 py-0.5 rounded text-[10px] font-mono text-[#34D399] bg-[#102d24] border border-[#1b4d3e]">
+                                Active
+                            </span>
                         </div>
-                        <div class="text-xs text-[#819484]">{{ $store->address_line ?: 'Address registered in Abdel Aziz Street' }}</div>
+                        <div class="text-xs text-[#8B9EB7] flex items-center gap-1.5">
+                            <span class="text-[#E89725]">{{ $store->market?->name ?? 'Abdel Aziz Street' }}</span>
+                            <span class="text-[#5D7290]">·</span>
+                            <span>{{ $store->address_line ?: 'Attaba, Downtown Cairo' }}</span>
+                        </div>
                         @if($store->phone)
-                            <div class="text-[11px] text-[#6e8171]">Phone: {{ $store->phone }}</div>
+                            <div class="text-[11px] font-mono text-[#5D7290] mt-1">Tel: {{ $store->phone }}</div>
                         @endif
                     </div>
 
-                    <div class="flex items-center gap-2 self-start sm:self-auto">
-                        <span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#1b2f21] text-[#C2E88F] border border-[#294a31]">
-                            ✓ Active Branch
-                        </span>
+                    <div class="flex items-center justify-between pt-2 border-t border-[#1e3557] text-xs">
+                        <span class="text-[#8B9EB7] text-[11px]">Walk-in pickup enabled</span>
+                        <a href="{{ route($lp.'merchant.stores.index') }}" class="text-[#8B9EB7] hover:text-white transition-colors">
+                            Branch settings
+                        </a>
                     </div>
                 </div>
             @empty
-                <div class="p-8 text-center text-xs text-[#7e9182] italic">
-                    No physical store registered.
+                <div class="p-6 text-center text-xs text-[#8B9EB7] col-span-2">
+                    No physical store registered. <a href="{{ route($lp.'merchant.stores.index') }}" class="text-[#E89725] hover:underline font-medium">Add your shop location</a>.
                 </div>
             @endforelse
         </div>
     </div>
 
-    <!-- Product Listings Inventory Section -->
-    <div id="listings" class="bg-[#181e19] rounded-2xl border border-[#242d25] overflow-hidden shadow-sm">
-        <div class="p-5 border-b border-[#242d25] flex items-center justify-between">
+    <!-- 4. Product Offers & Inventory Table -->
+    <div id="listings" class="bg-[#132238] rounded-xl border border-[#1e3557] overflow-hidden relative min-h-[200px]">
+        <x-shaabyati-loader variant="table" id="merchant-listings-loader" :hidden="true" />
+
+        <div class="p-5 border-b border-[#1e3557] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-                <h2 class="text-base font-bold text-white">Products & Inventory Listings</h2>
-                <p class="text-xs text-[#7e9182]">Catalog products submitted by your store.</p>
+                <h2 class="text-sm font-semibold text-white">Products & Inventory Listings</h2>
+                <p class="text-xs text-[#8B9EB7] mt-0.5">Competitive price points and available branch inventory.</p>
             </div>
-            <span class="text-xs text-[#9cb0a0] font-medium">{{ $listings->count() }} items</span>
+            <a href="{{ route($lp.'merchant.products.index') }}" class="text-xs text-[#E89725] hover:underline font-medium">
+                View all offers →
+            </a>
         </div>
 
         @if($listings->count() > 0)
             <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs text-[#cad8cd]">
-                    <thead class="bg-[#141915] text-[#7a8c7e] text-[11px] uppercase tracking-wider border-b border-[#242d25]">
+                <table class="w-full text-left text-xs text-[#E2EAF4]">
+                    <thead class="bg-[#0a1424] text-[#8B9EB7] text-[11px] uppercase tracking-wider border-b border-[#1e3557]">
                         <tr>
-                            <th class="px-5 py-3 font-semibold">Product</th>
-                            <th class="px-5 py-3 font-semibold">SKU / Condition</th>
-                            <th class="px-5 py-3 font-semibold">Price (EGP)</th>
-                            <th class="px-5 py-3 font-semibold">Stock</th>
-                            <th class="px-5 py-3 font-semibold text-right">Moderation Status</th>
+                            <th class="px-5 py-3 font-medium">Canonical Product</th>
+                            <th class="px-5 py-3 font-medium">SKU / Condition</th>
+                            <th class="px-5 py-3 font-medium text-right">Offered Price</th>
+                            <th class="px-5 py-3 font-medium text-right">Stock</th>
+                            <th class="px-5 py-3 font-medium text-right">Moderation Status</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-[#202922]">
+                    <tbody class="divide-y divide-[#1e3557]">
                         @foreach($listings as $listing)
-                            <tr class="hover:bg-[#1d251f] transition">
+                            <tr class="hover:bg-[#182a45]/50 transition-colors">
                                 <td class="px-5 py-3.5">
-                                    <div class="font-semibold text-white">
-                                        {{ $listing->variant?->product?->name_ar ?? $listing->variant?->product?->name_en ?? 'Product Listing' }}
+                                    <div class="font-medium text-white">
+                                        {{ $listing->variant?->product?->name_ar ?? $listing->variant?->product?->name_en ?? 'Product Offer' }}
                                     </div>
-                                    <div class="text-[11px] text-[#7e9182] mt-0.5">
-                                        {{ $listing->store?->name ?? 'Store Branch' }}
+                                    <div class="text-[11px] text-[#5D7290] mt-0.5">
+                                        {{ $listing->store?->name ?? 'Abdel Aziz Branch' }}
                                     </div>
                                 </td>
                                 <td class="px-5 py-3.5">
-                                    <div class="font-mono text-[#cad8cd] text-[11px]">{{ $listing->seller_sku ?: 'SKU-'.$listing->id }}</div>
-                                    <div class="text-[10px] text-[#819484]">{{ ucfirst($listing->condition?->value ?? 'New') }}</div>
+                                    <div class="font-mono text-[#8B9EB7] text-[11px]">{{ $listing->seller_sku ?: 'SKU-'.$listing->id }}</div>
+                                    <div class="text-[10px] text-[#5D7290]">{{ ucfirst($listing->condition?->value ?? 'New') }}</div>
                                 </td>
-                                <td class="px-5 py-3.5 font-bold text-[#C2E88F]">
-                                    EGP {{ number_format($listing->price, 2) }}
+                                <td class="px-5 py-3.5 text-right font-mono font-medium text-white">
+                                    {{ number_format($listing->price, 2) }} <span class="text-xs font-normal text-[#8B9EB7]">{{ $currency }}</span>
                                 </td>
-                                <td class="px-5 py-3.5">
-                                    <span class="px-2 py-0.5 rounded text-[11px] font-semibold {{ $listing->stock_quantity > 0 ? 'bg-[#202922] text-[#deeade]' : 'bg-[#351a1a] text-[#f87171]' }}">
-                                        {{ $listing->stock_quantity }} in stock
+                                <td class="px-5 py-3.5 text-right font-mono tabular-nums">
+                                    <span class="px-2 py-0.5 rounded text-[11px] {{ $listing->stock_quantity > 0 ? 'text-[#E2EAF4] bg-[#0a1424] border border-[#1e3557]' : 'text-[#f87171] bg-[#301618] border border-[#522428]' }}">
+                                        {{ $listing->stock_quantity }} units
                                     </span>
                                 </td>
                                 <td class="px-5 py-3.5 text-right">
                                     @php
                                         $statusValue = $listing->status?->value ?? 'draft';
                                         $badgeStyle = match($statusValue) {
-                                            'active' => 'bg-[#1b2f21] text-[#C2E88F] border-[#294a31]',
-                                            'pending_review' => 'bg-[#342419] text-[#E5A93C] border-[#4d3521]',
-                                            'rejected' => 'bg-[#351a1a] text-[#f87171] border-[#542828]',
-                                            default => 'bg-[#202922] text-[#869989] border-[#2b382e]',
+                                            'active' => 'bg-[#102d24] text-[#34D399] border-[#1b4d3e]',
+                                            'pending_review' => 'bg-[#2b2216] text-[#E89725] border-[#3d2f1c]',
+                                            'rejected' => 'bg-[#301618] text-[#f87171] border-[#522428]',
+                                            default => 'bg-[#0a1424] text-[#8B9EB7] border-[#1e3557]',
                                         };
                                         $badgeText = match($statusValue) {
-                                            'active' => 'Approved & Live',
+                                            'active' => 'Live on Storefront',
                                             'pending_review' => 'Under Review',
-                                            'rejected' => 'Changes Required',
+                                            'rejected' => 'Correction Required',
                                             default => 'Draft',
                                         };
                                     @endphp
-                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold border {{ $badgeStyle }}">
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-mono border {{ $badgeStyle }}">
                                         {{ $badgeText }}
                                     </span>
                                 </td>
@@ -231,12 +232,16 @@
                 </table>
             </div>
         @else
-            <div class="p-10 text-center space-y-2">
-                <div class="text-xs font-semibold text-white">No products listed yet</div>
-                <p class="text-xs text-[#7e9182]">You haven't submitted any catalog products for your store.</p>
+            <div class="p-8 text-center space-y-2">
+                <div class="text-xs font-medium text-white">No product offers active</div>
+                <p class="text-xs text-[#8B9EB7]">Search canonical catalog products to publish your branch stock and pricing.</p>
+                <div class="pt-2">
+                    <a href="{{ route($lp.'merchant.products.create') }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#E89725] text-xs font-semibold text-[#0E1B2E]">
+                        Add First Offer
+                    </a>
+                </div>
             </div>
         @endif
     </div>
-
 </div>
 @endsection

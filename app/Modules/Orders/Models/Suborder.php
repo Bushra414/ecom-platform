@@ -1,0 +1,187 @@
+<?php
+
+namespace App\Modules\Orders\Models;
+
+use App\Models\User;
+use App\Modules\Merchants\Models\Merchant;
+use App\Modules\Stores\Models\Store;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
+
+class Suborder extends Model
+{
+    use HasFactory;
+
+    protected $fillable = [
+        'public_id',
+        'order_id',
+        'merchant_id',
+        'store_id',
+        'suborder_number',
+        'status',
+        'fulfillment_type',
+        'pickup_code',
+        'delivery_otp',
+        'delivery_otp_verified_at',
+        'delivery_proof_media',
+        'subtotal',
+        'shipping_fee',
+        'total_amount',
+        'tracking_number',
+        'notes',
+        'cancelled_at',
+        'cancelled_by',
+        'cancellation_reason',
+    ];
+
+    protected $casts = [
+        'subtotal' => 'decimal:4',
+        'shipping_fee' => 'decimal:4',
+        'total_amount' => 'decimal:4',
+        'delivery_otp_verified_at' => 'datetime',
+        'cancelled_at' => 'datetime',
+        'delivery_proof_media' => 'array',
+    ];
+
+    protected static function boot(): void
+    {
+        parent::boot();
+
+        static::creating(function (Suborder $suborder): void {
+            if (empty($suborder->public_id)) {
+                $suborder->public_id = (string) Str::ulid();
+            }
+            if (empty($suborder->suborder_number)) {
+                $suborder->suborder_number = 'SUB-'.strtoupper(Str::random(8));
+            }
+        });
+    }
+
+    public function getRouteKeyName(): string
+    {
+        return 'public_id';
+    }
+
+    public function order(): BelongsTo
+    {
+        return $this->belongsTo(Order::class);
+    }
+
+    public function merchant(): BelongsTo
+    {
+        return $this->belongsTo(Merchant::class);
+    }
+
+    public function store(): BelongsTo
+    {
+        return $this->belongsTo(Store::class);
+    }
+
+    public function items(): HasMany
+    {
+        return $this->hasMany(OrderItem::class);
+    }
+
+    public function statusHistory(): HasMany
+    {
+        return $this->hasMany(SuborderStatusHistory::class)->orderBy('created_at', 'desc');
+    }
+
+    public function financialLedgers(): HasMany
+    {
+        return $this->hasMany(MerchantFinancialLedger::class);
+    }
+
+    public function refundRequests(): HasMany
+    {
+        return $this->hasMany(RefundRequest::class);
+    }
+
+    public function cancelledBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'cancelled_by');
+    }
+
+    public function generateDeliveryOtp(): string
+    {
+        $otp = (string) random_int(100000, 999999);
+        $this->update(['delivery_otp' => $otp]);
+
+        return $otp;
+    }
+
+    public function verifyDeliveryOtp(string $otp): bool
+    {
+        if (empty($this->delivery_otp)) {
+            return false;
+        }
+
+        if (trim($this->delivery_otp) === trim($otp)) {
+            $this->update([
+                'delivery_otp_verified_at' => now(),
+            ]);
+
+            return true;
+        }
+
+        return false;
+    }
+
+    public function isDelivered(): bool
+    {
+        return in_array($this->status, ['delivered', 'completed'], true);
+    }
+
+    public function statusLabelAr(): string
+    {
+        return match ($this->status) {
+            'pending' => 'في انتظار التأكيد',
+            'confirmed' => 'مؤكد',
+            'in_preparation', 'preparing' => 'جاري التجهيز',
+            'ready_for_pickup' => 'جاهز للاستلام من الفرع',
+            'handed_to_courier', 'out_for_delivery' => 'خرج للتوصيل',
+            'delivered' => 'تم التوصيل',
+            'completed' => 'مكتمل بنجاح',
+            'cancelled' => 'ملغي',
+            'rejected' => 'مرفوض',
+            'delivery_failed' => 'تعذر التوصيل',
+            'disputed' => 'قيد النزاع',
+            'refunded' => 'مسترد',
+            default => $this->status,
+        };
+    }
+
+    public function statusLabelEn(): string
+    {
+        return match ($this->status) {
+            'pending' => 'Pending Confirmation',
+            'confirmed' => 'Confirmed',
+            'in_preparation', 'preparing' => 'Preparing',
+            'ready_for_pickup' => 'Ready for Pickup',
+            'handed_to_courier', 'out_for_delivery' => 'Out for Delivery',
+            'delivered' => 'Delivered',
+            'completed' => 'Completed',
+            'cancelled' => 'Cancelled',
+            'rejected' => 'Rejected',
+            'delivery_failed' => 'Delivery Failed',
+            'disputed' => 'Disputed',
+            'refunded' => 'Refunded',
+            default => ucfirst(str_replace('_', ' ', $this->status)),
+        };
+    }
+
+    public function statusBadgeClasses(): string
+    {
+        return match ($this->status) {
+            'delivered', 'completed' => 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
+            'confirmed', 'in_preparation', 'preparing' => 'bg-blue-500/10 text-blue-400 border-blue-500/20',
+            'ready_for_pickup', 'handed_to_courier', 'out_for_delivery' => 'bg-amber-500/10 text-amber-400 border-amber-500/20',
+            'cancelled', 'rejected', 'delivery_failed' => 'bg-rose-500/10 text-rose-400 border-rose-500/20',
+            'disputed', 'refunded' => 'bg-purple-500/10 text-purple-400 border-purple-500/20',
+            default => 'bg-slate-500/10 text-slate-400 border-slate-500/20',
+        };
+    }
+}

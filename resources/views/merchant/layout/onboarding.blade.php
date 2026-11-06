@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ app()->getLocale() }}" dir="{{ LaravelLocalization::getCurrentLocaleDirection() }}" class="h-full bg-slate-950 text-slate-100">
+<html lang="{{ app()->getLocale() }}" dir="{{ LaravelLocalization::getCurrentLocaleDirection() }}" class="h-full bg-[#0E1B2E] text-[#E2EAF4]">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -30,12 +30,12 @@
                 extend: {
                     colors: {
                         merchant: {
-                            gold: '#fea619',
-                            dark: '#070f1d',
-                            card: '#0c182a',
-                            surface: '#15263f',
-                            border: '#1f3556',
-                            muted: '#7f93af'
+                            gold: '#E89725',
+                            dark: '#0E1B2E',
+                            card: '#132238',
+                            surface: '#182a45',
+                            border: '#1e3557',
+                            muted: '#8B9EB7'
                         }
                     },
                     fontFamily: {
@@ -46,7 +46,9 @@
         };
     </script>
 </head>
-<body class="min-h-full flex flex-col antialiased bg-slate-950 text-slate-100">
+<body class="min-h-full flex flex-col antialiased bg-[#0E1B2E] text-[#E2EAF4] selection:bg-[#E89725] selection:text-[#0E1B2E]">
+    <x-shaabyati-loader variant="fullscreen" id="shaabyati-loader" />
+
     @php
         $currentLocale = app()->getLocale();
         $targetLang = $currentLocale === 'ar' ? 'en' : 'ar';
@@ -55,13 +57,13 @@
     @endphp
 
     <!-- Top Navigation Header -->
-    <header class="bg-slate-900 border-b border-slate-800 px-6 py-4 flex items-center justify-between sticky top-0 z-40">
+    <header class="bg-[#101e33] border-b border-[#1e3557] px-6 py-4 flex items-center justify-between sticky top-0 z-40">
         <div class="flex items-center gap-4">
             <a href="{{ route($lp.'merchant.onboarding') }}" class="flex items-center gap-2.5">
                 <x-brand-logo size="32" variant="mark" />
-                <span class="font-bold text-lg tracking-tight">شعبياتي <span class="text-amber-500 font-extrabold">Merchant Hub</span></span>
+                <span class="font-bold text-lg tracking-tight text-white">شعبياتي <span class="text-[#E89725] font-extrabold">Merchant Hub</span></span>
             </a>
-            <span class="text-xs px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-400 font-medium border border-amber-500/20">
+            <span class="text-xs px-2.5 py-0.5 rounded-full bg-[#E89725]/10 text-[#E89725] font-medium border border-[#E89725]/20">
                 {{ __('Merchant Onboarding') }}
             </span>
         </div>
@@ -69,20 +71,20 @@
         <div class="flex items-center gap-4">
             <!-- Language Switcher -->
             <a href="{{ LaravelLocalization::getLocalizedURL($targetLang, url()->current()) }}"
-               class="text-xs text-slate-300 hover:text-white flex items-center gap-1 transition-colors px-2 py-1 rounded border border-slate-700 bg-slate-800">
+               class="text-xs text-[#E2EAF4] hover:text-white flex items-center gap-1 transition-colors px-2.5 py-1 rounded-xl border border-[#27446e] bg-[#182a45]">
                 <span class="material-symbols-outlined text-sm">language</span>
                 <span>{{ $targetLabel }}</span>
             </a>
 
             <!-- Storefront Link -->
-            <a href="{{ route($lp.'store.index') }}" target="_blank" class="text-xs text-slate-300 hover:text-amber-400 flex items-center gap-1 transition-colors">
+            <a href="{{ route($lp.'store.index') }}" target="_blank" class="text-xs text-[#8B9EB7] hover:text-[#E89725] flex items-center gap-1 transition-colors">
                 <span class="material-symbols-outlined text-sm">storefront</span>
                 <span>{{ __('Marketplace') }}</span>
             </a>
 
             <!-- User Menu & Logout -->
-            <div class="flex items-center gap-3 border-l rtl:border-l-0 rtl:border-r border-slate-800 pl-4 rtl:pl-0 rtl:pr-4">
-                <span class="text-xs font-semibold text-slate-300">{{ auth()->user()->name ?? 'Merchant' }}</span>
+            <div class="flex items-center gap-3 border-l rtl:border-l-0 rtl:border-r border-[#1e3557] pl-4 rtl:pl-0 rtl:pr-4">
+                <span class="text-xs font-semibold text-[#E2EAF4]">{{ auth()->user()->name ?? 'Merchant' }}</span>
                 <form action="{{ route($lp.'logout') }}" method="POST">
                     @csrf
                     <button type="submit" class="text-xs text-rose-400 hover:text-rose-300 flex items-center gap-0.5">
@@ -121,9 +123,12 @@
         @yield('content')
     </main>
 
-    <footer class="border-t border-slate-800/60 py-6 text-center text-xs text-slate-400">
+    <footer class="border-t border-[#1e3557] py-6 text-center text-xs text-[#8B9EB7]">
         <p>{{ __('Shopping Streets Marketplace — Egypt Commercial Districts Layer') }} · {{ __('Pilot: Abdel Aziz Street, Cairo') }}</p>
     </footer>
+
+    <script src="{{ asset('js/shaabyati-loader.js') }}"></script>
+    @stack('scripts')
 </body>
 </html>
 

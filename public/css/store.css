@@ -59,21 +59,17 @@ p, .text-pretty {
     font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
 }
 
-/* True Glassmorphism with edge refraction */
+/* Subtle surface panels */
 .glass-panel {
-    background: rgba(255, 255, 255, 0.88);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    border: 1px solid rgba(255, 255, 255, 0.65);
-    box-shadow: 0 8px 32px 0 rgba(9, 20, 38, 0.08);
+    background: rgba(255, 255, 255, 0.95);
+    border: 1px solid rgba(14, 27, 46, 0.08);
+    box-shadow: 0 2px 8px 0 rgba(9, 20, 38, 0.04);
 }
 
 .glass-dark {
-    background: rgba(9, 20, 38, 0.78);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
+    background: rgba(14, 27, 46, 0.85);
     border: 1px solid rgba(255, 255, 255, 0.12);
-    box-shadow: 0 12px 36px 0 rgba(0, 0, 0, 0.25);
+    box-shadow: 0 4px 12px 0 rgba(0, 0, 0, 0.15);
 }
 
 /* Tactile button feedback & micro-interactions */
@@ -109,18 +105,17 @@ a.btn-interactive:active {
     letter-spacing: normal !important;
 }
 
-/* Product Card Hover & Transitions */
+/* Product Card Transitions */
 .product-grid-container {
-    transition: all 0.25s ease-in-out;
+    transition: opacity 0.2s ease;
 }
 
 .product-card-hover {
-    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .product-card-hover:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 12px 28px -4px rgba(9, 20, 38, 0.12);
+    box-shadow: 0 4px 12px -2px rgba(14, 27, 46, 0.08);
 }
 
 /* List view mode styling */
@@ -246,5 +241,77 @@ input[type="range"] {
 /* Safety constraint to guarantee panels never overflow viewport */
 .mega-menu-panel {
     max-width: min(740px, calc(100vw - 2rem));
+}
+
+/* ==========================================================================
+   Shaabyati Animated SVG Loader (شعبياتي)
+   ========================================================================== */
+#shaabyati-loader {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #0E1B2E;
+    transition: opacity .35s ease, visibility .35s ease;
+}
+
+.shaabyati-loader-container {
+    transition: opacity .35s ease, visibility .35s ease;
+}
+
+.shaabyati-loader-container.is-hidden,
+#shaabyati-loader.is-hidden {
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+}
+
+.shaabyati-loader-container .sl-logo,
+#shaabyati-loader .sl-logo {
+    width: min(34vw, 180px);
+    height: auto;
+    overflow: visible;
+}
+
+.sl-s,
+.shaabyati-loader-container .sl-s,
+#shaabyati-loader .sl-s {
+    transform-box: fill-box !important;
+    transform-origin: 50% 0 !important;
+    animation: sl-roll 1.2s ease-in-out infinite !important;
+    animation-delay: calc(var(--i) * .1s) !important;
+}
+
+.sl-d,
+.shaabyati-loader-container .sl-d,
+#shaabyati-loader .sl-d {
+    transform-box: fill-box !important;
+    transform-origin: 50% 50% !important;
+    animation: sl-pop 1.2s ease-in-out infinite !important;
+    animation-delay: calc(var(--i) * .15s) !important;
+}
+
+@keyframes sl-roll {
+    0%, 100% { transform: scaleY(1); }
+    40% { transform: scaleY(.55); }
+    70% { transform: scaleY(1.08); }
+}
+
+@keyframes sl-pop {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    40% { transform: scale(.4); opacity: .45; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sl-s,
+    .sl-d,
+    .shaabyati-loader-container .sl-s,
+    .shaabyati-loader-container .sl-d,
+    #shaabyati-loader .sl-s,
+    #shaabyati-loader .sl-d {
+        animation: none !important;
+    }
 }
 

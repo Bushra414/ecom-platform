@@ -7,4 +7,89 @@
 @theme {
     --font-sans: 'Plus Jakarta Sans', 'Cairo', ui-sans-serif, system-ui, sans-serif;
     --font-cairo: 'Cairo', ui-sans-serif, system-ui, sans-serif;
+
+    /* Shaabyati Official Brand Tokens */
+    --color-shaabyati-navy: #0E1B2E;
+    --color-shaabyati-surface: #132238;
+    --color-shaabyati-surface-hover: #182a45;
+    --color-shaabyati-subsurface: #0a1424;
+    --color-shaabyati-border: #1e3557;
+    --color-shaabyati-border-light: #27446e;
+    --color-shaabyati-orange: #E89725;
+    --color-shaabyati-orange-deep: #D77A0A;
+    --color-shaabyati-cream: #F6EBD6;
+    --color-shaabyati-muted: #8B9EB7;
+    --color-shaabyati-subtle: #5D7290;
+}
+
+/* ==========================================================================
+   Shaabyati Animated SVG Loader (شعبياتي)
+   ========================================================================== */
+#shaabyati-loader {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #0E1B2E;
+    transition: opacity .35s ease, visibility .35s ease;
+}
+
+.shaabyati-loader-container {
+    transition: opacity .35s ease, visibility .35s ease;
+}
+
+.shaabyati-loader-container.is-hidden,
+#shaabyati-loader.is-hidden {
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+}
+
+.shaabyati-loader-container .sl-logo,
+#shaabyati-loader .sl-logo {
+    width: min(34vw, 180px);
+    height: auto;
+    overflow: visible;
+}
+
+.sl-s,
+.shaabyati-loader-container .sl-s,
+#shaabyati-loader .sl-s {
+    transform-box: fill-box !important;
+    transform-origin: 50% 0 !important;
+    animation: sl-roll 1.2s ease-in-out infinite !important;
+    animation-delay: calc(var(--i) * .1s) !important;
+}
+
+.sl-d,
+.shaabyati-loader-container .sl-d,
+#shaabyati-loader .sl-d {
+    transform-box: fill-box !important;
+    transform-origin: 50% 50% !important;
+    animation: sl-pop 1.2s ease-in-out infinite !important;
+    animation-delay: calc(var(--i) * .15s) !important;
+}
+
+@keyframes sl-roll {
+    0%, 100% { transform: scaleY(1); }
+    40% { transform: scaleY(.55); }
+    70% { transform: scaleY(1.08); }
+}
+
+@keyframes sl-pop {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    40% { transform: scale(.4); opacity: .45; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sl-s,
+    .sl-d,
+    .shaabyati-loader-container .sl-s,
+    .shaabyati-loader-container .sl-d,
+    #shaabyati-loader .sl-s,
+    #shaabyati-loader .sl-d {
+        animation: none !important;
+    }
 }

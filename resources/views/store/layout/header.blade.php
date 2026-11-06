@@ -50,18 +50,30 @@
 
                 <!-- Account & Lists -->
                 <div class="flex items-center gap-space-xs cursor-pointer group">
-                    <img alt="Profile" class="w-8 h-8 rounded-full object-cover"
-                        src="https://lh3.googleusercontent.com/aida-public/AB6AXuAU1vVF6O9M8B3eAS-dkYRiYnxX2kYeoSqjqvxSwoC5rYW_H6nyFTTIzd2JqEETRgYE0f021nWyMRevo182VMqlwGA7Y3qYnv1xXDQbLBw4e2EX_Asq_sEpzi1WVLO0SV01T4JXB5Taf_P21URpn8dvtn8karZSfmc9X1jEv-vjw-83vpYDmO_fIXbsiYqWYJNiR5Nvov2I3H9t8vw71Ba5xQ3mGWYeqYZlX7JPe4Q3HkuieEweux2n">
-                    <div class="leading-none text-left rtl:text-right">
-                        <span class="block font-body-sm text-body-sm text-on-primary-container">{{ __('Hello, Shopper') }}</span>
-                        <a href="{{ route($lp.'login') }}" class="font-label-button text-label-button text-on-primary group-hover:text-secondary-container flex items-center">
-                            {{ __('Account') }}<span class="material-symbols-outlined text-xs">expand_more</span>
-                        </a>
-                    </div>
+                    @auth
+                        <div class="w-8 h-8 rounded-full bg-secondary-container text-on-secondary-container font-mono font-bold flex items-center justify-center text-xs shrink-0">
+                            {{ strtoupper(substr(auth()->user()->name ?? 'C', 0, 1)) }}
+                        </div>
+                        <div class="leading-none text-left rtl:text-right">
+                            <span class="block font-body-sm text-body-sm text-on-primary-container truncate max-w-[120px]">{{ auth()->user()->name }}</span>
+                            <a href="{{ route($lp.'customer.dashboard') }}" class="font-label-button text-label-button text-on-primary group-hover:text-secondary-container flex items-center">
+                                {{ __('Account') }}<span class="material-symbols-outlined text-xs">expand_more</span>
+                            </a>
+                        </div>
+                    @else
+                        <img alt="Profile" class="w-8 h-8 rounded-full object-cover"
+                            src="https://lh3.googleusercontent.com/aida-public/AB6AXuAU1vVF6O9M8B3eAS-dkYRiYnxX2kYeoSqjqvxSwoC5rYW_H6nyFTTIzd2JqEETRgYE0f021nWyMRevo182VMqlwGA7Y3qYnv1xXDQbLBw4e2EX_Asq_sEpzi1WVLO0SV01T4JXB5Taf_P21URpn8dvtn8karZSfmc9X1jEv-vjw-83vpYDmO_fIXbsiYqWYJNiR5Nvov2I3H9t8vw71Ba5xQ3mGWYeqYZlX7JPe4Q3HkuieEweux2n">
+                        <div class="leading-none text-left rtl:text-right">
+                            <span class="block font-body-sm text-body-sm text-on-primary-container">{{ __('Hello, Shopper') }}</span>
+                            <a href="{{ route($lp.'login') }}" class="font-label-button text-label-button text-on-primary group-hover:text-secondary-container flex items-center">
+                                {{ __('Account') }}<span class="material-symbols-outlined text-xs">expand_more</span>
+                            </a>
+                        </div>
+                    @endauth
                 </div>
 
                 <!-- Returns & Orders -->
-                <a class="leading-none text-left rtl:text-right cursor-pointer" href="{{ route($lp.'login') }}">
+                <a class="leading-none text-left rtl:text-right cursor-pointer" href="{{ auth()->check() ? route($lp.'customer.orders.index') : route($lp.'login') }}">
                     <span class="block font-body-sm text-body-sm text-on-primary-container">{{ __('Returns') }}</span>
                     <span class="font-label-button text-label-button text-on-primary">{{ __('& Orders') }}</span>
                 </a>
@@ -135,7 +147,7 @@
                                 <div class="bg-surface-container-low rounded-xl p-space-md flex flex-col justify-between">
                                     <span class="font-label-badge text-label-badge text-secondary font-bold uppercase">Featured Deal</span>
                                     <h5 class="font-headline-sm text-headline-sm text-on-surface">Save Up to 35% on Top Tech</h5>
-                                    <p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Apple, Sony, Anker, Dell with NileExpress shipping.</p>
+                                    <p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Apple, Sony, Anker, Dell with Shaabyati Express shipping.</p>
                                     <a class="font-label-button text-label-button text-secondary flex items-center gap-1 mt-space-sm" href="{{ route($lp.'categories.show', ['category' => 'electronics']) }}">
                                         Explore Electronics<span class="material-symbols-outlined text-sm rtl-flip">arrow_forward</span>
                                     </a>
@@ -305,37 +317,37 @@
                             </div>
                         </div>
 
-                        <!-- 6. Supermarket -->
+                        <!-- 6. Home Appliances -->
                         <div class="relative group mega-menu-item py-3 shrink-0">
                             <a class="font-body-md text-body-md text-on-primary-container group-hover:text-on-primary flex items-center gap-0.5 transition-colors cursor-pointer py-1"
-                               href="{{ route($lp.'categories.show', ['category' => 'supermarket']) }}"
+                               href="{{ route($lp.'categories.show', ['category' => 'home-appliances']) }}"
                                aria-haspopup="true">
-                                <span>{{ __('Supermarket') }}</span>
+                                <span>{{ __('Home Appliances') }}</span>
                                 <span class="material-symbols-outlined text-sm mega-menu-chevron transition-transform duration-200">expand_more</span>
                             </a>
                             <div class="mega-menu-panel mega-align-right max-lg:hidden bg-surface-container-lowest text-on-surface rounded-xl p-space-lg w-[680px] grid grid-cols-3 gap-space-lg border border-outline-variant/30 text-left rtl:text-right">
                                 <div>
-                                    <h4 class="font-headline-sm text-headline-sm text-primary mb-space-xs border-b border-surface-container pb-1">Fresh &amp; Pantry</h4>
+                                    <h4 class="font-headline-sm text-headline-sm text-primary mb-space-xs border-b border-surface-container pb-1">Major Appliances</h4>
                                     <ul class="space-y-1 font-body-sm text-body-sm text-on-surface-variant">
-                                        <li><a href="{{ route($lp.'categories.show', ['category' => 'supermarket']) }}" class="hover:text-primary">Milk, Cheese &amp; Dairy</a></li>
-                                        <li><a href="{{ route($lp.'categories.show', ['category' => 'supermarket']) }}" class="hover:text-primary">Cooking Oil &amp; Butter</a></li>
-                                        <li><a href="{{ route($lp.'categories.show', ['category' => 'supermarket']) }}" class="hover:text-primary">Rice, Pasta &amp; Pulses</a></li>
+                                        <li><a href="{{ route($lp.'categories.subcategory', ['category' => 'home-appliances', 'subcategory' => 'televisions']) }}" class="hover:text-primary">Smart TVs &amp; Screens</a></li>
+                                        <li><a href="{{ route($lp.'categories.subcategory', ['category' => 'home-appliances', 'subcategory' => 'washing-machines']) }}" class="hover:text-primary">Washing Machines</a></li>
+                                        <li><a href="{{ route($lp.'categories.subcategory', ['category' => 'home-appliances', 'subcategory' => 'refrigerators']) }}" class="hover:text-primary">Refrigerators &amp; Freezers</a></li>
                                     </ul>
                                 </div>
                                 <div>
-                                    <h4 class="font-headline-sm text-headline-sm text-primary mb-space-xs border-b border-surface-container pb-1">Household Cleaning</h4>
+                                    <h4 class="font-headline-sm text-headline-sm text-primary mb-space-xs border-b border-surface-container pb-1">Climate &amp; Living</h4>
                                     <ul class="space-y-1 font-body-sm text-body-sm text-on-surface-variant">
-                                        <li><a href="{{ route($lp.'categories.show', ['category' => 'supermarket']) }}" class="hover:text-primary">Laundry Detergents</a></li>
-                                        <li><a href="{{ route($lp.'categories.show', ['category' => 'supermarket']) }}" class="hover:text-primary">Dishwashing Liquid</a></li>
-                                        <li><a href="{{ route($lp.'categories.show', ['category' => 'supermarket']) }}" class="hover:text-primary">Disinfectants &amp; Bleach</a></li>
+                                        <li><a href="{{ route($lp.'categories.subcategory', ['category' => 'home-appliances', 'subcategory' => 'air-conditioners']) }}" class="hover:text-primary">Air Conditioners</a></li>
+                                        <li><a href="{{ route($lp.'categories.show', ['category' => 'home-appliances']) }}" class="hover:text-primary">Kitchen Appliances</a></li>
+                                        <li><a href="{{ route($lp.'categories.show', ['category' => 'home-appliances']) }}" class="hover:text-primary">Vacuum Cleaners</a></li>
                                     </ul>
                                 </div>
                                 <div class="bg-surface-container-low rounded-xl p-space-md flex flex-col justify-between">
-                                    <span class="font-label-badge text-label-badge text-on-tertiary-container font-bold uppercase">2-Hr Cairo Blitz</span>
-                                    <h5 class="font-headline-sm text-headline-sm text-on-surface">Fresh Vans Guaranteed</h5>
-                                    <p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Refrigerated deliveries right to your kitchen.</p>
-                                    <a class="font-label-button text-label-button text-secondary flex items-center gap-1 mt-space-sm" href="{{ route($lp.'categories.show', ['category' => 'supermarket']) }}">
-                                        Order Supermarket<span class="material-symbols-outlined text-sm rtl-flip">arrow_forward</span>
+                                    <span class="font-label-badge text-label-badge text-on-tertiary-container font-bold uppercase">10-Yr Guarantee</span>
+                                    <h5 class="font-headline-sm text-headline-sm text-on-surface">Authorized Egypt Agents</h5>
+                                    <p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Official brand warranty and verified installation technicians.</p>
+                                    <a class="font-label-button text-label-button text-secondary flex items-center gap-1 mt-space-sm" href="{{ route($lp.'categories.show', ['category' => 'home-appliances']) }}">
+                                        View Appliances<span class="material-symbols-outlined text-sm rtl-flip">arrow_forward</span>
                                     </a>
                                 </div>
                             </div>
@@ -368,8 +380,8 @@
                                         <span class="font-bold text-error">Up to 50%</span>
                                     </li>
                                     <li class="flex justify-between items-center hover:text-error cursor-pointer">
-                                        <span>Supermarket Bundles</span>
-                                        <span class="font-bold text-error">From EGP 99</span>
+                                        <span>Smart TV Flash Deals</span>
+                                        <span class="font-bold text-error">Save up to 30%</span>
                                     </li>
                                 </ul>
                             </div>

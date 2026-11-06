@@ -44,7 +44,7 @@
             <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface" href="{{ route($lp.'categories.show', ['category' => 'electronics']) }}">{{ __('Electronics') }}</a>
             <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface" href="{{ route($lp.'categories.show', ['category' => 'mobiles-tablets']) }}">{{ __('Mobiles & Tablets') }}</a>
             <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface" href="{{ route($lp.'categories.show', ['category' => 'womens-fashion']) }}">{{ __('Fashion Hub') }}</a>
-            <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface" href="{{ route($lp.'categories.show', ['category' => 'supermarket']) }}">{{ __('Nile Supermarket') }}</a>
+            <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface" href="{{ route($lp.'categories.show', ['category' => 'home-appliances']) }}">{{ __('Home Appliances') }}</a>
             <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface" href="{{ route($lp.'categories.show', ['category' => 'appliances']) }}">{{ __('Large Appliances') }}</a>
             <a class="font-body-sm text-body-sm text-primary font-bold hover:underline" href="{{ route($lp.'categories.index') }}">{{ __('View All Categories →') }}</a>
         </div>
@@ -74,8 +74,8 @@
         </div>
         <div class="flex flex-col gap-space-xs">
             <h5 class="font-headline-sm text-headline-sm mb-space-xs text-on-surface">{{ __('Shaabyati Services') }}</h5>
-            <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface" href="#">{{ __('NilePay Wallet') }}</a>
-            <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface" href="#">{{ __('NileExpress Logistics') }}</a>
+            <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface" href="#">{{ __('Shaabyati Pay') }}</a>
+            <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface" href="#">{{ __('Shaabyati Express') }}</a>
             <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface" href="#">{{ __('Sell on Shaabyati') }}</a>
             <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface" href="#">{{ __('Affiliate Program') }}</a>
             <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface" href="#">{{ __('Corporate Buying') }}</a>

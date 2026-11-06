@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Modules\Catalog\Enums\CatalogStatus;
 use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\Listings\Actions\CreateListing;
 use App\Modules\Listings\Data\CreateListingData;
@@ -59,8 +60,9 @@ class ListingModerationAndStorePublicationTest extends TestCase
         $this->assertEquals('hidden', $store->visibility->value);
         $this->assertEquals('draft', $store->status->value);
 
-        // 3. Create listing submitted for review
+        // 3. Create listing submitted for review (against a provisional/unverified product requiring review)
         $variant = ProductVariant::firstOrFail();
+        $variant->product->update(['catalog_status' => CatalogStatus::Provisional]);
         $listing = app(CreateListing::class)->execute($store, $merchantUser, new CreateListingData(
             productVariantId: $variant->id,
             price: 18000.00,

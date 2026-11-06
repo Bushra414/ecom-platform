@@ -2,6 +2,8 @@
 
 namespace App\Services\Store;
 
+use App\Modules\Catalog\Models\Category;
+
 class StoreCatalogService
 {
     /**
@@ -212,36 +214,43 @@ class StoreCatalogService
                     ],
                 ],
             ],
-            'supermarket' => [
-                'slug' => 'supermarket',
-                'name' => 'Supermarket',
-                'name_ar' => 'سوبرماركت',
-                'icon' => 'shopping_basket',
-                'image' => 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=800&auto=format&fit=crop&q=80',
-                'item_count' => 5400,
-                'featured_deal' => '2-Hour Blitz Delivery across Cairo & Giza',
-                'featured_deal_ar' => 'توصيل فائق السرعة خلال ساعتين في القاهرة والجيزة',
+            'home-appliances' => [
+                'slug' => 'home-appliances',
+                'name' => 'Home Appliances',
+                'name_ar' => 'الأجهزة المنزلية',
+                'icon' => 'tv',
+                'image' => 'https://images.unsplash.com/photo-1584992236310-6edddc08acff?w=800&auto=format&fit=crop&q=80',
+                'item_count' => 3120,
+                'featured_deal' => 'Official Brand Warranties up to 10 Years',
+                'featured_deal_ar' => 'ضمان وكلاء رسمي يصل إلى 10 سنوات على الموتور والشاشات',
                 'subcategories' => [
-                    'pantry-staples' => [
-                        'slug' => 'pantry-staples',
-                        'name' => 'Pantry & Cooking Essentials',
-                        'name_ar' => 'بقالة ومواد غذائية أساسية',
-                        'item_count' => 2100,
-                        'image' => 'https://images.unsplash.com/photo-1586201375761-83865001e31c?w=600&auto=format&fit=crop&q=80',
+                    'televisions' => [
+                        'slug' => 'televisions',
+                        'name' => 'Smart TVs & Theaters',
+                        'name_ar' => 'شاشات وتلفزيونات ذكية',
+                        'item_count' => 840,
+                        'image' => 'https://images.unsplash.com/photo-1593784991095-a205069470b6?w=600&auto=format&fit=crop&q=80',
                     ],
-                    'beverages-coffee' => [
-                        'slug' => 'beverages-coffee',
-                        'name' => 'Beverages, Tea & Coffee',
-                        'name_ar' => 'مشروبات وشاي وقهوة',
-                        'item_count' => 1400,
-                        'image' => 'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?w=600&auto=format&fit=crop&q=80',
+                    'washing-machines' => [
+                        'slug' => 'washing-machines',
+                        'name' => 'Washing Machines',
+                        'name_ar' => 'غسالات ملابس متطورة',
+                        'item_count' => 620,
+                        'image' => 'https://images.unsplash.com/photo-1626806787461-102c1bfaaea1?w=600&auto=format&fit=crop&q=80',
                     ],
-                    'cleaning-household' => [
-                        'slug' => 'cleaning-household',
-                        'name' => 'Cleaning & Detergents',
-                        'name_ar' => 'منظفات وعناية بالمنزل',
-                        'item_count' => 1900,
-                        'image' => 'https://images.unsplash.com/photo-1584820927498-cfe5211fd8bf?w=600&auto=format&fit=crop&q=80',
+                    'refrigerators' => [
+                        'slug' => 'refrigerators',
+                        'name' => 'Refrigerators & Freezers',
+                        'name_ar' => 'ثلاجات وديب فريزر',
+                        'item_count' => 710,
+                        'image' => 'https://images.unsplash.com/photo-1584992236310-6edddc08acff?w=600&auto=format&fit=crop&q=80',
+                    ],
+                    'air-conditioners' => [
+                        'slug' => 'air-conditioners',
+                        'name' => 'Air Conditioners',
+                        'name_ar' => 'تكييفات وأجهزة تبريد',
+                        'item_count' => 450,
+                        'image' => 'https://images.unsplash.com/photo-1614633833026-06204c3e8ec0?w=600&auto=format&fit=crop&q=80',
                     ],
                 ],
             ],
@@ -641,6 +650,123 @@ class StoreCatalogService
                 'badge' => 'Barista Choice',
                 'badge_ar' => 'اختيار الباريستا',
             ],
+
+            // Major Home Appliances: Televisions
+            [
+                'id' => 14,
+                'title' => 'Samsung 55-inch Neo QLED 4K Smart TV, 120Hz, Quantum HDR, Neural Quantum Processor',
+                'title_ar' => 'شاشة سامسونج 55 بوصة سمارت 4K نيو كيو ليد، 120 هرتز، معالج كوانتوم العصبي',
+                'category' => 'home-appliances',
+                'subcategory' => 'televisions',
+                'brand' => 'Samsung',
+                'price' => 32999,
+                'original_price' => 38999,
+                'discount_pct' => 15,
+                'rating' => 4.9,
+                'review_count' => 112,
+                'in_stock' => true,
+                'express_delivery' => true,
+                'free_shipping' => true,
+                'condition' => 'new',
+                'warranty' => 'brand',
+                'installment_monthly' => 1374,
+                'image' => 'https://images.unsplash.com/photo-1593784991095-a205069470b6?w=800&auto=format&fit=crop&q=80',
+                'badge' => 'Top Rated TV',
+                'badge_ar' => 'الأعلى تقييماً',
+                'attributes' => [
+                    'screen_size' => '55',
+                    'resolution' => '4K UHD',
+                    'display_tech' => 'Neo QLED',
+                    'smart_tv' => '1',
+                    'refresh_rate' => '120',
+                ],
+            ],
+            [
+                'id' => 15,
+                'title' => 'LG 65-inch OLED evo 4K Smart TV with Dolby Vision, AI ThinQ & Magic Remote',
+                'title_ar' => 'شاشة إل جي 65 بوصة سمارت 4K أوليد إيفو مع دولبي فيجن وريموت سحري',
+                'category' => 'home-appliances',
+                'subcategory' => 'televisions',
+                'brand' => 'LG',
+                'price' => 54999,
+                'original_price' => 64999,
+                'discount_pct' => 15,
+                'rating' => 5.0,
+                'review_count' => 84,
+                'in_stock' => true,
+                'express_delivery' => true,
+                'free_shipping' => true,
+                'condition' => 'new',
+                'warranty' => 'brand',
+                'installment_monthly' => 2291,
+                'image' => 'https://images.unsplash.com/photo-1593784991095-a205069470b6?w=800&auto=format&fit=crop&q=80',
+                'badge' => 'Cinema Master',
+                'badge_ar' => 'سينما منزلية',
+                'attributes' => [
+                    'screen_size' => '65',
+                    'resolution' => '4K UHD',
+                    'display_tech' => 'OLED',
+                    'smart_tv' => '1',
+                    'refresh_rate' => '120',
+                ],
+            ],
+            // Major Home Appliances: Washing Machines
+            [
+                'id' => 16,
+                'title' => 'LG 9kg AI DD Front Load Washing Machine with Steam & TurboWash - Silver',
+                'title_ar' => 'غسالة ملابس إل جي تحميل أمامي 9 كجم بالذكاء الاصطناعي وتقنية البخار - فضي',
+                'category' => 'home-appliances',
+                'subcategory' => 'washing-machines',
+                'brand' => 'LG',
+                'price' => 26499,
+                'original_price' => 29999,
+                'discount_pct' => 11,
+                'rating' => 4.8,
+                'review_count' => 96,
+                'in_stock' => true,
+                'express_delivery' => true,
+                'free_shipping' => true,
+                'condition' => 'new',
+                'warranty' => 'brand',
+                'installment_monthly' => 1104,
+                'image' => 'https://images.unsplash.com/photo-1626806787461-102c1bfaaea1?w=800&auto=format&fit=crop&q=80',
+                'badge' => 'Best Seller',
+                'badge_ar' => 'الأكثر طلباً',
+                'attributes' => [
+                    'capacity' => '9',
+                    'loading_type' => 'front_load',
+                    'spin_speed' => '1400',
+                    'inverter_tech' => '1',
+                ],
+            ],
+            // Major Home Appliances: Refrigerators
+            [
+                'id' => 17,
+                'title' => 'Sharp 450 Liters No-Frost Digital Inverter Refrigerator - Stainless Steel',
+                'title_ar' => 'ثلاجة شارب 450 لتر ديجيتال إنفرتر نوفروست مع بلازما كلاستر - ستانلس',
+                'category' => 'home-appliances',
+                'subcategory' => 'refrigerators',
+                'brand' => 'Sharp',
+                'price' => 34500,
+                'original_price' => 38000,
+                'discount_pct' => 9,
+                'rating' => 4.7,
+                'review_count' => 64,
+                'in_stock' => true,
+                'express_delivery' => true,
+                'free_shipping' => true,
+                'condition' => 'new',
+                'warranty' => 'brand',
+                'installment_monthly' => 1437,
+                'image' => 'https://images.unsplash.com/photo-1584992236310-6edddc08acff?w=800&auto=format&fit=crop&q=80',
+                'badge' => 'Energy Saver',
+                'badge_ar' => 'توفير طاقة A+',
+                'attributes' => [
+                    'total_capacity' => '450',
+                    'refrigerator_type' => 'top_mount',
+                    'inverter_tech' => '1',
+                ],
+            ],
         ];
     }
 
@@ -729,6 +855,26 @@ class StoreCatalogService
             $products = array_filter($products, fn ($p) => $p['warranty'] === $warr);
         }
 
+        // 11. Dynamic Category Attributes Filters
+        if (! empty($filters['attrs']) && is_array($filters['attrs'])) {
+            foreach ($filters['attrs'] as $attrCode => $attrVal) {
+                if ($attrVal === null || $attrVal === '') {
+                    continue;
+                }
+                $valArray = is_array($attrVal) ? $attrVal : explode(',', (string) $attrVal);
+                $valArray = array_map('trim', $valArray);
+
+                $products = array_filter($products, function ($p) use ($attrCode, $valArray) {
+                    if (empty($p['attributes'][$attrCode])) {
+                        return false;
+                    }
+                    $productVal = (string) $p['attributes'][$attrCode];
+
+                    return in_array($productVal, $valArray, true);
+                });
+            }
+        }
+
         // Re-index array
         $products = array_values($products);
 
@@ -804,11 +950,60 @@ class StoreCatalogService
             arsort($brands);
         }
 
+        $dynamicAttributes = [];
+        try {
+            $catModel = null;
+            if ($subcategorySlug) {
+                $catModel = Category::where('slug', $subcategorySlug)->first();
+            }
+            if (! $catModel && $categorySlug) {
+                $catModel = Category::where('slug', $categorySlug)->first();
+            }
+
+            if ($catModel) {
+                $attrs = $catModel->allCustomAttributes()->where('is_filter', true)->sortBy('filter_order');
+                foreach ($attrs as $attr) {
+                    $options = [];
+                    if (! empty($attr->options_json) && is_array($attr->options_json)) {
+                        foreach ($attr->options_json as $opt) {
+                            $val = $opt['value'] ?? '';
+                            $count = 0;
+                            foreach ($all as $item) {
+                                if (! empty($item['attributes'][$attr->code]) && (string) $item['attributes'][$attr->code] === (string) $val) {
+                                    $count++;
+                                }
+                            }
+                            $options[] = [
+                                'value' => $val,
+                                'label_ar' => $opt['label_ar'] ?? $val,
+                                'label_en' => $opt['label_en'] ?? $val,
+                                'count' => $count,
+                            ];
+                        }
+                    }
+                    $dynamicAttributes[] = [
+                        'id' => $attr->id,
+                        'code' => $attr->code,
+                        'name_ar' => $attr->name_ar,
+                        'name_en' => $attr->name_en,
+                        'name' => $attr->name,
+                        'type' => $attr->type->value,
+                        'unit' => $attr->unit,
+                        'filter_type' => $attr->filter_type ?: 'checkbox',
+                        'options' => $options,
+                    ];
+                }
+            }
+        } catch (\Throwable $e) {
+            // Silently fall back if DB connection is unavailable in static test context
+        }
+
         return [
             'brands' => $brands,
             'min_price' => $minPrice,
             'max_price' => $maxPrice,
             'total_items' => count($all),
+            'attributes' => $dynamicAttributes,
         ];
     }
 }

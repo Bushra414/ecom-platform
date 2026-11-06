@@ -21,6 +21,7 @@ class DatabaseSeeder extends Seeder
             RolesAndPermissionsSeeder::class,
             GeographyAndMarketSeeder::class,
             CategoryAndBrandSeeder::class,
+            StoreTypeAndCategoryAttributeSeeder::class,
         ]);
 
         $user = User::firstOrCreate(

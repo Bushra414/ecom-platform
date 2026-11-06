@@ -1,9 +1,14 @@
 # PAGES.md — Complete Page & Functional Specification
-## Shopping Streets Marketplace · Egypt
+## Shopping Streets Marketplace · Egypt (Shaabyati / شعبياتي)
 
-**Status:** Implementation baseline · **Pilot:** Abdel Aziz Street, Cairo · **Platforms:** Customer Web, Customer Flutter, Merchant Flutter, Merchant Web, Platform Admin · **Locales:** Arabic RTL and English LTR · **Design reference:** `UI.md` (Electric Lime)
+**Status:** Implementation baseline · **Pilot:** Abdel Aziz Street, Cairo · **Platforms:** Customer Web & Mobile, Merchant Web & Mobile, Unified Admin Console · **Locales:** Arabic RTL and English LTR · **Design reference:** `DESIGN_SYSTEM.md` (Midnight Navy `#0E1B2E` & Shaabi Orange `#E89725`)
 
-> This document defines the full screen inventory, user journeys, functionality, data, access, and edge cases. It is a functional contract, not a set of static mockups. Read alongside `SYSTEM_DESIGN.md`, `DATABASE.md`, `API.md`, `WORKFLOWS.md`, and `SECURITY.md`. The payment provider and commercial/legal rules remain launch dependencies.
+> This document defines the full screen inventory, user journeys, functionality, data, access, and edge cases. It is a functional contract, not a set of static mockups. Read alongside `SYSTEM_DESIGN.md`, `DATABASE.md`, `API.md`, `WORKFLOWS.md`, `SECURITY.md`, and the dedicated portal specifications:
+> - **[ADMIN.md](ADMIN.md):** Unified Admin Console (`/admin`) for platform operations, queues, catalog/merchant moderation, settlements, and governance.
+> - **[MERCHANT.md](MERCHANT.md):** Merchant Workspace (`/merchant`) for store branches, listings, atomic inventory, orders, and finances.
+> - **[CUSTOMER.md](CUSTOMER.md):** Customer Storefront (`/`, `/markets`, `/categories`, `/products`, `/cart`, `/checkout`, `/account`).
+> - **[ACCESS_CONTROL.md](ACCESS_CONTROL.md):** Roles, permissions, and security boundaries across the 3 portals.
+> - **[DESIGN_SYSTEM.md](DESIGN_SYSTEM.md):** Brand tokens, Shaabyati animated SVG loader, and responsive standards.
 
 ## 1. Scope, rules and notation
 
@@ -15,6 +20,7 @@
 - Customer orders can include multiple merchants in the domain model. Cross-merchant checkout is a **feature-gated launch decision** pending supported payment, delivery, refund and settlement operations; the UI must not promise it until enabled.
 - One user may be a customer and belong to one or more merchant organizations.
 - Market-first discovery: markets are real geographical commercial districts; merchants operate stores within them.
+- **Unified Administrative Model:** The platform operates a single executive administrative portal under `/admin` powered by `super_admin`, eliminating the fragmented sub-admin tier for streamlined operations.
 
 ### 1.2 Priority definitions
 - **P0 / launch:** required for the initial paid-commerce release.

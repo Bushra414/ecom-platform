@@ -19,6 +19,9 @@ class ProductVariant extends Model
         'gtin',
         'option_signature',
         'canonical_sku',
+        'color_name_ar',
+        'color_name_en',
+        'color_hex',
         'status',
     ];
 
@@ -39,6 +42,13 @@ class ProductVariant extends Model
     public function getRouteKeyName(): string
     {
         return 'public_id';
+    }
+
+    public function getColorNameAttribute(): ?string
+    {
+        return app()->getLocale() === 'ar'
+            ? ($this->color_name_ar ?: $this->color_name_en)
+            : ($this->color_name_en ?: $this->color_name_ar);
     }
 
     public function product(): BelongsTo

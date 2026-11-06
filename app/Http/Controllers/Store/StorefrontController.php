@@ -3,6 +3,10 @@
 namespace App\Http\Controllers\Store;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Catalog\Models\Product;
+use App\Modules\Listings\Enums\ListingStatus;
+use App\Modules\Listings\Models\Listing;
+use App\Modules\Stores\Models\Store;
 use App\Services\Store\StoreCatalogService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -77,6 +81,7 @@ class StorefrontController extends Controller
             'express_delivery' => $request->boolean('express_delivery'),
             'condition' => $request->input('condition'),
             'warranty' => $request->input('warranty'),
+            'attrs' => (array) $request->input('attr', []),
             'q' => $request->input('q'),
         ];
 
@@ -96,5 +101,49 @@ class StorefrontController extends Controller
             'currentSort' => $sort,
             'viewMode' => (string) $request->input('view', 'grid'),
         ]);
+    }
+
+    /**
+     * Canonical Product Page with Multi-Merchant Offers Comparison (C-07).
+     */
+    public function productShow(string $slug): View
+    {
+        $product = Product::query()
+            ->where('public_id', $slug)
+            ->orWhere('id', is_numeric($slug) ? $slug : 0)
+            ->with(['brand', 'primaryCategory', 'variants'])
+            ->firstOrFail();
+
+        $variantIds = $product->variants->pluck('id');
+
+        $offers = Listing::query()
+            ->whereIn('product_variant_id', $variantIds)
+            ->where('status', ListingStatus::Active)
+            ->with(['store.market', 'merchant', 'warranty'])
+            ->orderBy('price', 'asc')
+            ->get();
+
+        return view('store.products.show', compact('product', 'offers'));
+    }
+
+    /**
+     * Physical Storefront Profile on Commercial Street (C-08).
+     */
+    public function storeShow(string $slug): View
+    {
+        $store = Store::query()
+            ->where('slug', $slug)
+            ->orWhere('public_id', $slug)
+            ->with(['market', 'location', 'hours', 'categories'])
+            ->firstOrFail();
+
+        $listings = Listing::query()
+            ->where('store_id', $store->id)
+            ->where('status', ListingStatus::Active)
+            ->with(['variant.product.brand'])
+            ->latest()
+            ->paginate(12);
+
+        return view('store.stores.show', compact('store', 'listings'));
     }
 }

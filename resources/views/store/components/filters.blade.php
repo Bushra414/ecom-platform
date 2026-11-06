@@ -29,7 +29,7 @@
         </a>
     </div>
 
-    <form method="GET" action="{{ route($lp.'categories.subcategory', ['category' => $category['slug'], 'subcategory' => $subcategory['slug']]) }}" id="shopping-filters-form" class="space-y-space-lg">
+    <form method="GET" action="{{ route($lp.'categories.subcategory', ['category' => $category['slug'], 'subcategory' => $subcategory['slug']]) }}" id="shopping-filters-form" data-loader-id="products-catalog-loader" class="space-y-space-lg">
         <!-- Preserve Search Query & Sort -->
         @if (!empty($activeFilters['q']))
             <input type="hidden" name="q" value="{{ $activeFilters['q'] }}">
@@ -100,6 +100,78 @@
             </div>
         @endif
 
+        <!-- 3.1 Dynamic Category Specifications & Facets -->
+        @if (!empty($facets['attributes']))
+            @foreach ($facets['attributes'] as $attrFacet)
+                @php
+                    $attrCode = $attrFacet['code'];
+                    $selectedAttrVals = (array) ($activeFilters['attrs'][$attrCode] ?? []);
+                @endphp
+                <div class="pt-space-md border-t border-surface-container">
+                    <h4 class="font-headline-sm text-headline-sm text-on-surface mb-space-sm flex items-center justify-between">
+                        <span>{{ app()->getLocale() === 'ar' ? $attrFacet['name_ar'] : $attrFacet['name_en'] }}</span>
+                        @if(!empty($attrFacet['unit']))
+                            <span class="text-[10px] text-outline font-normal px-1.5 py-0.5 rounded bg-surface-container">({{ $attrFacet['unit'] }})</span>
+                        @endif
+                    </h4>
+
+                    @if ($attrFacet['filter_type'] === 'boolean_pill')
+                        <div class="flex items-center gap-2">
+                            <label class="flex items-center gap-1.5 text-xs text-on-surface hover:text-primary cursor-pointer">
+                                <input type="radio" name="attr[{{ $attrCode }}]" value="" {{ empty($selectedAttrVals) || in_array('', $selectedAttrVals, true) ? 'checked' : '' }}
+                                    onchange="this.form.submit()" class="text-secondary focus:ring-secondary">
+                                <span>{{ __('All') }}</span>
+                            </label>
+                            <label class="flex items-center gap-1.5 text-xs text-on-surface hover:text-primary cursor-pointer">
+                                <input type="radio" name="attr[{{ $attrCode }}]" value="1" {{ in_array('1', $selectedAttrVals, true) ? 'checked' : '' }}
+                                    onchange="this.form.submit()" class="text-secondary focus:ring-secondary">
+                                <span>{{ app()->getLocale() === 'ar' ? 'نعم' : 'Yes' }}</span>
+                            </label>
+                        </div>
+                    @elseif ($attrFacet['filter_type'] === 'radio')
+                        <div class="space-y-2">
+                            <label class="flex items-center gap-2 text-body-sm text-on-surface hover:text-primary cursor-pointer">
+                                <input type="radio" name="attr[{{ $attrCode }}]" value="" {{ empty($selectedAttrVals) ? 'checked' : '' }}
+                                    onchange="this.form.submit()" class="text-secondary focus:ring-secondary">
+                                <span>{{ __('All') }}</span>
+                            </label>
+                            @foreach ($attrFacet['options'] as $opt)
+                                <label class="flex items-center justify-between text-body-sm text-on-surface hover:text-primary cursor-pointer">
+                                    <div class="flex items-center gap-2">
+                                        <input type="radio" name="attr[{{ $attrCode }}]" value="{{ $opt['value'] }}"
+                                            {{ in_array($opt['value'], $selectedAttrVals, true) ? 'checked' : '' }}
+                                            onchange="this.form.submit()" class="text-secondary focus:ring-secondary">
+                                        <span>{{ app()->getLocale() === 'ar' ? $opt['label_ar'] : $opt['label_en'] }}</span>
+                                    </div>
+                                    @if(!empty($opt['count']))
+                                        <span class="text-xs text-outline">({{ $opt['count'] }})</span>
+                                    @endif
+                                </label>
+                            @endforeach
+                        </div>
+                    @else
+                        <!-- Checkboxes by default -->
+                        <div class="space-y-2 max-h-48 overflow-y-auto pr-1">
+                            @foreach ($attrFacet['options'] as $opt)
+                                <label class="flex items-center justify-between text-body-sm text-on-surface hover:text-primary cursor-pointer select-none">
+                                    <div class="flex items-center gap-2">
+                                        <input type="checkbox" name="attr[{{ $attrCode }}][]" value="{{ $opt['value'] }}"
+                                            {{ in_array($opt['value'], $selectedAttrVals, true) ? 'checked' : '' }}
+                                            onchange="this.form.submit()"
+                                            class="rounded border-outline text-secondary focus:ring-secondary w-4 h-4">
+                                        <span class="font-medium">{{ app()->getLocale() === 'ar' ? $opt['label_ar'] : $opt['label_en'] }}</span>
+                                    </div>
+                                    @if(!empty($opt['count']))
+                                        <span class="text-xs text-outline font-normal">({{ $opt['count'] }})</span>
+                                    @endif
+                                </label>
+                            @endforeach
+                        </div>
+                    @endif
+                </div>
+            @endforeach
+        @endif
+
         <!-- 4. Fulfillment & Speed -->
         <div class="pt-space-md border-t border-surface-container">
             <h4 class="font-headline-sm text-headline-sm text-on-surface mb-space-sm">{{ __('Fulfillment') }}</h4>
@@ -109,7 +181,7 @@
                         onchange="this.form.submit()"
                         class="rounded border-outline text-secondary focus:ring-secondary w-4 h-4">
                     <span class="font-semibold text-secondary flex items-center gap-1">
-                        <span class="material-symbols-outlined text-sm">bolt</span>NileExpress ({{ __('Next Day') }})
+                        <span class="material-symbols-outlined text-sm">local_shipping</span>Shaabyati Express ({{ __('Next Day') }})
                     </span>
                 </label>
                 <label class="flex items-center gap-2 text-body-sm text-on-surface hover:text-primary cursor-pointer select-none">

@@ -28,6 +28,8 @@
     @stack('styles')
 </head>
 <body dir="{{ LaravelLocalization::getCurrentLocaleDirection() }}">
+    <x-shaabyati-loader variant="fullscreen" id="shaabyati-loader" />
+
     @if(auth()->check())
     <!-- Navigation Bar for Authenticated Users -->
     <nav class="navbar">
@@ -80,6 +82,7 @@
     @yield('content')
 
     <!-- Public Scripts -->
+    <script src="{{ asset('js/shaabyati-loader.js') }}"></script>
     <script src="{{ asset('js/app.js') }}"></script>
     @stack('scripts')
 </body>

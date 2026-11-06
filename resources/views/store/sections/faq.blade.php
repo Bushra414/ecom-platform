@@ -1,79 +1,79 @@
-<!-- SECTION 9: Informational Shopping Content (Accordion & Guides) -->
-<section class="w-full max-w-[1440px] mx-auto px-gutter-desktop py-space-md">
-    <div class="bg-surface-container-lowest rounded-2xl p-space-lg sm:p-space-xl border border-outline-variant/30 shadow-sm">
+<!-- SECTION 9: Informational Content & Marketplace Guide -->
+<section class="w-full max-w-[1440px] mx-auto px-4 sm:px-6 py-4">
+    <div class="bg-white rounded-xl p-5 sm:p-6 border border-slate-200/80 shadow-sm">
         <div class="max-w-4xl">
-            <h2 class="font-headline-lg text-headline-lg text-on-surface font-extrabold tracking-tight">
-                {{ __("Why Shaabyati is Egypt's Favorite Online Shopping Destination") }}
+            <h2 class="text-base sm:text-lg font-semibold text-slate-900 tracking-tight">
+                {{ __('Why Shaabyati is Built for Egyptian Shoppers & Local Merchants') }}
             </h2>
-            <p class="font-body-lg text-body-lg text-on-surface-variant mt-space-sm leading-relaxed text-pretty">
-                {{ __('Shaabyati connects Egyptian consumers to over 2,000,000 genuine products across 15+ comprehensive retail categories. From the latest smartphones, 4K Smart TVs, and kitchen appliances to everyday grocery staples, trendy Egyptian fashion, and authentic international fragrances, we deliver convenience and peace of mind to millions of homes across Cairo, Giza, Alexandria, the Delta, Upper Egypt, and the Red Sea.') }}
+            <p class="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed">
+                {{ __('Shaabyati connects Egyptian consumers with genuine products across comprehensive retail categories, including smartphones, smart TVs, home appliances, modern furniture, local apparel, and authentic beauty products. All orders are backed by official distributor warranties, clear return policies, and nationwide delivery across Cairo, Giza, Alexandria, Delta, and Upper Egypt.') }}
             </p>
 
             <!-- Trust Badges List -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-space-md my-space-lg pt-space-md border-t border-surface-container">
-                <div class="flex items-start gap-space-sm">
-                    <div class="w-10 h-10 rounded-xl bg-secondary-fixed/50 flex items-center justify-center text-secondary shrink-0">
-                        <span class="material-symbols-outlined text-xl">local_shipping</span>
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 my-5 pt-4 border-t border-slate-100">
+                <div class="flex items-start gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-slate-50 border border-slate-200/60 flex items-center justify-center text-slate-700 shrink-0">
+                        <span class="material-symbols-outlined text-lg">local_shipping</span>
                     </div>
                     <div>
-                        <h3 class="font-headline-sm text-headline-sm text-on-surface font-bold">{{ __('Nationwide Delivery') }}</h3>
-                        <p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">{{ __('Reaching every Egyptian governorate reliably.') }}</p>
+                        <h3 class="text-xs font-semibold text-slate-900">{{ __('Nationwide Delivery') }}</h3>
+                        <p class="text-xs text-slate-500 mt-0.5">{{ __('Reliable shipping to all 27 Egyptian governorates.') }}</p>
                     </div>
                 </div>
-                <div class="flex items-start gap-space-sm">
-                    <div class="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary shrink-0">
-                        <span class="material-symbols-outlined text-xl">payments</span>
+                <div class="flex items-start gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-slate-50 border border-slate-200/60 flex items-center justify-center text-slate-700 shrink-0">
+                        <span class="material-symbols-outlined text-lg">payments</span>
                     </div>
                     <div>
-                        <h3 class="font-headline-sm text-headline-sm text-on-surface font-bold">{{ __('Cash on Delivery') }}</h3>
-                        <p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">{{ __('Pay safely at your doorstep or with cards.') }}</p>
+                        <h3 class="text-xs font-semibold text-slate-900">{{ __('Cash & Digital Payment') }}</h3>
+                        <p class="text-xs text-slate-500 mt-0.5">{{ __('Pay at your doorstep, with cards, or via mobile wallets.') }}</p>
                     </div>
                 </div>
-                <div class="flex items-start gap-space-sm">
-                    <div class="w-10 h-10 rounded-xl bg-secondary-container/20 flex items-center justify-center text-secondary-container shrink-0">
-                        <span class="material-symbols-outlined text-xl">assignment_return</span>
+                <div class="flex items-start gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-slate-50 border border-slate-200/60 flex items-center justify-center text-slate-700 shrink-0">
+                        <span class="material-symbols-outlined text-lg">published_with_changes</span>
                     </div>
                     <div>
-                        <h3 class="font-headline-sm text-headline-sm text-on-surface font-bold">{{ __('15-Day Free Returns') }}</h3>
-                        <p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">{{ __('Effortless pickup with full buyer protection.') }}</p>
+                        <h3 class="text-xs font-semibold text-slate-900">{{ __('14-Day Free Returns') }}</h3>
+                        <p class="text-xs text-slate-500 mt-0.5">{{ __('Effortless doorstep pickup with full buyer protection.') }}</p>
                     </div>
                 </div>
-                <div class="flex items-start gap-space-sm">
-                    <div class="w-10 h-10 rounded-xl bg-emerald-container flex items-center justify-center text-emerald-accent shrink-0">
-                        <span class="material-symbols-outlined text-xl">verified</span>
+                <div class="flex items-start gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-slate-50 border border-slate-200/60 flex items-center justify-center text-slate-700 shrink-0">
+                        <span class="material-symbols-outlined text-lg">verified</span>
                     </div>
                     <div>
-                        <h3 class="font-headline-sm text-headline-sm text-on-surface font-bold">{{ __('Authentic Warranties') }}</h3>
-                        <p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">{{ __('Authorized agent guarantees on all tech items.') }}</p>
+                        <h3 class="text-xs font-semibold text-slate-900">{{ __('Authentic Warranties') }}</h3>
+                        <p class="text-xs text-slate-500 mt-0.5">{{ __('Official authorized agent guarantees on all tech items.') }}</p>
                     </div>
                 </div>
             </div>
 
             <!-- Expandable Content Box -->
-            <div id="seo-accordion-content" class="hidden font-body-md text-body-md text-on-surface-variant space-y-space-md pt-space-md border-t border-surface-container">
+            <div id="seo-accordion-content" class="hidden text-xs sm:text-sm text-slate-600 space-y-3 pt-4 border-t border-slate-100">
                 <div>
-                    <h3 class="font-headline-sm text-headline-sm text-on-surface font-bold mb-1">
-                        {{ __('Smart Installments & Local Payment Options') }}
+                    <h3 class="text-xs font-semibold text-slate-900 mb-1">
+                        {{ __('Flexible Installments & Local Payment Options') }}
                     </h3>
                     <p class="leading-relaxed">
-                        {{ __('We empower Egyptian shoppers with flexible payment options including ValU Buy Now Pay Later, Souhoola, Sympl, and 0% interest installment agreements with National Bank of Egypt (NBE), Banque Misr, Commercial International Bank (CIB), and Banque du Caire. You can also settle transactions instantly via Meeza national debit cards, Vodafone Cash, and over 150,000 Fawry retail terminals.') }}
+                        {{ __('We support flexible installment arrangements including ValU, Souhoola, Sympl, and 0% interest programs with National Bank of Egypt (NBE), Banque Misr, Commercial International Bank (CIB), and Banque du Caire. Customers can also pay instantly using Meeza debit cards, Vodafone Cash, and authorized Fawry retail terminals.') }}
                     </p>
                 </div>
                 <div>
-                    <h3 class="font-headline-sm text-headline-sm text-on-surface font-bold mb-1">
-                        {{ __('Empowering Egyptian Manufacturers & Local Artisans') }}
+                    <h3 class="text-xs font-semibold text-slate-900 mb-1">
+                        {{ __('Supporting Egyptian Manufacturers & Regional Artisans') }}
                     </h3>
                     <p class="leading-relaxed">
-                        {{ __("Through our 'Made in Egypt' initiative, Shaabyati proudly showcases thousands of local Egyptian brands in apparel, home textiles, leather goods, and organic pantry items. Every purchase supports local factories, designers, and artisans creating high quality products made right along the Nile.") }}
+                        {{ __("Through our Made in Egypt initiative, Shaabyati highlights local manufacturers in Egyptian cotton textiles, leather goods, cookware, and pantry staples. Every order directly supports regional artisans, factories, and workshops across Egypt.") }}
                     </p>
                 </div>
             </div>
 
-            <!-- Modern Interactive Toggle Button -->
+            <!-- Interactive Toggle Button -->
             <button type="button" id="seo-accordion-btn"
-                class="mt-space-md inline-flex items-center gap-1.5 font-label-button text-label-button text-secondary hover:text-on-secondary-container transition-colors py-1 cursor-pointer font-bold">
-                <span id="seo-accordion-btn-text">{{ __('Read Full Shopping Guide & Egyptian Market Overview') }}</span>
-                <span class="material-symbols-outlined text-base transition-transform duration-200" id="seo-accordion-icon">expand_more</span>
+                class="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-secondary hover:text-on-secondary-container transition-colors py-1 cursor-pointer">
+                <span id="seo-accordion-btn-text">{{ __('Read full marketplace guide & Egyptian overview') }}</span>
+                <span class="material-symbols-outlined text-sm transition-transform duration-200" id="seo-accordion-icon">expand_more</span>
             </button>
         </div>
     </div>

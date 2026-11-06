@@ -103,7 +103,8 @@ class MultiPortalRoutingTest extends TestCase
     {
         $this->get('/admin/dashboard')->assertStatus(404);
         $this->get('/ar/admin/dashboard')->assertStatus(404);
-        $this->get('/admin')->assertStatus(404);
+        $this->get('/admin')->assertRedirect('/admin/login');
+        $this->get('/ar/admin')->assertRedirect('/ar/admin/login');
 
         // Dedicated admin login is accessible
         $this->get('/admin/login')->assertStatus(200)->assertViewIs('admin.auth.login');
@@ -131,17 +132,19 @@ class MultiPortalRoutingTest extends TestCase
         $responseStore->assertViewIs('store.index');
     }
 
-    public function test_shared_login_page_has_portal_reference_selector_for_customer_and_merchant(): void
+    public function test_shared_login_page_has_unified_credentials_and_registration_portal_selector(): void
     {
         $response = $this->get('/login');
         $response->assertStatus(200);
-        $response->assertSee('id="portal-btn-customer"', false);
-        $response->assertSee('id="portal-btn-merchant"', false);
         $response->assertSee('id="portal-hidden-input"', false);
         $response->assertSee('customer@shoppingstreets.eg');
         $response->assertSee('merchant@shoppingstreets.eg');
 
         // Admin demo credentials must NOT be exposed on public login page
         $response->assertDontSee('admin@shoppingstreets.eg');
+
+        // Registration form maintains role selector for customer and merchant
+        $response->assertSee('id="reg-portal-btn-customer"', false);
+        $response->assertSee('id="reg-portal-btn-merchant"', false);
     }
 }

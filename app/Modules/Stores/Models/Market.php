@@ -4,6 +4,7 @@ namespace App\Modules\Stores\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
@@ -20,6 +21,17 @@ class Market extends Model
         'description_ar',
         'description_en',
         'status',
+        'latitude',
+        'longitude',
+        'boundary_coordinates',
+        'banner_image_key',
+        'opening_hours_note',
+    ];
+
+    protected $casts = [
+        'boundary_coordinates' => 'array',
+        'latitude' => 'decimal:7',
+        'longitude' => 'decimal:7',
     ];
 
     protected static function boot(): void
@@ -44,6 +56,11 @@ class Market extends Model
     public function stores(): HasMany
     {
         return $this->hasMany(Store::class);
+    }
+
+    public function city(): BelongsTo
+    {
+        return $this->belongsTo(City::class);
     }
 
     public function isActive(): bool

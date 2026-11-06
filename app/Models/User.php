@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
+use App\Modules\Merchants\Models\MerchantMember;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Hash;
@@ -26,6 +28,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'password_hash',
         'locale',
         'status',
+        'preferences',
         'email_verified_at',
         'phone_verified_at',
     ];
@@ -90,6 +93,23 @@ class User extends Authenticatable implements MustVerifyEmail
         return 'public_id';
     }
 
+    public function merchantMemberships(): HasMany
+    {
+        return $this->hasMany(MerchantMember::class);
+    }
+
+    public function getPreference(string $key, mixed $default = null): mixed
+    {
+        return data_get($this->preferences, $key, $default);
+    }
+
+    public function setPreference(string $key, mixed $value): void
+    {
+        $prefs = $this->preferences ?? [];
+        data_set($prefs, $key, $value);
+        $this->preferences = $prefs;
+    }
+
     /**
      * Get the attributes that should be cast.
      *
@@ -101,6 +121,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'email_verified_at' => 'datetime',
             'phone_verified_at' => 'datetime',
             'password_hash' => 'hashed',
+            'preferences' => 'array',
         ];
     }
 }

@@ -2,8 +2,6 @@
 
 namespace App\Modules\Merchants\Http\Resources;
 
-use App\Modules\Listings\Enums\ListingStatus;
-use App\Modules\Listings\Enums\ListingVisibility;
 use App\Modules\Merchants\Enums\VerificationStatus;
 use App\Modules\Merchants\Models\Merchant;
 use App\Modules\Stores\Enums\StoreVisibility;
@@ -34,27 +32,17 @@ class OnboardingProgressResource extends JsonResource
 
         // 2. Store Publication Milestone
         $storeProfileComplete = $primaryStore && ! empty($primaryStore->name_ar) && $primaryStore->location;
-        $hasSubmittedListing = $primaryStore && $primaryStore->listings()->exists();
-        $hasApprovedListing = $primaryStore && $primaryStore->listings()
-            ->where('status', ListingStatus::Active->value)
-            ->where('visibility', ListingVisibility::Public->value)
-            ->exists();
         $storePublished = $primaryStore && $primaryStore->visibility === StoreVisibility::Public;
 
         $pubBlockers = [];
         if (! $storeProfileComplete) {
             $pubBlockers[] = 'STORE_PROFILE_INCOMPLETE';
         }
-        if (! $hasSubmittedListing) {
-            $pubBlockers[] = 'FIRST_LISTING_NOT_SUBMITTED';
-        } elseif (! $hasApprovedListing) {
-            $pubBlockers[] = 'LISTING_MODERATION_PENDING';
-        }
         if ($primaryStore && $primaryStore->market && $primaryStore->market->status !== 'active') {
             $pubBlockers[] = 'MARKET_INACTIVE';
         }
 
-        $pubStatus = $storePublished ? 'completed' : ($hasSubmittedListing ? 'pending_moderation' : 'in_progress');
+        $pubStatus = $storePublished ? 'completed' : ($storeProfileComplete ? 'ready_for_review' : 'in_progress');
 
         // 3. Online Selling Milestone
         $verSubmitted = $this->verification_status !== VerificationStatus::NotSubmitted;
@@ -84,19 +72,9 @@ class OnboardingProgressResource extends JsonResource
                 'label' => 'إكمال بيانات المتجر والموقع (Complete Store Profile)',
                 'route' => 'merchant.onboarding.store',
             ],
-            ! $hasSubmittedListing => [
-                'key' => 'add_first_product',
-                'label' => 'إضافة أول منتج للمتجر (Add First Product)',
-                'route' => 'merchant.onboarding.listing',
-            ],
-            ! $hasApprovedListing => [
-                'key' => 'await_listing_approval',
-                'label' => 'بانتظار مراجعة المنتج من الإدارة (Awaiting Moderation)',
-                'route' => 'merchant.onboarding',
-            ],
             ! $verSubmitted => [
                 'key' => 'submit_verification',
-                'label' => 'رفع مستندات توثيق النشاط التجاري (Submit Verification)',
+                'label' => 'رفع مستند السجل التجاري لتوثيق المتجر (Submit Commercial Register)',
                 'route' => 'merchant.onboarding.verification',
             ],
             ! $verApproved => [
@@ -131,8 +109,6 @@ class OnboardingProgressResource extends JsonResource
                     'blockers' => $pubBlockers,
                     'steps' => [
                         ['key' => 'store_profile_complete', 'label' => 'اكتمال بيانات وموقع المتجر', 'done' => $storeProfileComplete, 'required' => true],
-                        ['key' => 'first_listing_submitted', 'label' => 'تقديم أول منتج للمراجعة', 'done' => (bool) $hasSubmittedListing, 'required' => true],
-                        ['key' => 'first_listing_approved', 'label' => 'الموافقة على أول منتج', 'done' => (bool) $hasApprovedListing, 'required' => true],
                         ['key' => 'store_published', 'label' => 'نشر المتجر للعملاء', 'done' => (bool) $storePublished, 'required' => true],
                     ],
                 ],

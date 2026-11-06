@@ -3,6 +3,7 @@
 namespace App\Modules\Moderation\Actions;
 
 use App\Models\User;
+use App\Modules\Catalog\Enums\CatalogStatus;
 use App\Modules\Listings\Enums\ListingStatus;
 use App\Modules\Listings\Enums\ListingVisibility;
 use App\Modules\Listings\Models\Listing;
@@ -23,6 +24,14 @@ class ApproveListing
                 'rejection_reason' => null,
             ]);
 
+            // Promote provisional catalog product to active when listing is approved
+            $product = $listing->variant?->product;
+            if ($product && $product->isProvisional()) {
+                $product->update([
+                    'catalog_status' => CatalogStatus::Active,
+                ]);
+            }
+
             ListingStatusHistory::create([
                 'listing_id' => $listing->id,
                 'from_status' => $fromStatus,
@@ -35,7 +44,7 @@ class ApproveListing
             // Dispatch event for auto-evaluating store publication
             event(new ListingDecisionMade($listing, 'approved', $reason));
 
-            return $listing->fresh(['store.merchant', 'variant']);
+            return $listing->fresh(['store.merchant', 'variant.product']);
         });
     }
 }

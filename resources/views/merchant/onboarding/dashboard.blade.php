@@ -28,7 +28,7 @@
             {{ __('Welcome, :name! Let\'s get your store ready for shoppers.', ['name' => auth()->user()->name]) }}
         </h1>
         <p class="text-xs text-slate-400 mt-1 max-w-2xl leading-relaxed">
-            {{ __('Follow the 3 guided milestones below to register your physical storefront, list authentic products from the shared catalog, and activate your store for public discovery.') }}
+            {{ __('Follow the guided milestones below to register your physical storefront, verify your commercial register, and activate your store for public discovery.') }}
         </p>
     </div>
 
@@ -110,7 +110,7 @@
                 </div>
                 <div>
                     <h2 class="text-base font-bold text-white">{{ $pub['label'] ?? __('Store Publication') }}</h2>
-                    <p class="text-xs text-slate-400">{{ __('Complete store location, submit your first product listing, and await admin approval for public visibility.') }}</p>
+                    <p class="text-xs text-slate-400">{{ __('Complete store location, physical details, and storefront photos.') }}</p>
                 </div>
             </div>
 
@@ -118,23 +118,18 @@
                 @if($pub['status'] === 'completed')
                     <span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
                         <span class="material-symbols-outlined text-xs">store</span>
-                        {{ __('Published & Live') }}
-                    </span>
-                @elseif($pub['status'] === 'pending_moderation')
-                    <span class="px-3 py-1 rounded-full text-xs font-bold bg-sky-500/15 text-sky-400 border border-sky-500/30 flex items-center gap-1">
-                        <span class="material-symbols-outlined text-xs">hourglass_empty</span>
-                        {{ __('Under Review') }}
+                        {{ __('Completed') }}
                     </span>
                 @else
                     <span class="px-3 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-400 border border-slate-700">
-                        {{ __('Pending First Listing') }}
+                        {{ __('Pending Store Profile') }}
                     </span>
                 @endif
             </div>
         </div>
 
         <!-- Steps list -->
-        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             @foreach($pub['steps'] ?? [] as $step)
                 <div class="p-3.5 rounded-xl border {{ $step['done'] ? 'bg-emerald-950/20 border-emerald-500/20 text-emerald-300' : 'bg-slate-800/40 border-slate-700/60 text-slate-400' }} flex items-center gap-2.5 text-xs">
                     <span class="material-symbols-outlined text-base {{ $step['done'] ? 'text-emerald-400' : 'text-slate-400' }}">
@@ -155,10 +150,6 @@
                         @foreach($pub['blockers'] as $blocker)
                             @if($blocker === 'STORE_PROFILE_INCOMPLETE')
                                 <li>{{ __('Complete store profile and physical address') }}</li>
-                            @elseif($blocker === 'FIRST_LISTING_NOT_SUBMITTED')
-                                <li>{{ __('Submit your first product listing from the shared catalog') }}</li>
-                            @elseif($blocker === 'LISTING_MODERATION_PENDING')
-                                <li>{{ __('Your first product is in the review queue; approval will automatically publish your store') }}</li>
                             @else
                                 <li>{{ $blocker }}</li>
                             @endif
@@ -169,9 +160,9 @@
         @endif
 
         <div class="pt-2 flex justify-end gap-3">
-            <a href="{{ route($lp.'merchant.onboarding.listing') }}" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white flex items-center gap-1.5 transition-colors">
-                <span class="material-symbols-outlined text-sm text-amber-400">add_circle</span>
-                <span>{{ __('Add / Manage Products') }}</span>
+            <a href="{{ route($lp.'merchant.onboarding.verification') }}" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-xs font-bold text-slate-950 flex items-center gap-1.5 transition-colors">
+                <span>{{ __('Proceed to Verification') }}</span>
+                <span class="material-symbols-outlined text-xs rtl:rotate-180">arrow_forward</span>
             </a>
         </div>
     </div>

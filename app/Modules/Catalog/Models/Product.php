@@ -4,6 +4,8 @@ namespace App\Modules\Catalog\Models;
 
 use App\Models\User;
 use App\Modules\Catalog\Enums\CatalogStatus;
+use App\Modules\Listings\Enums\ListingStatus;
+use App\Modules\Listings\Models\Listing;
 use App\Modules\Listings\Models\ProductMatchRequest;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -11,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class Product extends Model
@@ -24,6 +27,7 @@ class Product extends Model
         'name_ar',
         'name_en',
         'model',
+        'colors',
         'description_ar',
         'description_en',
         'catalog_status',
@@ -32,6 +36,7 @@ class Product extends Model
 
     protected $casts = [
         'catalog_status' => CatalogStatus::class,
+        'colors' => 'array',
     ];
 
     protected static function boot(): void
@@ -51,6 +56,21 @@ class Product extends Model
     public function getRouteKeyName(): string
     {
         return 'public_id';
+    }
+
+    public function getNameAttribute(): string
+    {
+        return app()->getLocale() === 'ar' ? ($this->name_ar ?: ($this->name_en ?? '')) : ($this->name_en ?: ($this->name_ar ?? ''));
+    }
+
+    public function getDescriptionAttribute(): ?string
+    {
+        return app()->getLocale() === 'ar' ? ($this->description_ar ?: $this->description_en) : ($this->description_en ?: $this->description_ar);
+    }
+
+    public function attributeValues(): HasMany
+    {
+        return $this->hasMany(ProductAttributeValue::class);
     }
 
     public function brand(): BelongsTo
@@ -87,5 +107,59 @@ class Product extends Model
     public function isProvisional(): bool
     {
         return $this->catalog_status === CatalogStatus::Provisional;
+    }
+
+    public function isSharedAcrossStores(?int $excludeStoreId = null): bool
+    {
+        $variantIds = $this->variants()->pluck('id');
+
+        $query = Listing::whereIn('product_variant_id', $variantIds)
+            ->where('status', '!=', ListingStatus::Rejected);
+
+        if ($excludeStoreId) {
+            $query->where('store_id', '!=', $excludeStoreId);
+        }
+
+        return $query->exists() || ($this->catalog_status === CatalogStatus::Active && $this->created_by === null);
+    }
+
+    public function duplicateForMerchant(int $userId): self
+    {
+        return DB::transaction(function () use ($userId) {
+            $clone = self::create([
+                'brand_id' => $this->brand_id,
+                'primary_category_id' => $this->primary_category_id,
+                'name_ar' => $this->name_ar,
+                'name_en' => $this->name_en,
+                'model' => $this->model,
+                'colors' => $this->colors,
+                'description_ar' => $this->description_ar,
+                'description_en' => $this->description_en,
+                'catalog_status' => CatalogStatus::Provisional,
+                'created_by' => $userId,
+            ]);
+
+            // Sync categories
+            $categoryIds = $this->categories()->pluck('categories.id')->all();
+            if (! empty($categoryIds)) {
+                $clone->categories()->sync($categoryIds);
+            }
+
+            // Copy attribute values
+            foreach ($this->attributeValues as $val) {
+                ProductAttributeValue::create([
+                    'product_id' => $clone->id,
+                    'category_attribute_id' => $val->category_attribute_id,
+                    'value_text_ar' => $val->value_text_ar,
+                    'value_text_en' => $val->value_text_en,
+                    'value_number' => $val->value_number,
+                    'value_boolean' => $val->value_boolean,
+                    'value_json' => $val->value_json,
+                    'value_date' => $val->value_date,
+                ]);
+            }
+
+            return $clone;
+        });
     }
 }
