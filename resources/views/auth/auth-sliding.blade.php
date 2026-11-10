@@ -1,75 +1,41 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ LaravelLocalization::getCurrentLocaleDirection() }}">
+<html class="dark" lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ LaravelLocalization::getCurrentLocaleDirection() }}">
 
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="utf-8">
+    <meta content="width=device-width, initial-scale=1.0" name="viewport">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta content="web_blank" name="shell-type">
+
     <!-- Shaabyati Brand Icons & Manifest -->
     <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="48x48">
     <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
     <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
     <link rel="manifest" href="{{ asset('site.webmanifest') }}">
-    <meta name="theme-color" content="#0E1B2E">
-    <meta property="og:image" content="{{ asset('og-image.png') }}">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:image" content="{{ asset('og-image.png') }}">
-    <title>{{ $openRegister ?? false ? __('auth.register_meta_title') : __('auth.meta_title') }}</title>
+    <meta name="theme-color" content="#051424">
 
-    <!-- Google Fonts: Cairo (Arabic) & Poppins (Latin) -->
+    <title>{{ ($openRegister ?? false) ? __('auth.register_meta_title') : __('auth.meta_title') }}</title>
+
+    <!-- Google Fonts: Cairo (Arabic), Plus Jakarta Sans & Material Symbols -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap"
-        rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
 
     @if (LaravelLocalization::getCurrentLocaleDirection() === 'rtl')
         <link rel="stylesheet" href="{{ asset('css/rtl.css') }}">
     @endif
 
     <style>
-        *,
-        *::before,
-        *::after {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
+        @layer base {
+            html, body { margin: 0; padding: 0; }
+            body { overscroll-behavior: none; }
+            main > :first-child { margin-top: 0 !important; }
+            main > :last-child { margin-bottom: 0 !important; }
         }
+        ::-webkit-scrollbar { display: none; }
 
-        :root {
-            --primary-accent: #E89725;
-            --accent-hover: #d98516;
-            --bg-dark: #0E1B2E;
-            --card-dark: #132238;
-            --input-bg: #0a1424;
-            --border-color: #1e3557;
-            --text-muted: #8B9EB7;
-            --text-secondary: #cbd5e1;
-            --danger: #ef4444;
-            --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-        }
-
-        html,
-        body {
-            height: 100%;
-            overflow: hidden;
-        }
-
-        body {
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            background: var(--bg-dark);
-            color: #fff;
-            padding: 0.75rem 1rem;
-            font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            -webkit-font-smoothing: antialiased;
-        }
-
-        /* Comprehensive RTL Typography and Natural Flow */
+        /* Typography & Direction */
         [dir="rtl"],
         [dir="rtl"] body,
         [dir="rtl"] input,
@@ -77,740 +43,225 @@
         [dir="rtl"] label,
         [dir="rtl"] h1,
         [dir="rtl"] h2,
-        [dir="rtl"] h3,
         [dir="rtl"] p,
-        [dir="rtl"] span,
-        [dir="rtl"] a {
-            font-family: 'Cairo', -apple-system, BlinkMacSystemFont, sans-serif !important;
-            letter-spacing: normal !important;
+        [dir="rtl"] span {
+            font-family: 'Cairo', 'Plus Jakarta Sans', sans-serif !important;
         }
 
-        /* Top Bar: Back Link & Language Switcher */
-        .auth-top-bar {
-            width: 100%;
-            max-width: 860px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 0.75rem;
-            z-index: 10;
+        :root {
+            --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+            --beam-pos: 54%;
+            --beam-angle: 24deg;
         }
 
-        .auth-top-link {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.375rem;
-            padding: 0.35rem 0.875rem;
-            background: var(--card-dark);
-            border: 1px solid var(--border-color);
-            border-radius: 0.5rem;
-            color: var(--text-muted);
-            font-size: 0.75rem;
-            text-decoration: none;
-            transition: color 150ms var(--ease-out), border-color 150ms var(--ease-out);
+        [dir="rtl"] {
+            --beam-angle: -24deg;
         }
 
-        .auth-top-link:hover {
-            color: #fff;
-            border-color: var(--primary-accent);
+        .mode-signin {
+            --beam-pos: 54%;
+        }
+        .mode-register {
+            --beam-pos: 46%;
         }
 
-        [dir="rtl"] .auth-top-link svg {
-            transform: rotate(180deg);
+        [dir="rtl"] .mode-signin {
+            --beam-pos: 46%;
+        }
+        [dir="rtl"] .mode-register {
+            --beam-pos: 54%;
         }
 
-        .lang-switcher-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.25rem;
-            background: var(--card-dark);
-            border: 1px solid var(--border-color);
-            padding: 0.2rem 0.35rem;
-            border-radius: 0.5rem;
+        /* Bisecting Diagonal Divider Geometry & GPU Transitions */
+        .bisect-container {
+            perspective: 1200px;
         }
 
-        .lang-switcher-link {
-            padding: 0.25rem 0.65rem;
-            border-radius: 0.375rem;
-            font-size: 0.72rem;
-            color: var(--text-muted);
-            text-decoration: none;
-            font-weight: 500;
-            transition: color 150ms var(--ease-out), background-color 150ms var(--ease-out);
+        .diagonal-beam {
+            position: absolute;
+            top: -20%;
+            height: 140%;
+            width: 2px;
+            background: linear-gradient(180deg, rgba(245, 158, 11, 0.05) 0%, rgba(245, 158, 11, 0.8) 45%, rgba(255, 193, 116, 0.95) 55%, rgba(245, 158, 11, 0.1) 100%);
+            box-shadow: 0 0 18px 2px rgba(245, 158, 11, 0.45);
+            transform: rotate(var(--beam-angle));
+            transform-origin: center center;
+            left: var(--beam-pos);
+            transition: left 0.65s var(--ease-spring), opacity 0.4s ease;
+            z-index: 25;
+            pointer-events: none;
+            will-change: left;
         }
 
-        .lang-switcher-link:hover {
-            color: #fff;
-        }
-
-        .lang-switcher-link.is-active {
-            color: #0E1B2E;
-            background: var(--primary-accent);
-            font-weight: 700;
-        }
-
-        /* Main Sliding Container (Compact 500px height - No scroll) */
-        .container {
-            position: relative;
-            width: 860px;
-            max-width: 100%;
-            height: 500px;
-            background: var(--card-dark);
-            border: 1px solid var(--border-color);
-            box-shadow: 0 16px 36px -10px rgba(0, 0, 0, 0.6);
-            border-radius: 1.25rem;
-            overflow: hidden;
-        }
-
-        /* Curved Shapes Wrapper for Sliding Transition */
-        .curved-shapes-wrapper {
+        .diagonal-backdrop {
             position: absolute;
             inset: 0;
             pointer-events: none;
-            overflow: hidden;
-            z-index: 1;
+            transition: clip-path 0.65s var(--ease-spring);
+            background: linear-gradient(135deg, rgba(13, 28, 45, 0.45) 0%, rgba(8, 20, 34, 0.88) 100%);
+            will-change: clip-path;
         }
 
-        [dir="rtl"] .curved-shapes-wrapper {
-            transform: scaleX(-1);
-            transform-origin: center center;
+        /* LTR Backdrop Clip-paths */
+        .mode-signin .diagonal-backdrop {
+            clip-path: polygon(54% 0, 100% 0, 100% 100%, 34% 100%);
         }
-
-        /* Sliding Background Layer 1 */
-        .container .curved-shape {
-            position: absolute;
-            right: 0;
-            top: -20px;
-            height: 680px;
-            width: 900px;
-            background: linear-gradient(135deg, #0a1424 0%, #102138 60%, #193358 100%);
-            border-left: 1px solid var(--border-color);
-            transform: rotate(10deg) skewY(40deg);
-            transform-origin: bottom right;
-            transition: transform 0.65s var(--ease-out);
-            pointer-events: none;
-        }
-
-        .container.active .curved-shape {
-            transform: rotate(0deg) skewY(0deg);
-        }
-
-        /* Sliding Background Layer 2 */
-        .container .curved-shape2 {
-            position: absolute;
-            left: 260px;
-            top: 100%;
-            height: 700px;
-            width: 900px;
-            background: var(--card-dark);
-            border-top: 1px solid var(--primary-accent);
-            transform: rotate(0deg) skewY(0deg);
-            transform-origin: bottom left;
-            transition: transform 0.65s var(--ease-out);
-            pointer-events: none;
-        }
-
-        .container.active .curved-shape2 {
-            transform: rotate(-11deg) skewY(-41deg);
-        }
-
-        /* Form Boxes */
-        .container .form-box {
-            position: absolute;
-            top: 0;
-            width: 50%;
-            height: 100%;
-            display: flex;
-            justify-content: center;
-            flex-direction: column;
-            z-index: 2;
-            overflow: hidden;
-        }
-
-        /* LTR Login Form Position */
-        .form-box.Login {
-            left: 0;
-            padding: 1.5rem 2.25rem;
-        }
-
-        .form-box.Login .animation {
-            transform: translateX(0%);
-            transition: transform 0.55s var(--ease-out), opacity 0.55s var(--ease-out);
-            opacity: 1;
-        }
-
-        .container.active .form-box.Login .animation {
-            transform: translateX(-120%);
-            opacity: 0;
-            pointer-events: none;
-        }
-
-        /* LTR Register Form Position */
-        .form-box.Register {
-            right: 0;
-            padding: 1.25rem 2.25rem;
-        }
-
-        .form-box.Register .animation {
-            transform: translateX(120%);
-            transition: transform 0.55s var(--ease-out), opacity 0.55s var(--ease-out);
-            opacity: 0;
-            pointer-events: none;
-        }
-
-        .container.active .form-box.Register .animation {
-            transform: translateX(0%);
-            opacity: 1;
-            pointer-events: auto;
-        }
-
-        /* ========================================= */
-        /* OPTIMIZED RTL Form & Slide Transformations */
-        /* ========================================= */
-        [dir="rtl"] .form-box.Login {
-            left: auto;
-            right: 0;
-            direction: rtl;
-            text-align: right;
-            padding: 1.5rem 2.25rem;
-        }
-
-        [dir="rtl"] .form-box.Login .animation {
-            transform: translateX(0%);
-            transition: transform 0.55s var(--ease-out), opacity 0.55s var(--ease-out);
-            opacity: 1;
-        }
-
-        [dir="rtl"] .container.active .form-box.Login .animation {
-            transform: translateX(120%);
-            opacity: 0;
-            pointer-events: none;
-        }
-
-        [dir="rtl"] .form-box.Register {
-            right: auto;
-            left: 0;
-            direction: rtl;
-            text-align: right;
-            padding: 1.25rem 2.25rem;
-        }
-
-        [dir="rtl"] .form-box.Register .animation {
-            transform: translateX(-120%);
-            transition: transform 0.55s var(--ease-out), opacity 0.55s var(--ease-out);
-            opacity: 0;
-            pointer-events: none;
-        }
-
-        [dir="rtl"] .container.active .form-box.Register .animation {
-            transform: translateX(0%);
-            opacity: 1;
-            pointer-events: auto;
-        }
-
-        /* Clean Minimal Form Header */
-        .form-header {
-            margin-bottom: 0.875rem;
-        }
-
-        .form-header h2 {
-            font-size: 1.25rem;
-            font-weight: 700;
-            color: #fff;
-            line-height: 1.3;
-        }
-
-        /* Enclosed Compact Input Fields */
-        .compact-field {
-            margin-bottom: 0.625rem;
-        }
-
-        .compact-field label {
-            display: block;
-            font-size: 0.72rem;
-            font-weight: 600;
-            color: var(--text-secondary);
-            margin-bottom: 0.25rem;
-        }
-
-        [dir="rtl"] .compact-field label {
-            text-align: right;
-        }
-
-        .input-wrap {
-            position: relative;
-            display: flex;
-            align-items: center;
-        }
-
-        .input-wrap input {
-            width: 100%;
-            height: 38px;
-            background: var(--input-bg);
-            border: 1px solid var(--border-color);
-            border-radius: 0.5rem;
-            padding: 0 0.75rem;
-            padding-inline-start: 2.125rem;
-            font-size: 0.78rem;
-            color: #fff;
-            outline: none;
-            transition: border-color 150ms var(--ease-out), box-shadow 150ms var(--ease-out);
-        }
-
-        .input-wrap input:focus {
-            border-color: var(--primary-accent);
-            box-shadow: 0 0 0 1px var(--primary-accent);
-        }
-
-        .input-wrap svg {
-            position: absolute;
-            inset-inline-start: 0.65rem;
-            width: 15px;
-            height: 15px;
-            color: var(--text-muted);
-            pointer-events: none;
-        }
-
-        /* Explicit RTL Input Alignment & Icon Placement */
-        [dir="rtl"] .input-wrap input {
-            text-align: right;
-            padding-right: 2.125rem;
-            padding-left: 0.75rem;
-            direction: rtl;
-            unicode-bidi: plaintext;
-        }
-
-        [dir="rtl"] .input-wrap svg {
-            left: auto;
-            right: 0.65rem;
-        }
-
-        .field-error-msg {
-            font-size: 0.6875rem;
-            color: var(--danger);
-            margin-top: 0.2rem;
-        }
-
-        [dir="rtl"] .field-error-msg {
-            text-align: right;
-        }
-
-        /* 2-Column Compact Row for Register */
-        .compact-grid-2 {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 0.5rem;
-            margin-bottom: 0.625rem;
-        }
-
-        .compact-grid-2 .compact-field {
-            margin-bottom: 0;
-        }
-
-        /* Remember Me Row */
-        .remember-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin: 0.5rem 0 0.875rem;
-            font-size: 0.72rem;
-            color: var(--text-muted);
-        }
-
-        .remember-row label {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.375rem;
-            cursor: pointer;
-            color: var(--text-secondary);
-        }
-
-        .remember-row input {
-            accent-color: var(--primary-accent);
-            width: 14px;
-            height: 14px;
-            cursor: pointer;
-        }
-
-        [dir="rtl"] .remember-row {
-            direction: rtl;
-        }
-
-        /* Action Buttons */
-        .btn-action {
-            width: 100%;
-            height: 38px;
-            background: var(--primary-accent);
-            color: #0E1B2E;
-            font-size: 0.8125rem;
-            font-weight: 700;
-            border: none;
-            border-radius: 0.5rem;
-            cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 0.375rem;
-            transition: background-color 150ms var(--ease-out);
-        }
-
-        .btn-action:hover {
-            background: var(--accent-hover);
-        }
-
-        .step-arrow-icon {
-            transition: transform 150ms var(--ease-out);
+        .mode-register .diagonal-backdrop {
+            clip-path: polygon(0 0, 46% 0, 26% 100%, 0 100%);
         }
 
-        [dir="rtl"] .step-arrow-icon {
-            transform: rotate(180deg);
+        /* RTL Backdrop Clip-paths */
+        [dir="rtl"] .mode-signin .diagonal-backdrop {
+            clip-path: polygon(0 0, 46% 0, 66% 100%, 0 100%);
         }
-
-        /* Switch Link */
-        .switch-link {
-            font-size: 0.72rem;
-            text-align: center;
-            margin-top: 0.625rem;
-            color: var(--text-muted);
-        }
-
-        .switch-link a {
-            color: var(--primary-accent);
-            font-weight: 600;
-            text-decoration: none;
-            margin-inline-start: 0.25rem;
-            cursor: pointer;
-        }
-
-        .switch-link a:hover {
-            text-decoration: underline;
-        }
-
-        [dir="rtl"] .switch-link {
-            direction: rtl;
-        }
-
-        /* Demo helper credentials */
-        .demo-bar {
-            margin-top: 0.75rem;
-            padding-top: 0.625rem;
-            border-top: 1px solid var(--border-color);
-            display: flex;
-            justify-content: center;
-            gap: 0.375rem;
-            flex-wrap: wrap;
-        }
-
-        .demo-pill-btn {
-            font-size: 0.65rem;
-            font-family: monospace;
-            background: var(--input-bg);
-            border: 1px solid var(--border-color);
-            color: var(--text-muted);
-            border-radius: 0.375rem;
-            padding: 0.25rem 0.5rem;
-            cursor: pointer;
-            transition: color 150ms var(--ease-out), border-color 150ms var(--ease-out);
-        }
-
-        .demo-pill-btn:hover {
-            color: var(--primary-accent);
-            border-color: var(--primary-accent);
-        }
-
-        /* Register Portal Selector (Customer / Merchant) */
-        .portal-toggle {
-            display: flex;
-            gap: 0.25rem;
-            background: var(--input-bg);
-            border: 1px solid var(--border-color);
-            border-radius: 0.5rem;
-            padding: 0.2rem;
-            margin-bottom: 0.625rem;
-        }
-
-        .portal-pill {
-            flex: 1;
-            padding: 0.35rem 0.625rem;
-            border-radius: 0.375rem;
-            border: none;
-            background: transparent;
-            color: var(--text-muted);
-            font-size: 0.72rem;
-            font-weight: 500;
-            cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 0.25rem;
-            transition: color 150ms var(--ease-out), background-color 150ms var(--ease-out);
-        }
-
-        .portal-pill svg {
-            width: 13px;
-            height: 13px;
-        }
-
-        .portal-pill:hover {
-            color: #fff;
-        }
-
-        .portal-pill.active {
-            background: var(--primary-accent);
-            color: #0E1B2E;
-            font-weight: 700;
-        }
-
-        [dir="rtl"] .portal-toggle {
-            direction: rtl;
-        }
-
-        /* Step Transitions inside Register Form */
-        .reg-step {
-            display: none;
-            opacity: 0;
-            transform: translateX(12px);
-            transition: opacity 280ms var(--ease-out), transform 280ms var(--ease-out);
-        }
-
-        .reg-step.is-active {
-            display: block;
-            opacity: 1;
-            transform: translateX(0);
-        }
-
-        [dir="rtl"] .reg-step {
-            transform: translateX(-12px);
-        }
-
-        [dir="rtl"] .reg-step.is-active {
-            transform: translateX(0);
-        }
-
-        /* Communication Channels Step 2 Options */
-        .notif-option-card {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 0.625rem;
-            padding: 0.625rem 0.75rem;
-            border-radius: 0.5rem;
-            background: var(--input-bg);
-            border: 1px solid var(--border-color);
-            margin-bottom: 0.5rem;
-            cursor: pointer;
-            transition: border-color 150ms var(--ease-out);
-        }
-
-        [dir="rtl"] .notif-option-card {
-            direction: rtl;
-            text-align: right;
-        }
-
-        .notif-option-card:hover {
-            border-color: rgba(232, 151, 37, 0.5);
+        [dir="rtl"] .mode-register .diagonal-backdrop {
+            clip-path: polygon(54% 0, 100% 0, 100% 100%, 74% 100%);
         }
 
-        .notif-option-card input {
-            accent-color: var(--primary-accent);
-            cursor: pointer;
-            width: 14px;
-            height: 14px;
-            flex-shrink: 0;
+        /* Smooth Hardware-Accelerated Panel Transitions */
+        .panel-motion {
+            transition: transform 0.6s var(--ease-spring), opacity 0.45s ease;
+            will-change: transform, opacity;
         }
-
-        .notif-text-primary {
-            font-size: 0.72rem;
-            font-weight: 600;
-            color: #fff;
-            display: block;
-        }
-
-        .notif-text-secondary {
-            font-size: 0.65rem;
-            color: var(--text-muted);
-            display: block;
-            margin-top: 1px;
-        }
-
-        /* Info Content Side Panels - Positioned on Outer Container Edge (5-10px margin) */
-        .info-content {
-            position: absolute;
-            top: 0;
-            height: 100%;
-            width: 50%;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            z-index: 2;
-            pointer-events: none;
-            padding: 10px;
-        }
-
-        /* LTR Layout */
-        .info-content.Login {
-            right: 0;
-            align-items: flex-end;
-            text-align: right;
-        }
-
-        .info-content.Login .animation {
-            transform: translateX(0);
-            transition: transform 0.55s var(--ease-out), opacity 0.55s var(--ease-out);
-            opacity: 1;
-        }
-
-        .container.active .info-content.Login .animation {
-            transform: translateX(120%);
-            opacity: 0;
-        }
-
-        .info-content.Register {
-            left: 0;
-            align-items: flex-start;
-            text-align: left;
-        }
-
-        .info-content.Register .animation {
-            transform: translateX(-120%);
-            transition: transform 0.55s var(--ease-out), opacity 0.55s var(--ease-out);
-            opacity: 0;
-        }
-
-        .container.active .info-content.Register .animation {
-            transform: translateX(0%);
-            opacity: 1;
-        }
-
-        /* ================================================= */
-        /* OPTIMIZED RTL Info Content on Outer Container Edge */
-        /* ================================================= */
-        [dir="rtl"] .info-content.Login {
-            right: auto;
-            left: 0;
-            direction: rtl;
-            align-items: flex-end;
-            text-align: left;
-            padding: 10px;
-        }
-
-        [dir="rtl"] .info-content.Login .animation {
-            transform: translateX(0%);
-            transition: transform 0.55s var(--ease-out), opacity 0.55s var(--ease-out);
-            opacity: 1;
-        }
-
-        [dir="rtl"] .container.active .info-content.Login .animation {
-            transform: translateX(-120%);
-            opacity: 0;
-        }
-
-        [dir="rtl"] .info-content.Register {
-            left: auto;
-            right: 0;
-            direction: rtl;
-            align-items: flex-start;
-            text-align: right;
-            padding: 10px;
-        }
-
-        [dir="rtl"] .info-content.Register .animation {
-            transform: translateX(120%);
-            transition: transform 0.55s var(--ease-out), opacity 0.55s var(--ease-out);
-            opacity: 0;
-        }
-
-        [dir="rtl"] .container.active .info-content.Register .animation {
-            transform: translateX(0%);
-            opacity: 1;
-        }
-
-        .info-content .logo-badge {
-            width: auto;
-            height: 48px;
-            max-width: 120px;
-            object-fit: contain;
-            margin-bottom: 0.5rem;
-            filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.45));
-        }
-
-        .info-content p {
-            font-size: 0.72rem;
-            color: var(--text-secondary);
-            margin-top: 0.25rem;
-            line-height: 1.5;
-            max-width: 240px;
-        }
-
-        /* Responsive Mobile Layout */
-        @media (max-width: 768px) {
-
-            html,
-            body {
-                height: auto;
-                overflow-y: auto;
-            }
-
-            .container {
-                height: auto;
-                min-height: 460px;
-            }
-
-            .curved-shapes-wrapper,
-            .info-content {
-                display: none;
-            }
-
-            .container .form-box {
-                position: static !important;
-                width: 100% !important;
-                padding: 1.5rem !important;
-                transform: none !important;
-                opacity: 1 !important;
-            }
 
-            .container:not(.active) .form-box.Register {
+        @media (max-width: 767px) {
+            .diagonal-beam,
+            .diagonal-backdrop {
                 display: none !important;
-            }
-
-            .container.active .form-box.Login {
-                display: none !important;
-            }
-
-            .container.active .form-box.Register {
-                display: flex !important;
-            }
-
-            .compact-grid-2 {
-                grid-template-columns: 1fr;
             }
         }
     </style>
+
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "error": "#ffb4ab",
+                        "surface-tint": "#ffb95f",
+                        "on-surface": "#d4e4fa",
+                        "on-primary-fixed-variant": "#653e00",
+                        "outline": "#a08e7a",
+                        "on-error": "#690005",
+                        "error-container": "#93000a",
+                        "secondary-fixed": "#d8e2ff",
+                        "surface-container-highest": "#273647",
+                        "on-error-container": "#ffdad6",
+                        "secondary-fixed-dim": "#b7c6ed",
+                        "surface-container-low": "#0d1c2d",
+                        "inverse-on-surface": "#233143",
+                        "tertiary-fixed-dim": "#bcc7df",
+                        "primary-fixed": "#ffddb8",
+                        "on-tertiary-fixed": "#111c2e",
+                        "surface-variant": "#273647",
+                        "on-surface-variant": "#d8c3ad",
+                        "surface-container-high": "#1c2b3c",
+                        "surface-container-lowest": "#010f1f",
+                        "inverse-surface": "#d4e4fa",
+                        "primary-container": "#f59e0b",
+                        "on-primary": "#472a00",
+                        "surface": "#051424",
+                        "secondary": "#b7c6ed",
+                        "surface-bright": "#2c3a4c",
+                        "on-tertiary": "#263144",
+                        "surface-dim": "#051424",
+                        "on-tertiary-container": "#3a4458",
+                        "inverse-primary": "#855300",
+                        "on-secondary-fixed": "#091b38",
+                        "on-background": "#d4e4fa",
+                        "on-secondary-fixed-variant": "#374766",
+                        "secondary-container": "#3a4969",
+                        "on-tertiary-fixed-variant": "#3d475b",
+                        "tertiary-fixed": "#d8e2fc",
+                        "on-primary-fixed": "#2a1700",
+                        "outline-variant": "#534434",
+                        "tertiary": "#c2cce5",
+                        "on-primary-container": "#613b00",
+                        "on-secondary": "#21304f",
+                        "primary-fixed-dim": "#ffb95f",
+                        "on-secondary-container": "#a9b8de",
+                        "primary": "#ffc174",
+                        "tertiary-container": "#a7b1c9",
+                        "background": "#051424",
+                        "surface-container": "#122131"
+                    },
+                    borderRadius: {
+                        DEFAULT: "0.25rem",
+                        lg: "0.5rem",
+                        xl: "0.75rem",
+                        full: "9999px"
+                    },
+                    spacing: {
+                        "space-xs": "0.25rem",
+                        "space-xl": "2rem",
+                        "gutter": "1rem",
+                        "space-md": "1rem",
+                        "margin": "1.5rem",
+                        "space-sm": "0.5rem",
+                        "space-lg": "1.5rem"
+                    },
+                    fontFamily: {
+                        "display-lg": ["Plus Jakarta Sans", "Cairo", "sans-serif"],
+                        "headline-md": ["Plus Jakarta Sans", "Cairo", "sans-serif"],
+                        "headline-sm": ["Plus Jakarta Sans", "Cairo", "sans-serif"],
+                        "body-md": ["Plus Jakarta Sans", "Cairo", "sans-serif"],
+                        "label-md": ["Plus Jakarta Sans", "Cairo", "sans-serif"],
+                        "body-lg": ["Plus Jakarta Sans", "Cairo", "sans-serif"],
+                        "label-sm": ["Plus Jakarta Sans", "Cairo", "sans-serif"]
+                    },
+                    fontSize: {
+                        "display-lg": ["30px", { lineHeight: "38px", fontWeight: "700" }],
+                        "headline-md": ["22px", { lineHeight: "30px", fontWeight: "600" }],
+                        "headline-sm": ["18px", { lineHeight: "26px", fontWeight: "600" }],
+                        "body-md": ["14px", { lineHeight: "20px", fontWeight: "400" }],
+                        "label-md": ["13px", { lineHeight: "18px", fontWeight: "500" }],
+                        "body-lg": ["16px", { lineHeight: "24px", fontWeight: "400" }],
+                        "label-sm": ["12px", { lineHeight: "16px", fontWeight: "500" }]
+                    }
+                }
+            }
+        };
+    </script>
 </head>
 
-<body>
+<body class="bg-background font-body-md text-on-surface antialiased min-h-screen selection:bg-primary-container selection:text-on-primary-container">
 
     <x-shaabyati-loader variant="fullscreen" id="shaabyati-loader" />
 
-    <!-- Top Navigation Bar: Back & Language Switcher -->
-    <div class="auth-top-bar">
-        <a href="{{ LaravelLocalization::localizeURL(route('store.index')) }}" class="auth-top-link">
-            <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"
-                viewBox="0 0 24 24">
-                <path d="M19 12H5M12 5l-7 7 7 7" />
-            </svg>
-            <span>{{ app()->getLocale() === 'ar' ? 'الرئيسية' : 'Back to store' }}</span>
-        </a>
-
-        <div class="lang-switcher-pill">
-            @foreach (LaravelLocalization::getSupportedLocales() as $localeCode => $properties)
-                <a href="{{ LaravelLocalization::getLocalizedURL($localeCode, url()->current()) }}"
-                    class="lang-switcher-link {{ app()->getLocale() === $localeCode ? 'is-active' : '' }}">
-                    {{ $localeCode === 'ar' ? 'العربية' : 'English' }}
+    <!-- Top Navigation Bar -->
+    <header class="fixed top-0 left-0 right-0 z-50 bg-[#051424]/90 backdrop-blur-md border-b border-surface-container-highest/40">
+        <div class="max-w-7xl mx-auto h-16 px-gutter flex items-center justify-between">
+            <div class="flex items-center gap-space-md">
+                <a class="inline-flex items-center gap-2 text-on-surface-variant hover:text-primary transition-colors font-label-md text-label-md px-3 py-1.5 rounded-lg hover:bg-surface-container-low" 
+                   href="{{ LaravelLocalization::localizeURL(route('store.index')) }}">
+                    <span class="material-symbols-outlined text-[18px] {{ app()->getLocale() === 'ar' ? 'rotate-180' : '' }}">arrow_back</span>
+                    <span>{{ app()->getLocale() === 'ar' ? 'الرئيسية' : 'Back to store' }}</span>
                 </a>
-            @endforeach
+            </div>
+
+            <!-- Center Logo (White Shaabyati emblem) -->
+            <a class="flex items-center gap-2 group" href="{{ LaravelLocalization::localizeURL(route('store.index')) }}">
+                <x-brand-logo variant="horizontal" theme="dark" size="36" class="h-9 w-auto object-contain transition-transform group-hover:scale-105" />
+            </a>
+
+            <!-- Right Language Switcher -->
+            <div class="lang-switcher-pill flex items-center gap-1 bg-[#091522] border border-surface-container-highest/60 p-1 rounded-lg">
+                @foreach (LaravelLocalization::getSupportedLocales() as $localeCode => $properties)
+                    @php
+                        $isActive = app()->getLocale() === $localeCode;
+                        $btnId = $localeCode === 'ar' ? 'langArBtn' : 'langEnBtn';
+                    @endphp
+                    <a href="{{ LaravelLocalization::getLocalizedURL($localeCode, url()->current()) }}"
+                       id="{{ $btnId }}"
+                       class="px-3 py-1 rounded-md font-label-sm text-label-sm font-semibold transition-all shadow-sm {{ $isActive ? 'bg-primary-container text-on-primary-container' : 'text-on-surface-variant hover:text-on-surface font-medium' }}">
+                        {{ $localeCode === 'ar' ? 'العربية' : 'English' }}
+                    </a>
+                @endforeach
+            </div>
         </div>
-    </div>
+    </header>
 
     @php
         $isRegisterMode =
@@ -826,365 +277,617 @@
                 : 'customer';
     @endphp
 
-    <!-- Sliding Container -->
-    <div class="container {{ $isRegisterMode ? 'active' : '' }}" id="auth-main-container">
-        <!-- Mirrored cleanly in RTL via .curved-shapes-wrapper -->
-        <div class="curved-shapes-wrapper">
-            <div class="curved-shape"></div>
-            <div class="curved-shape2"></div>
-        </div>
+    <!-- Main Viewport Area -->
+    <main class="w-full pt-16 min-h-screen bg-background flex flex-col items-center justify-center p-4 sm:p-6 lg:p-10 relative overflow-hidden">
+        <!-- Disciplined Ambient Vignette (No Raw Neon Blobs) -->
+        <div class="absolute inset-0 pointer-events-none opacity-40 bg-[radial-gradient(circle_at_50%_15%,rgba(245,158,11,0.08)_0%,transparent_60%),radial-gradient(circle_at_80%_85%,rgba(27,46,75,0.3)_0%,transparent_65%)]"></div>
 
-        <!-- 1. LOGIN FORM BOX -->
-        <div class="form-box Login">
-            <div class="form-header animation">
-                <h2>{{ __('auth.sign_in_heading') }}</h2>
+        <!-- Master Bisecting Interactive Card Container -->
+        <div class="bisect-container relative w-full max-w-[1020px] min-h-[580px] rounded-2xl shadow-[0_24px_60px_-12px_rgba(0,0,0,0.7),0_0_0_1px_rgba(255,255,255,0.04)] border border-surface-container-highest/60 bg-[#0e1d2d] overflow-hidden container {{ $isRegisterMode ? 'active mode-register' : 'mode-signin' }}" id="authCard">
+            <!-- Luminous Bisecting Beam & Ambient Mask Layer -->
+            <div class="diagonal-beam" id="diagonalBeam"></div>
+            <div class="diagonal-backdrop" id="diagonalBackdrop"></div>
+
+            <!-- Mobile Viewport Segmented Switcher (Visible on < 768px only) -->
+            <div class="md:hidden relative z-30 p-4 pb-0">
+                <div class="flex items-center bg-[#071321] border border-surface-container-highest/70 p-1 rounded-xl">
+                    <button type="button" 
+                            onclick="toggleMode('signin')" 
+                            id="mobileTabSignin"
+                            class="flex-1 py-2 px-3 rounded-lg text-xs font-semibold transition-all text-center {{ !$isRegisterMode ? 'bg-primary-container text-[#051424] shadow-sm' : 'text-on-surface-variant hover:text-on-surface' }}">
+                        {{ __('auth.sign_in_heading') }}
+                    </button>
+                    <button type="button" 
+                            onclick="toggleMode('register')" 
+                            id="mobileTabRegister"
+                            class="flex-1 py-2 px-3 rounded-lg text-xs font-semibold transition-all text-center {{ $isRegisterMode ? 'bg-primary-container text-[#051424] shadow-sm' : 'text-on-surface-variant hover:text-on-surface' }}">
+                        {{ __('auth.register_heading') }}
+                    </button>
+                </div>
             </div>
 
-            @if (session('status'))
-                <div style="font-size: 0.72rem; color: #34d399; margin-bottom: 0.5rem;">
-                    {{ session('status') }}
-                </div>
-            @endif
+            <!-- Inner Content Grid (Stable 50% / 50% split with ZERO column class swapping) -->
+            <div class="relative z-20 w-full min-h-[580px] grid grid-cols-1 md:grid-cols-2">
 
-            <form action="{{ LaravelLocalization::localizeURL(route('login')) }}" method="POST" id="login-form">
-                @csrf
-                <input type="hidden" name="portal" id="portal-hidden-input"
-                    value="{{ request('portal', 'customer') }}">
+                <!-- ==================== LEFT COLUMN CONTAINER ==================== -->
+                <div class="flex flex-col justify-center p-6 sm:p-10 lg:p-12 relative order-1" id="leftSection">
 
-                <!-- Identifier Input (Email or Phone) -->
-                <div class="compact-field animation">
-                    <label for="identifier">{{ __('auth.identifier_label') }}</label>
-                    <div class="input-wrap">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                            <circle cx="12" cy="7" r="4"></circle>
-                        </svg>
-                        <input type="text" name="identifier" id="identifier" value="{{ old('identifier') }}"
-                            required autofocus placeholder="{{ __('auth.identifier_placeholder') }}">
-                    </div>
-                    @error('identifier')
-                        <div class="field-error-msg">{{ $message }}</div>
-                    @enderror
-                </div>
-
-                <!-- Password Input -->
-                <div class="compact-field animation">
-                    <label for="password">{{ __('auth.password_label') }}</label>
-                    <div class="input-wrap">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-                            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                        </svg>
-                        <input type="password" name="password" id="password" required
-                            autocomplete="current-password" placeholder="{{ __('auth.password_placeholder') }}">
-                    </div>
-                    @error('password')
-                        <div class="field-error-msg">{{ $message }}</div>
-                    @enderror
-                </div>
-
-                <!-- Remember Me Checkbox -->
-                <div class="remember-row animation">
-                    <label for="remember">
-                        <input type="checkbox" name="remember" id="remember"
-                            {{ old('remember') ? 'checked' : '' }}>
-                        <span>{{ __('auth.remember_me') }}</span>
-                    </label>
-                </div>
-
-                <!-- Submit Button -->
-                <div class="animation">
-                    <button class="btn-action" type="submit" data-processing-text="{{ __('auth.processing') }}">
-                        <span>{{ __('auth.sign_in_button') }}</span>
-                    </button>
-                </div>
-
-                <!-- Switch to Register Link -->
-                <div class="switch-link animation">
-                    <span>{{ __('auth.no_account') }}</span>
-                    <a href="#" class="SignUpLink">{{ __('auth.register_heading') }}</a>
-                </div>
-
-                <!-- Demo helper credentials -->
-                <div class="demo-bar animation">
-                    <button type="button" class="demo-pill-btn"
-                        onclick="fillDemo('customer@shoppingstreets.eg', 'Customer123!')">
-                        customer@shoppingstreets.eg
-                    </button>
-                    <button type="button" class="demo-pill-btn"
-                        onclick="fillDemo('merchant@shoppingstreets.eg', 'Merchant123!')">
-                        merchant@shoppingstreets.eg
-                    </button>
-                </div>
-            </form>
-        </div>
-
-        <!-- 2. LOGIN INFO CONTENT (Right side in LTR, Left in RTL) -->
-        <div class="info-content Login">
-            <x-brand-logo variant="badge" size="48" class="logo-badge animation" />
-            <p class="animation">{{ __('auth.customer_subheading') }}</p>
-        </div>
-
-        <!-- 3. REGISTER FORM BOX -->
-        <div class="form-box Register">
-            <form action="{{ LaravelLocalization::localizeURL(route('register')) }}" method="POST"
-                id="register-form">
-                @csrf
-                <input type="hidden" name="_panel" value="register">
-                <input type="hidden" name="role" id="reg_role_input" value="{{ $initialRole }}">
-                <input type="hidden" name="is_merchant" id="reg_is_merchant_input"
-                    value="{{ $initialRole === 'merchant' ? '1' : '0' }}">
-
-                <!-- STEP 1: Account Credentials -->
-                <div class="reg-step is-active" id="reg-step-1">
-                    <div class="form-header animation">
-                        <h2>{{ __('auth.register_heading') }}</h2>
-                    </div>
-
-                    <!-- Role Selector (Customer / Merchant) -->
-                    <div class="portal-toggle animation">
-                        <button type="button"
-                            class="portal-pill reg-portal-pill {{ $initialRole === 'customer' ? 'active' : '' }}"
-                            id="reg-portal-btn-customer" data-role="customer">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
-                                <line x1="3" y1="6" x2="21" y2="6"></line>
-                            </svg>
-                            <span>{{ __('auth.portal_customer') }}</span>
-                        </button>
-                        <button type="button"
-                            class="portal-pill reg-portal-pill {{ $initialRole === 'merchant' ? 'active' : '' }}"
-                            id="reg-portal-btn-merchant" data-role="merchant">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
-                                <polyline points="9 22 9 12 15 12 15 22"></polyline>
-                            </svg>
-                            <span>{{ __('auth.portal_merchant') }}</span>
-                        </button>
-                    </div>
-
-                    <!-- Row 1: Full Name & Phone in 2 Columns -->
-                    <div class="compact-grid-2 animation">
-                        <div class="compact-field">
-                            <label for="reg_name">{{ __('auth.full_name_label') }}</label>
-                            <div class="input-wrap">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                                    <circle cx="12" cy="7" r="4"></circle>
-                                </svg>
-                                <input type="text" name="name" id="reg_name" value="{{ old('name') }}"
-                                    required placeholder="{{ __('auth.full_name_placeholder') }}">
-                            </div>
-                            @error('name')
-                                <div class="field-error-msg">{{ $message }}</div>
-                            @enderror
+                    <!-- STATE 1: SIGN IN FORM (Visible in Sign-in mode) -->
+                    <div class="panel-motion w-full max-w-[420px] mx-auto {{ $isRegisterMode ? 'hidden opacity-0 -translate-x-6 pointer-events-none' : 'opacity-100 translate-x-0' }}" id="signInFormPanel">
+                        <div class="mb-5">
+                            <h1 class="font-display-lg text-display-lg text-on-surface tracking-tight font-bold">{{ __('auth.sign_in_heading') }}</h1>
+                            <p class="font-body-md text-xs text-on-surface-variant mt-1">{{ __('auth.sign_in_subheading') }}</p>
                         </div>
 
-                        <div class="compact-field">
-                            <label for="reg_phone">{{ __('auth.phone_label') }}</label>
-                            <div class="input-wrap">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                    <path
-                                        d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z">
-                                    </path>
-                                </svg>
-                                <input type="tel" name="phone" id="reg_phone" value="{{ old('phone') }}"
-                                    placeholder="{{ __('auth.phone_placeholder') }}">
+                        @if (session('status'))
+                            <div class="mb-4 p-3 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs font-medium">
+                                {{ session('status') }}
                             </div>
-                            @error('phone')
-                                <div class="field-error-msg">{{ $message }}</div>
-                            @enderror
+                        @endif
+
+                        <form class="space-y-4" id="signinForm" action="{{ LaravelLocalization::localizeURL(route('login')) }}" method="POST">
+                            @csrf
+                            <input type="hidden" name="portal" id="portal-hidden-input" value="{{ request('portal', 'customer') }}">
+
+                            <!-- Email / Phone Identifier -->
+                            <div class="space-y-1.5">
+                                <label class="block font-label-md text-xs text-on-surface-variant font-medium" for="signinIdentifier">{{ __('auth.identifier_label') }}</label>
+                                <div class="relative flex items-center bg-[#071321] border {{ $errors->has('identifier') ? 'border-error' : 'border-surface-container-highest/70' }} rounded-lg transition-all focus-within:border-primary-container focus-within:ring-2 focus-within:ring-primary-container/20">
+                                    <span class="material-symbols-outlined text-outline absolute start-3.5 pointer-events-none text-[19px]">person</span>
+                                    <input class="w-full bg-transparent py-2.5 ps-11 pe-4 text-on-surface font-body-md text-sm placeholder:text-outline/60 focus:outline-none" 
+                                           id="signinIdentifier" 
+                                           name="identifier" 
+                                           placeholder="{{ __('auth.identifier_placeholder') }}" 
+                                           required 
+                                           type="text" 
+                                           value="{{ old('identifier', 'merchant@shoppingstreets.eg') }}">
+                                </div>
+                                @error('identifier')
+                                    <p class="text-xs text-error mt-1">{{ $message }}</p>
+                                @enderror
+                            </div>
+
+                            <!-- Password -->
+                            <div class="space-y-1.5">
+                                <div class="flex justify-between items-center">
+                                    <label class="block font-label-md text-xs text-on-surface-variant font-medium" for="signinPassword">{{ __('auth.password_label') }}</label>
+                                    @if (Route::has('password.request'))
+                                        <a class="font-label-sm text-xs text-primary hover:text-primary-fixed-dim hover:underline transition-colors" href="{{ route('password.request') }}">
+                                            {{ app()->getLocale() === 'ar' ? 'نسيت كلمة المرور؟' : 'Forgot password?' }}
+                                        </a>
+                                    @endif
+                                </div>
+                                <div class="relative flex items-center bg-[#071321] border {{ $errors->has('password') ? 'border-error' : 'border-surface-container-highest/70' }} rounded-lg transition-all focus-within:border-primary-container focus-within:ring-2 focus-within:ring-primary-container/20">
+                                    <span class="material-symbols-outlined text-outline absolute start-3.5 pointer-events-none text-[19px]">lock</span>
+                                    <input class="w-full bg-transparent py-2.5 ps-11 pe-11 text-on-surface font-body-md text-sm placeholder:text-outline/60 focus:outline-none" 
+                                           id="signinPassword" 
+                                           name="password" 
+                                           placeholder="••••••••••••" 
+                                           required 
+                                           type="password" 
+                                           value="Merchant123!">
+                                    <button class="absolute end-3.5 text-outline hover:text-on-surface transition-colors p-1" onclick="togglePasswordVisibility('signinPassword', this)" type="button">
+                                        <span class="material-symbols-outlined text-[19px]">visibility</span>
+                                    </button>
+                                </div>
+                                @error('password')
+                                    <p class="text-xs text-error mt-1">{{ $message }}</p>
+                                @enderror
+                            </div>
+
+                            <!-- Remember Me -->
+                            <div class="flex items-center justify-between pt-0.5">
+                                <label class="flex items-center gap-2.5 cursor-pointer select-none">
+                                    <input checked class="w-4 h-4 rounded border-surface-container-highest bg-[#071321] accent-[#f59e0b] text-[#f59e0b] cursor-pointer focus:ring-0" 
+                                           id="remember" 
+                                           name="remember" 
+                                           type="checkbox" 
+                                           {{ old('remember') ? 'checked' : '' }}>
+                                    <span class="font-label-md text-xs text-on-surface-variant">{{ __('auth.remember_me') }}</span>
+                                </label>
+                            </div>
+
+                            <!-- Primary Submit Button -->
+                            <button class="w-full py-3 px-6 rounded-lg bg-primary-container hover:bg-[#d97706] active:scale-[0.98] text-on-primary-container font-headline-sm text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-2 shadow-[0_4px_14px_rgba(245,158,11,0.25)] hover:shadow-[0_6px_20px_rgba(245,158,11,0.35)] cursor-pointer" type="submit">
+                                <span>{{ __('auth.sign_in_button') }}</span>
+                                <span class="material-symbols-outlined text-[18px] {{ app()->getLocale() === 'ar' ? 'rotate-180' : '' }}">arrow_forward</span>
+                            </button>
+                        </form>
+
+                        <!-- Toggle to Sign Up Link -->
+                        <div class="mt-4 text-center">
+                            <span class="font-body-md text-xs text-on-surface-variant">{{ __('auth.no_account') }} </span>
+                            <button class="font-label-md text-xs font-semibold text-primary hover:text-primary-fixed-dim hover:underline transition-all cursor-pointer" onclick="toggleMode('register')" type="button">
+                                {{ __('auth.register_heading') }}
+                            </button>
+                        </div>
+
+                        <!-- Quick Demo Credentials Pill Switches -->
+                        <div class="mt-5 pt-3 border-t border-surface-container-highest/40 flex flex-col gap-1.5">
+                            <span class="font-label-sm text-[11px] text-outline font-medium">{{ app()->getLocale() === 'ar' ? 'بيانات تجريبية سريعة:' : 'Quick Demo Credentials:' }}</span>
+                            <div class="flex flex-wrap gap-2">
+                                <button class="px-2.5 py-1 rounded-md bg-[#071321] hover:bg-surface-container-high border border-surface-container-highest/70 text-secondary font-label-sm text-xs font-mono transition-colors flex items-center gap-1.5 cursor-pointer active:scale-95" onclick="fillCredentials('customer@shoppingstreets.eg', 'Customer123!')" type="button">
+                                    <span class="material-symbols-outlined text-[14px] text-primary">person</span>
+                                    <span>customer@shoppingstreets.eg</span>
+                                </button>
+                                <button class="px-2.5 py-1 rounded-md bg-[#071321] hover:bg-surface-container-high border border-surface-container-highest/70 text-secondary font-label-sm text-xs font-mono transition-colors flex items-center gap-1.5 cursor-pointer active:scale-95" onclick="fillCredentials('merchant@shoppingstreets.eg', 'Merchant123!')" type="button">
+                                    <span class="material-symbols-outlined text-[14px] text-primary">storefront</span>
+                                    <span>merchant@shoppingstreets.eg</span>
+                                </button>
+                            </div>
                         </div>
                     </div>
 
-                    <!-- Row 2: Email Address -->
-                    <div class="compact-field animation">
-                        <label for="reg_email">{{ __('auth.email_label') }}</label>
-                        <div class="input-wrap">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z">
-                                </path>
-                                <polyline points="22,6 12,13 2,6"></polyline>
-                            </svg>
-                            <input type="email" name="email" id="reg_email" value="{{ old('email') }}"
-                                required placeholder="name@example.com">
+                    <!-- STATE 2: BRAND SHOWCASE (When in Register Mode, rendered in left column) -->
+                    <div class="panel-motion w-full max-w-[380px] mx-auto flex-col items-center justify-center text-center py-6 {{ $isRegisterMode ? 'flex opacity-100 translate-x-0' : 'hidden opacity-0 -translate-x-6 pointer-events-none' }}" id="leftBrandPanel">
+                        <!-- Architectural Badge with subtle glow -->
+                        <div class="relative mb-5 group select-none">
+                            <div class="absolute -inset-1 rounded-2xl bg-gradient-to-r from-amber-500/20 via-primary/30 to-amber-500/10 blur-md opacity-60 group-hover:opacity-90 transition-opacity duration-500"></div>
+                            <div class="relative w-44 h-24 flex items-center justify-center rounded-xl bg-[#071321]/90 border border-surface-container-highest/70 p-3 shadow-inner">
+                                <img alt="{{ app()->getLocale() === 'ar' ? 'شعبياتي' : 'Shaabyati' }}" 
+                                     class="max-h-full max-w-full object-contain filter drop-shadow transition-transform duration-500 group-hover:scale-105" 
+                                     src="{{ asset('images/shaabyati-badge.svg') }}"
+                                     onerror="this.onerror=null;this.src='https://lh3.googleusercontent.com/aida-public/AB6AXuALzac0PoXcLBzljNKKT28Ujkc8b_StwBw9OuX40kvnhEvGMvgf56_8f1aSLkMYfb3sjOyFJpyKSs2PnGgX00bk2z0bRpupIRHu5fc8aalDcQPEhpSoarQyX5WxkASy0QfXlFqYuqSTrMDCV44Y-0_di1YO_v79soRcZF5ln90TPkJ1i6ob4yTrjlhjznyGVNGs3qRCE1P8lMh3E-QT6z1y7SBdfXeK8QPmO2GyMwJU1A3i-7DewTuQ'">
+                            </div>
                         </div>
-                        @error('email')
-                            <div class="field-error-msg">{{ $message }}</div>
-                        @enderror
-                    </div>
 
-                    <!-- Row 3: Password -->
-                    <div class="compact-field animation">
-                        <label for="reg_password">{{ __('auth.password_label') }}</label>
-                        <div class="input-wrap">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2">
-                                </rect>
-                                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                            </svg>
-                            <input type="password" name="password" id="reg_password" required
-                                autocomplete="new-password" placeholder="{{ __('auth.password_placeholder') }}">
+                        <!-- Title & Egyptian Market Subtitle -->
+                        <h2 class="font-headline-sm text-base text-on-surface font-bold tracking-tight">
+                            {{ app()->getLocale() === 'ar' ? 'منظومة التجارة المتكاملة' : 'Unified Egyptian Street Commerce' }}
+                        </h2>
+                        <p class="font-body-md text-xs text-on-surface-variant leading-relaxed mt-1 max-w-[280px]" id="regSideText">
+                            {{ $initialRole === 'merchant' ? __('auth.merchant_subheading') : __('auth.customer_subheading') }}
+                        </p>
+
+                        <!-- Contextual Marketplace Micro-Badges -->
+                        <div class="mt-5 flex flex-col gap-2 w-full max-w-[300px] text-start">
+                            <div class="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-[#071321]/70 border border-surface-container-highest/40 text-on-surface text-xs">
+                                <span class="material-symbols-outlined text-[16px] text-primary shrink-0">storefront</span>
+                                <span class="text-xs font-medium">{{ app()->getLocale() === 'ar' ? 'فرع إلكتروني لمتجرك في أكبر شوارع مصر' : 'Digital storefront in Cairo commercial hubs' }}</span>
+                            </div>
+                            <div class="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-[#071321]/70 border border-surface-container-highest/40 text-on-surface text-xs">
+                                <span class="material-symbols-outlined text-[16px] text-primary shrink-0">account_balance_wallet</span>
+                                <span class="text-xs font-medium">{{ app()->getLocale() === 'ar' ? 'تسوية مالية فورية وبدون رسوم مخفية' : 'Zero hidden commission on COD orders' }}</span>
+                            </div>
                         </div>
-                        @error('password')
-                            <div class="field-error-msg">{{ $message }}</div>
-                        @enderror
                     </div>
 
-                    <input type="hidden" name="password_confirmation" id="reg_password_confirmation">
-
-                    <!-- Step 1 Button (Next for Customer, Submit for Merchant) -->
-                    <div class="animation mt-2">
-                        <button type="button" class="btn-action" id="reg-step1-btn">
-                            <span>{{ $initialRole === 'merchant' ? (app()->getLocale() === 'ar' ? 'تسجيل كتاجر والبدء' : 'Register as Merchant & Start') : (app()->getLocale() === 'ar' ? 'المتابعة' : 'Continue') }}</span>
-                            <svg class="step-arrow-icon" width="13" height="13" fill="none"
-                                stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                <path d="M5 12h14M12 5l7 7-7 7" />
-                            </svg>
-                        </button>
-                    </div>
-
-                    <!-- Switch to Login Link -->
-                    <div class="switch-link animation">
-                        <span>{{ __('auth.already_have_account') }}</span>
-                        <a href="#" class="SignInLink">{{ __('auth.sign_in_link') }}</a>
-                    </div>
                 </div>
 
-                <!-- STEP 2: Communication Channels (Customer Onboarding) -->
-                <div class="reg-step" id="reg-step-2">
-                    <div class="form-header"
-                        style="display: flex; align-items: center; justify-content: space-between;">
-                        <h2>{{ app()->getLocale() === 'ar' ? 'قنوات التواصل' : 'Communication Channels' }}</h2>
-                        <span
-                            style="font-size: 0.625rem; font-family: monospace; padding: 0.15rem 0.4rem; border-radius: 0.25rem; background: var(--input-bg); color: var(--primary-accent); border: 1px solid var(--border-color);">
-                            {{ app()->getLocale() === 'ar' ? 'خطوة 2 من 2' : 'Step 2 of 2' }}
-                        </span>
+                <!-- ==================== RIGHT COLUMN CONTAINER ==================== -->
+                <div class="flex flex-col justify-center p-6 sm:p-10 lg:p-12 relative order-2" id="rightSection">
+
+                    <!-- STATE 1: BRAND SHOWCASE (When in Sign In Mode, rendered in right column) -->
+                    <div class="panel-motion w-full max-w-[380px] mx-auto flex-col items-center justify-center text-center py-6 {{ $isRegisterMode ? 'hidden opacity-0 translate-x-6 pointer-events-none' : 'flex opacity-100 translate-x-0' }}" id="rightBrandPanel">
+                        <!-- Architectural Badge with subtle glow -->
+                        <div class="relative mb-5 group select-none">
+                            <div class="absolute -inset-1 rounded-2xl bg-gradient-to-r from-amber-500/20 via-primary/30 to-amber-500/10 blur-md opacity-60 group-hover:opacity-90 transition-opacity duration-500"></div>
+                            <div class="relative w-44 h-24 flex items-center justify-center rounded-xl bg-[#071321]/90 border border-surface-container-highest/70 p-3 shadow-inner">
+                                <img alt="{{ app()->getLocale() === 'ar' ? 'شعبياتي' : 'Shaabyati' }}" 
+                                     class="max-h-full max-w-full object-contain filter drop-shadow transition-transform duration-500 group-hover:scale-105" 
+                                     src="{{ asset('images/shaabyati-badge.svg') }}"
+                                     onerror="this.onerror=null;this.src='https://lh3.googleusercontent.com/aida-public/AB6AXuALzac0PoXcLBzljNKKT28Ujkc8b_StwBw9OuX40kvnhEvGMvgf56_8f1aSLkMYfb3sjOyFJpyKSs2PnGgX00bk2z0bRpupIRHu5fc8aalDcQPEhpSoarQyX5WxkASy0QfXlFqYuqSTrMDCV44Y-0_di1YO_v79soRcZF5ln90TPkJ1i6ob4yTrjlhjznyGVNGs3qRCE1P8lMh3E-QT6z1y7SBdfXeK8QPmO2GyMwJU1A3i-7DewTuQ'">
+                            </div>
+                        </div>
+
+                        <!-- Title & Egyptian Market Subtitle -->
+                        <h2 class="font-headline-sm text-base text-on-surface font-bold tracking-tight">
+                            {{ app()->getLocale() === 'ar' ? 'شعبياتي — سوق شوارع مصر' : 'Shaabyati — Egypt Street Market' }}
+                        </h2>
+                        <p class="font-body-md text-xs text-on-surface-variant leading-relaxed mt-1 max-w-[280px]" id="signInSideText">
+                            {{ __('auth.customer_subheading') }}
+                        </p>
+
+                        <!-- Contextual Marketplace Micro-Badges -->
+                        <div class="mt-5 flex flex-col gap-2 w-full max-w-[300px] text-start">
+                            <div class="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-[#071321]/70 border border-surface-container-highest/40 text-on-surface text-xs">
+                                <span class="material-symbols-outlined text-[16px] text-primary shrink-0">verified</span>
+                                <span class="text-xs font-medium">{{ app()->getLocale() === 'ar' ? 'ضمان حقيقي معتمد من محلات الشارع' : '100% Genuine in-store warranties' }}</span>
+                            </div>
+                            <div class="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-[#071321]/70 border border-surface-container-highest/40 text-on-surface text-xs">
+                                <span class="material-symbols-outlined text-[16px] text-primary shrink-0">pin_drop</span>
+                                <span class="text-xs font-medium">{{ app()->getLocale() === 'ar' ? 'استلام فوري بكود OTP أو شحن سريع' : 'Instant shop pickup (OTP) or fast delivery' }}</span>
+                            </div>
+                        </div>
                     </div>
 
-                    <div style="margin: 0.875rem 0;">
-                        <!-- WhatsApp Option -->
-                        <label class="notif-option-card">
-                            <div>
-                                <span
-                                    class="notif-text-primary">{{ app()->getLocale() === 'ar' ? 'إشعارات واتساب لحالة الطلب واستلام الفرع' : 'WhatsApp Order & Pickup Updates' }}</span>
-                                <span
-                                    class="notif-text-secondary">{{ app()->getLocale() === 'ar' ? 'كود OTP للاستلام الفوري ومتابعة تجهيز الطلب' : 'Shop pickup OTP code & order confirmation' }}</span>
-                            </div>
-                            <input type="checkbox" name="whatsapp_orders" value="1" checked>
-                        </label>
+                    <!-- STATE 2: REGISTER / JOIN FORM (When in Register Mode, rendered in right column) -->
+                    <div class="panel-motion w-full max-w-[420px] mx-auto flex-col {{ $isRegisterMode ? 'flex opacity-100 translate-x-0' : 'hidden opacity-0 translate-x-6 pointer-events-none' }}" id="registerFormPanel">
+                        <div class="mb-4">
+                            <h1 class="font-display-lg text-display-lg text-on-surface tracking-tight font-bold">{{ __('auth.register_heading') }}</h1>
+                            <p class="font-body-md text-xs text-on-surface-variant mt-1">{{ __('auth.register_subheading') }}</p>
+                        </div>
 
-                        <!-- SMS Delivery Option -->
-                        <label class="notif-option-card">
-                            <div>
-                                <span
-                                    class="notif-text-primary">{{ app()->getLocale() === 'ar' ? 'رسائل SMS لتتبع مندوب الشحن' : 'SMS Courier Delivery Tracking' }}</span>
-                                <span
-                                    class="notif-text-secondary">{{ app()->getLocale() === 'ar' ? 'رابط تتبع مباشر وتنبيه اتصال المندوب' : 'Courier dispatch alerts & live tracking link' }}</span>
-                            </div>
-                            <input type="checkbox" name="sms_delivery" value="1" checked>
-                        </label>
+                        <!-- Role Selector Toggle -->
+                        <div class="mb-4 bg-[#071321] border border-surface-container-highest/70 p-1 rounded-xl flex items-center">
+                            <button class="flex-1 py-2 px-3 rounded-lg font-label-md text-xs font-bold transition-all flex items-center justify-center gap-2 {{ $initialRole === 'customer' ? 'bg-primary-container text-[#051424] shadow-sm' : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-medium' }} select-none cursor-pointer" 
+                                    id="reg-portal-btn-customer" 
+                                    onclick="setRole('customer')" 
+                                    type="button">
+                                <span class="material-symbols-outlined text-[17px] {{ $initialRole === 'customer' ? 'text-[#051424]' : 'text-outline' }}">shopping_bag</span>
+                                <span>{{ __('auth.portal_customer') }}</span>
+                            </button>
+                            <button class="reg-portal-btn-merchant flex-1 py-2 px-3 rounded-lg font-label-md text-xs transition-all flex items-center justify-center gap-2 {{ $initialRole === 'merchant' ? 'bg-primary-container text-[#051424] shadow-sm font-bold' : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-medium' }} select-none cursor-pointer" 
+                                    id="reg-portal-btn-merchant" 
+                                    onclick="setRole('merchant')" 
+                                    type="button">
+                                <span class="material-symbols-outlined text-[17px] {{ $initialRole === 'merchant' ? 'text-[#051424]' : 'text-outline' }}">store</span>
+                                <span>{{ __('auth.portal_merchant') }}</span>
+                            </button>
+                        </div>
 
-                        <!-- Street Deals Option -->
-                        <label class="notif-option-card">
-                            <div>
-                                <span
-                                    class="notif-text-primary">{{ app()->getLocale() === 'ar' ? 'عروض وتخفيضات محلات الشارع التجاري' : 'Exclusive Street Deals & Drops' }}</span>
-                                <span
-                                    class="notif-text-secondary">{{ app()->getLocale() === 'ar' ? 'أقوى تصفيات محلات شارع عبد العزيز والبستان' : 'Deals & clearance drops from local shops' }}</span>
+                        <!-- Register Form Inputs -->
+                        <form class="space-y-3" id="registerForm" action="{{ LaravelLocalization::localizeURL(route('register')) }}" method="POST">
+                            @csrf
+                            <input type="hidden" name="_panel" value="register">
+                            <input type="hidden" name="role" id="reg_role_input" value="{{ $initialRole }}">
+                            <input type="hidden" name="is_merchant" id="reg_is_merchant_input" value="{{ $initialRole === 'merchant' ? '1' : '0' }}">
+                            <input type="hidden" name="password_confirmation" id="regPasswordConfirmation">
+
+                            <!-- STEP 1: Account Credentials -->
+                            <div class="space-y-3 transition-all duration-300" id="regStep1">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                    <div class="space-y-1">
+                                        <label class="block font-label-md text-xs text-on-surface-variant font-medium" for="regFullName">{{ __('auth.full_name_label') }}</label>
+                                        <div class="relative flex items-center bg-[#071321] border {{ $errors->has('name') ? 'border-error' : 'border-surface-container-highest/70' }} rounded-lg transition-all focus-within:border-primary-container focus-within:ring-2 focus-within:ring-primary-container/20">
+                                            <span class="material-symbols-outlined text-outline absolute start-3 pointer-events-none text-[17px]">person</span>
+                                            <input class="w-full bg-transparent py-2.5 ps-9 pe-3 text-on-surface font-body-md text-xs placeholder:text-outline/60 focus:outline-none" 
+                                                   id="regFullName" 
+                                                   name="name" 
+                                                   placeholder="{{ __('auth.full_name_placeholder') }}" 
+                                                   required 
+                                                   type="text" 
+                                                   value="{{ old('name') }}">
+                                        </div>
+                                        @error('name')
+                                            <p class="text-[11px] text-error mt-0.5">{{ $message }}</p>
+                                        @enderror
+                                    </div>
+
+                                    <div class="space-y-1">
+                                        <label class="block font-label-md text-xs text-on-surface-variant font-medium" for="regPhone">{{ __('auth.phone_label') }}</label>
+                                        <div class="relative flex items-center bg-[#071321] border {{ $errors->has('phone') ? 'border-error' : 'border-surface-container-highest/70' }} rounded-lg transition-all focus-within:border-primary-container focus-within:ring-2 focus-within:ring-primary-container/20">
+                                            <span class="material-symbols-outlined text-outline absolute start-3 pointer-events-none text-[17px]">call</span>
+                                            <input class="w-full bg-transparent py-2.5 ps-9 pe-3 text-on-surface font-body-md text-xs placeholder:text-outline/60 focus:outline-none" 
+                                                   id="regPhone" 
+                                                   name="phone" 
+                                                   placeholder="{{ __('auth.phone_placeholder') }}" 
+                                                   type="tel" 
+                                                   value="{{ old('phone') }}">
+                                        </div>
+                                        @error('phone')
+                                            <p class="text-[11px] text-error mt-0.5">{{ $message }}</p>
+                                        @enderror
+                                    </div>
+                                </div>
+
+                                <!-- Email -->
+                                <div class="space-y-1">
+                                    <label class="block font-label-md text-xs text-on-surface-variant font-medium" for="regEmail">{{ __('auth.email_label') }}</label>
+                                    <div class="relative flex items-center bg-[#071321] border {{ $errors->has('email') ? 'border-error' : 'border-surface-container-highest/70' }} rounded-lg transition-all focus-within:border-primary-container focus-within:ring-2 focus-within:ring-primary-container/20">
+                                        <span class="material-symbols-outlined text-outline absolute start-3 pointer-events-none text-[17px]">mail</span>
+                                        <input class="w-full bg-transparent py-2.5 ps-9 pe-3 text-on-surface font-body-md text-xs placeholder:text-outline/60 focus:outline-none" 
+                                               id="regEmail" 
+                                               name="email" 
+                                               placeholder="name@example.com" 
+                                               required 
+                                               type="email" 
+                                               value="{{ old('email') }}">
+                                    </div>
+                                    @error('email')
+                                        <p class="text-[11px] text-error mt-0.5">{{ $message }}</p>
+                                    @enderror
+                                </div>
+
+                                <!-- Password -->
+                                <div class="space-y-1">
+                                    <label class="block font-label-md text-xs text-on-surface-variant font-medium" for="regPassword">{{ __('auth.password_label') }}</label>
+                                    <div class="relative flex items-center bg-[#071321] border {{ $errors->has('password') ? 'border-error' : 'border-surface-container-highest/70' }} rounded-lg transition-all focus-within:border-primary-container focus-within:ring-2 focus-within:ring-primary-container/20">
+                                        <span class="material-symbols-outlined text-outline absolute start-3 pointer-events-none text-[17px]">lock</span>
+                                        <input class="w-full bg-transparent py-2.5 ps-9 pe-10 text-on-surface font-body-md text-xs placeholder:text-outline/60 focus:outline-none" 
+                                               id="regPassword" 
+                                               name="password" 
+                                               placeholder="••••••••••••" 
+                                               required 
+                                               type="password">
+                                        <button class="absolute end-3 text-outline hover:text-on-surface transition-colors p-1" onclick="togglePasswordVisibility('regPassword', this)" type="button">
+                                            <span class="material-symbols-outlined text-[17px]">visibility</span>
+                                        </button>
+                                    </div>
+                                    @error('password')
+                                        <p class="text-[11px] text-error mt-0.5">{{ $message }}</p>
+                                    @enderror
+                                </div>
+
+                                <!-- Advance to Step 2 or Submit Merchant -->
+                                <button class="w-full py-2.5 px-6 rounded-lg bg-primary-container hover:bg-[#d97706] active:scale-[0.98] text-on-primary-container font-headline-sm text-xs font-semibold transition-all duration-200 flex items-center justify-center gap-2 shadow-[0_4px_14px_rgba(245,158,11,0.25)] mt-2 cursor-pointer" 
+                                        id="regStep1Btn" 
+                                        type="button">
+                                    <span id="regStep1BtnText">{{ $initialRole === 'merchant' ? (app()->getLocale() === 'ar' ? 'تسجيل كتاجر والبدء' : 'Register as Merchant & Start') : (app()->getLocale() === 'ar' ? 'المتابعة' : 'Continue') }}</span>
+                                    <span class="material-symbols-outlined text-[17px] {{ app()->getLocale() === 'ar' ? 'rotate-180' : '' }}">arrow_forward</span>
+                                </button>
                             </div>
-                            <input type="checkbox" name="whatsapp_deals" value="1">
-                        </label>
+
+                            <!-- STEP 2: Communication Preferences (For Shoppers) -->
+                            <div class="space-y-3 hidden transition-all duration-300" id="regStep2">
+                                <div class="flex items-center justify-between pb-1.5 border-b border-surface-container-highest/40">
+                                    <h3 class="font-headline-sm text-xs text-on-surface font-semibold">{{ app()->getLocale() === 'ar' ? 'قنوات التواصل والإشعارات' : 'Communication Channels' }}</h3>
+                                    <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-[#071321] text-primary border border-surface-container-highest/60 font-semibold">
+                                        {{ app()->getLocale() === 'ar' ? 'خطوة 2 من 2' : 'Step 2 of 2' }}
+                                    </span>
+                                </div>
+
+                                <div class="space-y-2">
+                                    <!-- WhatsApp Option -->
+                                    <label class="flex items-center justify-between p-2.5 rounded-lg bg-[#071321] border border-surface-container-highest/60 hover:border-primary-container/40 transition-all cursor-pointer select-none">
+                                        <div class="pe-2">
+                                            <span class="block text-xs font-semibold text-on-surface">{{ app()->getLocale() === 'ar' ? 'إشعارات واتساب لحالة الطلب واستلام الفرع' : 'WhatsApp Order & Pickup Updates' }}</span>
+                                            <span class="block text-[11px] text-on-surface-variant mt-0.5">{{ app()->getLocale() === 'ar' ? 'كود OTP للاستلام الفوري ومتابعة تجهيز الطلب' : 'Shop pickup OTP code & order confirmation' }}</span>
+                                        </div>
+                                        <input type="checkbox" name="whatsapp_orders" value="1" checked class="w-4 h-4 rounded border-surface-container-highest bg-[#091522] accent-[#f59e0b] text-[#f59e0b] cursor-pointer">
+                                    </label>
+
+                                    <!-- SMS Delivery Option -->
+                                    <label class="flex items-center justify-between p-2.5 rounded-lg bg-[#071321] border border-surface-container-highest/60 hover:border-primary-container/40 transition-all cursor-pointer select-none">
+                                        <div class="pe-2">
+                                            <span class="block text-xs font-semibold text-on-surface">{{ app()->getLocale() === 'ar' ? 'رسائل SMS لتتبع مندوب الشحن' : 'SMS Courier Delivery Tracking' }}</span>
+                                            <span class="block text-[11px] text-on-surface-variant mt-0.5">{{ app()->getLocale() === 'ar' ? 'رابط تتبع مباشر وتنبيه اتصال المندوب' : 'Courier dispatch alerts & live tracking link' }}</span>
+                                        </div>
+                                        <input type="checkbox" name="sms_delivery" value="1" checked class="w-4 h-4 rounded border-surface-container-highest bg-[#091522] accent-[#f59e0b] text-[#f59e0b] cursor-pointer">
+                                    </label>
+
+                                    <!-- Street Deals Option -->
+                                    <label class="flex items-center justify-between p-2.5 rounded-lg bg-[#071321] border border-surface-container-highest/60 hover:border-primary-container/40 transition-all cursor-pointer select-none">
+                                        <div class="pe-2">
+                                            <span class="block text-xs font-semibold text-on-surface">{{ app()->getLocale() === 'ar' ? 'عروض وتخفيضات محلات الشارع التجاري' : 'Exclusive Street Deals & Drops' }}</span>
+                                            <span class="block text-[11px] text-on-surface-variant mt-0.5">{{ app()->getLocale() === 'ar' ? 'أقوى تصفيات محلات شارع عبد العزيز والبستان' : 'Deals & clearance drops from local shops' }}</span>
+                                        </div>
+                                        <input type="checkbox" name="whatsapp_deals" value="1" class="w-4 h-4 rounded border-surface-container-highest bg-[#091522] accent-[#f59e0b] text-[#f59e0b] cursor-pointer">
+                                    </label>
+                                </div>
+
+                                <div class="flex items-center gap-2 pt-1">
+                                    <button type="button" 
+                                            id="regStep2BackBtn" 
+                                            class="px-3 py-2 rounded-lg bg-[#071321] border border-surface-container-highest/70 text-on-surface-variant hover:text-on-surface font-label-md text-xs font-medium transition-colors cursor-pointer active:scale-95">
+                                        {{ app()->getLocale() === 'ar' ? 'رجوع' : 'Back' }}
+                                    </button>
+                                    <button type="submit" 
+                                            id="regSubmitBtn" 
+                                            class="flex-1 py-2 px-4 rounded-lg bg-primary-container hover:bg-[#d97706] active:scale-[0.98] text-on-primary-container font-headline-sm text-xs font-semibold transition-all flex items-center justify-center gap-2 shadow-[0_4px_14px_rgba(245,158,11,0.25)] cursor-pointer">
+                                        <span>{{ __('auth.register_button') }}</span>
+                                        <span class="material-symbols-outlined text-[16px] {{ app()->getLocale() === 'ar' ? 'rotate-180' : '' }}">arrow_forward</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+
+                        <!-- Toggle to Sign In Link -->
+                        <div class="mt-3.5 text-center">
+                            <span class="font-body-md text-xs text-on-surface-variant">{{ __('auth.already_have_account') }} </span>
+                            <button class="font-label-md text-xs font-semibold text-primary hover:text-primary-fixed-dim hover:underline transition-all cursor-pointer" onclick="toggleMode('signin')" type="button">
+                                {{ __('auth.sign_in_link') }}
+                            </button>
+                        </div>
                     </div>
 
-                    <!-- Step 2 Actions: Back and Submit -->
-                    <div style="display: flex; gap: 0.5rem; margin-top: 1rem;">
-                        <button type="button" id="reg-step2-back-btn"
-                            style="padding: 0 0.875rem; height: 38px; border-radius: 0.5rem; background: var(--input-bg); border: 1px solid var(--border-color); color: var(--text-muted); font-size: 0.75rem; cursor: pointer;">
-                            {{ app()->getLocale() === 'ar' ? 'رجوع' : 'Back' }}
-                        </button>
-                        <button class="btn-action" type="submit" id="reg-submit-btn" style="flex: 1;"
-                            data-processing-text="{{ __('auth.processing') }}">
-                            <span>{{ __('auth.register_button') }}</span>
-                        </button>
-                    </div>
                 </div>
-            </form>
-        </div>
 
-        <!-- 4. REGISTER INFO CONTENT (Left side in LTR, Right in RTL) -->
-        <div class="info-content Register">
-            <x-brand-logo variant="badge" size="48" class="logo-badge animation" />
-            <p class="animation" id="reg-info-desc">{{ __('auth.merchant_subheading') }}</p>
+            </div>
         </div>
-    </div>
+    </main>
 
-    <!-- Interactivity Script -->
     <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            const container = document.getElementById('auth-main-container');
-            const isAr = document.documentElement.lang === 'ar' || document.documentElement.dir === 'rtl';
+        let currentMode = '{{ $isRegisterMode ? "register" : "signin" }}';
+        let isAnimating = false;
 
-            // Sliding panel triggers
-            document.querySelectorAll('.SignUpLink').forEach(link => {
-                link.addEventListener('click', (e) => {
-                    e.preventDefault();
-                    container.classList.add('active');
-                });
-            });
+        function toggleMode(targetMode) {
+            if (isAnimating || currentMode === targetMode) return;
+            isAnimating = true;
 
-            document.querySelectorAll('.SignInLink').forEach(link => {
-                link.addEventListener('click', (e) => {
-                    e.preventDefault();
-                    container.classList.remove('active');
-                });
-            });
+            const card = document.getElementById('authCard');
+            const signInFormPanel = document.getElementById('signInFormPanel');
+            const leftBrandPanel = document.getElementById('leftBrandPanel');
+            const rightBrandPanel = document.getElementById('rightBrandPanel');
+            const registerFormPanel = document.getElementById('registerFormPanel');
 
-            // Multi-step Registration Navigation
-            const step1 = document.getElementById('reg-step-1');
-            const step2 = document.getElementById('reg-step-2');
-            const step1Btn = document.getElementById('reg-step1-btn');
-            const step2BackBtn = document.getElementById('reg-step2-back-btn');
-            const regRoleInput = document.getElementById('reg_role_input');
-            const regForm = document.getElementById('register-form');
+            const mobileTabSignin = document.getElementById('mobileTabSignin');
+            const mobileTabRegister = document.getElementById('mobileTabRegister');
 
-            function showStep(stepNum) {
-                if (stepNum === 2) {
-                    step1.classList.remove('is-active');
-                    step1.style.display = 'none';
-                    step2.style.display = 'block';
-                    void step2.offsetWidth;
-                    step2.classList.add('is-active');
+            // Update mobile segmented tab UI if visible
+            if (mobileTabSignin && mobileTabRegister) {
+                if (targetMode === 'register') {
+                    mobileTabRegister.className = "flex-1 py-2 px-3 rounded-lg text-xs font-semibold transition-all text-center bg-primary-container text-[#051424] shadow-sm";
+                    mobileTabSignin.className = "flex-1 py-2 px-3 rounded-lg text-xs font-semibold transition-all text-center text-on-surface-variant hover:text-on-surface";
                 } else {
-                    step2.classList.remove('is-active');
-                    step2.style.display = 'none';
-                    step1.style.display = 'block';
-                    void step1.offsetWidth;
-                    step1.classList.add('is-active');
+                    mobileTabSignin.className = "flex-1 py-2 px-3 rounded-lg text-xs font-semibold transition-all text-center bg-primary-container text-[#051424] shadow-sm";
+                    mobileTabRegister.className = "flex-1 py-2 px-3 rounded-lg text-xs font-semibold transition-all text-center text-on-surface-variant hover:text-on-surface";
                 }
             }
 
-            if (step1Btn) {
-                step1Btn.addEventListener('click', () => {
-                    const nameInput = document.getElementById('reg_name');
-                    const emailInput = document.getElementById('reg_email');
-                    const passInput = document.getElementById('reg_password');
+            if (targetMode === 'register') {
+                // Fade & slide out current active items smoothly
+                signInFormPanel.classList.add('opacity-0', '-translate-x-6');
+                rightBrandPanel.classList.add('opacity-0', 'translate-x-6');
 
-                    // Standard HTML5 validation check
-                    if (!nameInput.checkValidity()) {
+                // Animate diagonal bisecting beam via CSS class & CSS variable
+                card.classList.remove('mode-signin');
+                card.classList.add('mode-register', 'active');
+
+                setTimeout(() => {
+                    signInFormPanel.classList.add('hidden', 'pointer-events-none');
+                    rightBrandPanel.classList.add('hidden', 'pointer-events-none');
+                    rightBrandPanel.classList.remove('flex');
+
+                    leftBrandPanel.classList.remove('hidden', 'pointer-events-none');
+                    leftBrandPanel.classList.add('flex', 'opacity-0', '-translate-x-6');
+
+                    registerFormPanel.classList.remove('hidden', 'pointer-events-none');
+                    registerFormPanel.classList.add('flex', 'opacity-0', 'translate-x-6');
+
+                    requestAnimationFrame(() => {
+                        requestAnimationFrame(() => {
+                            leftBrandPanel.classList.remove('opacity-0', '-translate-x-6');
+                            registerFormPanel.classList.remove('opacity-0', 'translate-x-6');
+                        });
+                    });
+
+                    currentMode = 'register';
+                    setTimeout(() => { isAnimating = false; }, 380);
+                }, 220);
+
+            } else {
+                // Transition: Register -> Sign In
+                leftBrandPanel.classList.add('opacity-0', '-translate-x-6');
+                registerFormPanel.classList.add('opacity-0', 'translate-x-6');
+
+                card.classList.remove('mode-register', 'active');
+                card.classList.add('mode-signin');
+
+                setTimeout(() => {
+                    leftBrandPanel.classList.add('hidden', 'pointer-events-none');
+                    leftBrandPanel.classList.remove('flex');
+
+                    registerFormPanel.classList.add('hidden', 'pointer-events-none');
+                    registerFormPanel.classList.remove('flex');
+
+                    signInFormPanel.classList.remove('hidden', 'pointer-events-none');
+                    signInFormPanel.classList.add('opacity-0', '-translate-x-6');
+
+                    rightBrandPanel.classList.remove('hidden', 'pointer-events-none');
+                    rightBrandPanel.classList.add('flex', 'opacity-0', 'translate-x-6');
+
+                    requestAnimationFrame(() => {
+                        requestAnimationFrame(() => {
+                            signInFormPanel.classList.remove('opacity-0', '-translate-x-6');
+                            rightBrandPanel.classList.remove('opacity-0', 'translate-x-6');
+                        });
+                    });
+
+                    currentMode = 'signin';
+                    setTimeout(() => { isAnimating = false; }, 380);
+                }, 220);
+            }
+        }
+
+        function setRole(role) {
+            const custBtn = document.getElementById('reg-portal-btn-customer');
+            const merchBtn = document.getElementById('reg-portal-btn-merchant');
+            const sideText = document.getElementById('regSideText');
+            const roleInput = document.getElementById('reg_role_input');
+            const isMerchantInput = document.getElementById('reg_is_merchant_input');
+            const step1BtnSpan = document.getElementById('regStep1BtnText');
+            const isAr = document.documentElement.lang === 'ar' || document.documentElement.dir === 'rtl';
+
+            if (role === 'customer') {
+                if (custBtn) {
+                    custBtn.className = "flex-1 py-2 px-3 rounded-lg font-label-md text-xs font-bold transition-all flex items-center justify-center gap-2 bg-primary-container text-[#051424] shadow-sm select-none cursor-pointer";
+                    const icon = custBtn.querySelector('.material-symbols-outlined');
+                    if (icon) icon.className = "material-symbols-outlined text-[17px] text-[#051424]";
+                }
+                if (merchBtn) {
+                    merchBtn.className = "reg-portal-btn-merchant flex-1 py-2 px-3 rounded-lg font-label-md text-xs font-medium transition-all flex items-center justify-center gap-2 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low select-none cursor-pointer";
+                    const icon = merchBtn.querySelector('.material-symbols-outlined');
+                    if (icon) icon.className = "material-symbols-outlined text-[17px] text-outline";
+                }
+                if (roleInput) roleInput.value = 'customer';
+                if (isMerchantInput) isMerchantInput.value = '0';
+                if (sideText) sideText.textContent = isAr ? 'سجّل لمتابعة شحناتك، قائمة الرغبات ورصيد محفظتك' : 'Sign in to track orders, saved items and wallet balance';
+                if (step1BtnSpan) step1BtnSpan.textContent = isAr ? 'المتابعة' : 'Continue';
+            } else {
+                if (merchBtn) {
+                    merchBtn.className = "reg-portal-btn-merchant flex-1 py-2 px-3 rounded-lg font-label-md text-xs font-bold transition-all flex items-center justify-center gap-2 bg-primary-container text-[#051424] shadow-sm select-none cursor-pointer";
+                    const icon = merchBtn.querySelector('.material-symbols-outlined');
+                    if (icon) icon.className = "material-symbols-outlined text-[17px] text-[#051424]";
+                }
+                if (custBtn) {
+                    custBtn.className = "flex-1 py-2 px-3 rounded-lg font-label-md text-xs font-medium transition-all flex items-center justify-center gap-2 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low select-none cursor-pointer";
+                    const icon = custBtn.querySelector('.material-symbols-outlined');
+                    if (icon) icon.className = "material-symbols-outlined text-[17px] text-outline";
+                }
+                if (roleInput) roleInput.value = 'merchant';
+                if (isMerchantInput) isMerchantInput.value = '1';
+                if (sideText) sideText.textContent = isAr ? 'سجّل للوصول إلى لوحة تحكم المتجر، المنتجات والمبيعات' : 'Sign in to manage your store, inventory, orders and sales';
+                if (step1BtnSpan) step1BtnSpan.textContent = isAr ? 'تسجيل كتاجر والبدء' : 'Register as Merchant & Start';
+            }
+        }
+
+        function fillCredentials(email, pass) {
+            const emailInput = document.getElementById('signinIdentifier');
+            const passInput = document.getElementById('signinPassword');
+            if (emailInput && passInput) {
+                emailInput.value = email;
+                passInput.value = pass;
+                emailInput.classList.add('ring-2', 'ring-primary-container');
+                setTimeout(() => emailInput.classList.remove('ring-2', 'ring-primary-container'), 600);
+            }
+        }
+        window.fillDemo = fillCredentials;
+
+        function togglePasswordVisibility(inputId, button) {
+            const input = document.getElementById(inputId);
+            const icon = button.querySelector('span');
+            if (input) {
+                if (input.type === 'password') {
+                    input.type = 'text';
+                    if (icon) icon.textContent = 'visibility_off';
+                } else {
+                    input.type = 'password';
+                    if (icon) icon.textContent = 'visibility';
+                }
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // Synchronize password confirmation automatically
+            const regPass = document.getElementById('regPassword');
+            const regPassConf = document.getElementById('regPasswordConfirmation');
+            if (regPass && regPassConf) {
+                regPassConf.value = regPass.value;
+                regPass.addEventListener('input', () => {
+                    regPassConf.value = regPass.value;
+                });
+            }
+
+            // Step navigation for registration
+            const regStep1 = document.getElementById('regStep1');
+            const regStep2 = document.getElementById('regStep2');
+            const regStep1Btn = document.getElementById('regStep1Btn');
+            const regStep2BackBtn = document.getElementById('regStep2BackBtn');
+            const regForm = document.getElementById('registerForm');
+
+            function showStep(stepNum) {
+                if (stepNum === 2) {
+                    if (regStep1) regStep1.classList.add('hidden');
+                    if (regStep2) regStep2.classList.remove('hidden');
+                } else {
+                    if (regStep2) regStep2.classList.add('hidden');
+                    if (regStep1) regStep1.classList.remove('hidden');
+                }
+            }
+
+            if (regStep1Btn) {
+                regStep1Btn.addEventListener('click', () => {
+                    const roleInput = document.getElementById('reg_role_input');
+                    const nameInput = document.getElementById('regFullName');
+                    const emailInput = document.getElementById('regEmail');
+                    const passInput = document.getElementById('regPassword');
+
+                    if (nameInput && !nameInput.checkValidity()) {
                         nameInput.reportValidity();
                         return;
                     }
-                    if (!emailInput.checkValidity()) {
+                    if (emailInput && !emailInput.checkValidity()) {
                         emailInput.reportValidity();
                         return;
                     }
-                    if (!passInput.checkValidity()) {
+                    if (passInput && !passInput.checkValidity()) {
                         passInput.reportValidity();
                         return;
                     }
 
-                    if (regRoleInput && regRoleInput.value === 'merchant') {
+                    if (roleInput && roleInput.value === 'merchant') {
+                        if (window.ShaabyatiLoader) window.ShaabyatiLoader.show();
                         regForm.submit();
                     } else {
                         showStep(2);
@@ -1192,62 +895,11 @@
                 });
             }
 
-            if (step2BackBtn) {
-                step2BackBtn.addEventListener('click', () => {
+            if (regStep2BackBtn) {
+                regStep2BackBtn.addEventListener('click', () => {
                     showStep(1);
                 });
             }
-
-            // Register Role Selector Handler
-            function setRegisterRole(role) {
-                const regRoleInput = document.getElementById('reg_role_input');
-                const regIsMerchantInput = document.getElementById('reg_is_merchant_input');
-                const step1BtnSpan = step1Btn ? step1Btn.querySelector('span') : null;
-
-                document.querySelectorAll('.reg-portal-pill').forEach(btn => {
-                    if (btn.dataset.role === role) {
-                        btn.classList.add('active');
-                    } else {
-                        btn.classList.remove('active');
-                    }
-                });
-
-                if (regRoleInput) regRoleInput.value = role;
-                if (regIsMerchantInput) regIsMerchantInput.value = role === 'merchant' ? '1' : '0';
-
-                if (role === 'merchant') {
-                    if (step1BtnSpan) {
-                        step1BtnSpan.textContent = isAr ? 'تسجيل كتاجر والبدء' : 'Register as Merchant & Start';
-                    }
-                } else {
-                    if (step1BtnSpan) {
-                        step1BtnSpan.textContent = isAr ? 'المتابعة' : 'Continue';
-                    }
-                }
-            }
-
-            document.querySelectorAll('.reg-portal-pill').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    setRegisterRole(btn.dataset.role);
-                });
-            });
-
-            // Synchronize password confirmation automatically
-            const regPass = document.getElementById('reg_password');
-            const regPassConf = document.getElementById('reg_password_confirmation');
-            if (regPass && regPassConf) {
-                regPass.addEventListener('input', () => {
-                    regPassConf.value = regPass.value;
-                });
-            }
-
-            // Demo Credentials Filler
-            window.fillDemo = function(identifier, password) {
-                const idInput = document.getElementById('identifier');
-                const passInput = document.getElementById('password');
-                if (idInput) idInput.value = identifier;
-                if (passInput) passInput.value = password;
-            };
 
             // Loader trigger on form submit
             document.querySelectorAll('form').forEach(form => {
@@ -1259,5 +911,4 @@
     </script>
     <script src="{{ asset('js/shaabyati-loader.js') }}"></script>
 </body>
-
 </html>

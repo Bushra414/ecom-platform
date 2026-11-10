@@ -141,6 +141,8 @@
                 $pendingListingsCount = \App\Modules\Listings\Models\Listing::where('status', \App\Modules\Listings\Enums\ListingStatus::PendingReview)->count();
                 $pendingProposalsCount = \App\Modules\Catalog\Models\CatalogProposal::where('status', 'pending')->count();
                 $pendingRefundsCount = \App\Modules\Orders\Models\RefundRequest::where('status', 'pending')->count();
+                $pendingMarketRequestsCount = \App\Modules\Stores\Models\MarketAdditionRequest::where('status', 'pending')->count();
+                $pendingDriversCount = \App\Modules\Delivery\Models\Driver::where('verification_status', \App\Modules\Delivery\Enums\DriverVerificationStatus::Pending)->count();
                 $totalWorkQueueCount = $pendingVerifCount + $pendingListingsCount + $pendingProposalsCount + $pendingRefundsCount;
             @endphp
 
@@ -184,19 +186,151 @@
                     </nav>
                 </div>
 
-                <!-- 2. DISTRICTS & STREETS -->
+                <!-- 2. COMMERCIAL DISTRICTS -->
                 <div>
-                    <span class="text-[11px] font-semibold text-[#5D7290] uppercase tracking-wider px-3.5 mb-1.5 block">{{ __('admin.nav.markets') }}</span>
+                    <span class="text-[11px] font-semibold text-[#5D7290] uppercase tracking-wider px-3.5 mb-1.5 block">{{ app()->getLocale() === 'ar' ? 'الأسواق والمناطق التجارية' : 'Commercial Districts' }}</span>
                     <nav class="space-y-0.5">
+                        <!-- All Districts -->
                         <a href="{{ route($lp.'admin.markets.index') }}"
-                           class="flex items-center justify-between px-3 py-2 rounded-xl transition group {{ $isMarkets ? 'bg-[#E89725] text-[#0E1B2E] font-bold shadow-sm' : 'text-[#8B9EB7] hover:text-white hover:bg-[#132238]' }}">
+                           class="flex items-center justify-between px-3 py-2 rounded-xl transition group {{ $isMarkets && !str_contains($currentRoute, 'requests') && !str_contains($currentRoute, 'create') ? 'bg-[#E89725] text-[#0E1B2E] font-bold shadow-sm' : 'text-[#8B9EB7] hover:text-white hover:bg-[#132238]' }}">
                             <div class="flex items-center gap-3">
-                                <svg class="w-4 h-4 {{ $isMarkets ? 'text-[#0E1B2E]' : 'text-[#5D7290] group-hover:text-white' }} transition" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+                                <svg class="w-4 h-4 {{ $isMarkets && !str_contains($currentRoute, 'requests') && !str_contains($currentRoute, 'create') ? 'text-[#0E1B2E]' : 'text-[#5D7290] group-hover:text-white' }} transition" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
                                     <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"></polygon>
                                     <line x1="9" x2="9" y1="3" y2="18"></line>
                                     <line x1="15" x2="15" y1="6" y2="21"></line>
                                 </svg>
-                                <span>{{ __('admin.nav.markets') }}</span>
+                                <span>{{ app()->getLocale() === 'ar' ? 'جميع الأسواق' : 'All Districts' }}</span>
+                            </div>
+                        </a>
+
+                        <!-- Create District -->
+                        <a href="{{ route($lp.'admin.markets.create') }}"
+                           class="flex items-center justify-between px-3 py-2 rounded-xl transition group {{ str_contains($currentRoute, 'admin.markets.create') ? 'bg-[#E89725] text-[#0E1B2E] font-bold shadow-sm' : 'text-[#8B9EB7] hover:text-white hover:bg-[#132238]' }}">
+                            <div class="flex items-center gap-3">
+                                <svg class="w-4 h-4 {{ str_contains($currentRoute, 'admin.markets.create') ? 'text-[#0E1B2E]' : 'text-[#5D7290] group-hover:text-white' }} transition" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+                                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                                </svg>
+                                <span>{{ app()->getLocale() === 'ar' ? 'إضافة سوق جديد' : 'Create District' }}</span>
+                            </div>
+                        </a>
+
+                        <!-- District Requests -->
+                        <a href="{{ route($lp.'admin.markets.requests.index') }}"
+                           class="flex items-center justify-between px-3 py-2 rounded-xl transition group {{ str_contains($currentRoute, 'admin.markets.requests') ? 'bg-[#E89725] text-[#0E1B2E] font-bold shadow-sm' : 'text-[#8B9EB7] hover:text-white hover:bg-[#132238]' }}">
+                            <div class="flex items-center gap-3">
+                                <svg class="w-4 h-4 {{ str_contains($currentRoute, 'admin.markets.requests') ? 'text-[#0E1B2E]' : 'text-[#5D7290] group-hover:text-white' }} transition" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                    <polyline points="14 2 14 8 20 8"></polyline>
+                                </svg>
+                                <span>{{ app()->getLocale() === 'ar' ? 'طلبات الأسواق' : 'District Requests' }}</span>
+                            </div>
+                            @if($pendingMarketRequestsCount > 0)
+                                <span class="px-2 py-0.5 text-xs rounded-full font-bold {{ str_contains($currentRoute, 'admin.markets.requests') ? 'bg-[#0E1B2E] text-[#E89725]' : 'bg-[#2b2216] text-[#E89725] border border-[#3d2f1c]' }}">
+                                    {{ $pendingMarketRequestsCount }}
+                                </span>
+                            @endif
+                        </a>
+
+                        <!-- Categories & Specialties -->
+                        <a href="{{ route($lp.'admin.taxonomy.categories.index') }}"
+                           class="flex items-center justify-between px-3 py-2 rounded-xl transition group text-[#8B9EB7] hover:text-white hover:bg-[#132238]">
+                            <div class="flex items-center gap-3">
+                                <svg class="w-4 h-4 text-[#5D7290] group-hover:text-white transition" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+                                    <path d="M4 9h16"></path>
+                                    <path d="M4 15h16"></path>
+                                    <path d="M10 3L8 21"></path>
+                                    <path d="M16 3l-2 18"></path>
+                                </svg>
+                                <span>{{ app()->getLocale() === 'ar' ? 'الأنشطة والتصنيفات' : 'Categories & Specialties' }}</span>
+                            </div>
+                        </a>
+                    </nav>
+                </div>
+
+                <!-- 2.1 DELIVERY OPERATIONS -->
+                <div>
+                    <span class="text-[11px] font-semibold text-[#5D7290] uppercase tracking-wider px-3.5 mb-1.5 block">{{ app()->getLocale() === 'ar' ? 'عمليات التوصيل والأسطول' : 'Delivery Operations' }}</span>
+                    <nav class="space-y-0.5">
+                        <!-- Overview -->
+                        <a href="{{ route($lp.'admin.delivery.overview') }}"
+                           class="flex items-center justify-between px-3 py-2 rounded-xl transition group {{ $currentRoute === ($lp.'admin.delivery.overview') ? 'bg-[#E89725] text-[#0E1B2E] font-bold shadow-sm' : 'text-[#8B9EB7] hover:text-white hover:bg-[#132238]' }}">
+                            <div class="flex items-center gap-3">
+                                <svg class="w-4 h-4 {{ $currentRoute === ($lp.'admin.delivery.overview') ? 'text-[#0E1B2E]' : 'text-[#5D7290] group-hover:text-white' }} transition" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+                                    <circle cx="12" cy="12" r="10"></circle>
+                                    <polygon points="12 6 12 12 16 14"></polygon>
+                                </svg>
+                                <span>{{ app()->getLocale() === 'ar' ? 'نظرة عامة' : 'Overview' }}</span>
+                            </div>
+                        </a>
+
+                        <!-- Drivers -->
+                        <a href="{{ route($lp.'admin.drivers.index') }}"
+                           class="flex items-center justify-between px-3 py-2 rounded-xl transition group {{ str_contains($currentRoute, 'admin.drivers') && !request('verification_status') ? 'bg-[#E89725] text-[#0E1B2E] font-bold shadow-sm' : 'text-[#8B9EB7] hover:text-white hover:bg-[#132238]' }}">
+                            <div class="flex items-center gap-3">
+                                <svg class="w-4 h-4 {{ str_contains($currentRoute, 'admin.drivers') && !request('verification_status') ? 'text-[#0E1B2E]' : 'text-[#5D7290] group-hover:text-white' }} transition" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+                                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                                    <circle cx="9" cy="7" r="4"></circle>
+                                    <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                                    <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                                </svg>
+                                <span>{{ app()->getLocale() === 'ar' ? 'المناديب المستقلين' : 'Drivers' }}</span>
+                            </div>
+                        </a>
+
+                        <!-- Driver Verification -->
+                        <a href="{{ route($lp.'admin.drivers.index', ['verification_status' => 'pending']) }}"
+                           class="flex items-center justify-between px-3 py-2 rounded-xl transition group {{ request('verification_status') === 'pending' ? 'bg-[#E89725] text-[#0E1B2E] font-bold shadow-sm' : 'text-[#8B9EB7] hover:text-white hover:bg-[#132238]' }}">
+                            <div class="flex items-center gap-3">
+                                <svg class="w-4 h-4 {{ request('verification_status') === 'pending' ? 'text-[#0E1B2E]' : 'text-[#5D7290] group-hover:text-white' }} transition" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+                                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                                    <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                                </svg>
+                                <span>{{ app()->getLocale() === 'ar' ? 'توثيق المناديب' : 'Driver Verification' }}</span>
+                            </div>
+                            @if($pendingDriversCount > 0)
+                                <span class="px-2 py-0.5 text-xs rounded-full font-bold {{ request('verification_status') === 'pending' ? 'bg-[#0E1B2E] text-[#E89725]' : 'bg-[#2b2216] text-[#E89725] border border-[#3d2f1c]' }}">
+                                    {{ $pendingDriversCount }}
+                                </span>
+                            @endif
+                        </a>
+
+                        <!-- Vehicle Categories -->
+                        <a href="{{ route($lp.'admin.vehicle-types.index') }}"
+                           class="flex items-center justify-between px-3 py-2 rounded-xl transition group {{ str_contains($currentRoute, 'admin.vehicle-types') ? 'bg-[#E89725] text-[#0E1B2E] font-bold shadow-sm' : 'text-[#8B9EB7] hover:text-white hover:bg-[#132238]' }}">
+                            <div class="flex items-center gap-3">
+                                <svg class="w-4 h-4 {{ str_contains($currentRoute, 'admin.vehicle-types') ? 'text-[#0E1B2E]' : 'text-[#5D7290] group-hover:text-white' }} transition" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+                                    <rect x="1" y="3" width="15" height="13"></rect>
+                                    <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
+                                    <circle cx="5.5" cy="18.5" r="2.5"></circle>
+                                    <circle cx="18.5" cy="18.5" r="2.5"></circle>
+                                </svg>
+                                <span>{{ app()->getLocale() === 'ar' ? 'فئات المركبات' : 'Vehicle Categories' }}</span>
+                            </div>
+                        </a>
+
+                        <!-- Delivery Pricing -->
+                        <a href="{{ route($lp.'admin.delivery.pricing.index') }}"
+                           class="flex items-center justify-between px-3 py-2 rounded-xl transition group {{ str_contains($currentRoute, 'admin.delivery.pricing') ? 'bg-[#E89725] text-[#0E1B2E] font-bold shadow-sm' : 'text-[#8B9EB7] hover:text-white hover:bg-[#132238]' }}">
+                            <div class="flex items-center gap-3">
+                                <svg class="w-4 h-4 {{ str_contains($currentRoute, 'admin.delivery.pricing') ? 'text-[#0E1B2E]' : 'text-[#5D7290] group-hover:text-white' }} transition" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+                                    <line x1="12" y1="1" x2="12" y2="23"></line>
+                                    <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+                                </svg>
+                                <span>{{ app()->getLocale() === 'ar' ? 'تسعير التوصيل' : 'Delivery Pricing' }}</span>
+                            </div>
+                        </a>
+
+                        <!-- Driver Matching -->
+                        <a href="{{ route($lp.'admin.delivery.matching.index') }}"
+                           class="flex items-center justify-between px-3 py-2 rounded-xl transition group {{ str_contains($currentRoute, 'admin.delivery.matching') ? 'bg-[#E89725] text-[#0E1B2E] font-bold shadow-sm' : 'text-[#8B9EB7] hover:text-white hover:bg-[#132238]' }}">
+                            <div class="flex items-center gap-3">
+                                <svg class="w-4 h-4 {{ str_contains($currentRoute, 'admin.delivery.matching') ? 'text-[#0E1B2E]' : 'text-[#5D7290] group-hover:text-white' }} transition" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+                                    <circle cx="12" cy="12" r="10"></circle>
+                                    <circle cx="12" cy="12" r="6"></circle>
+                                    <circle cx="12" cy="12" r="2"></circle>
+                                </svg>
+                                <span>{{ app()->getLocale() === 'ar' ? 'مطابقة المناديب' : 'Driver Matching' }}</span>
                             </div>
                         </a>
                     </nav>

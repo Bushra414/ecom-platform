@@ -4,6 +4,18 @@
 
 @section('content')
 <div class="space-y-6">
+    <!-- Notifications / Alerts -->
+    @if(session('success'))
+        <div class="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs flex items-center justify-between">
+            <span>{{ session('success') }}</span>
+        </div>
+    @endif
+    @if(session('error'))
+        <div class="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs flex items-center justify-between">
+            <span>{{ session('error') }}</span>
+        </div>
+    @endif
+
     <!-- Header -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
@@ -18,18 +30,35 @@
                 {{ __('admin.nav.markets') }}
             </h1>
             <p class="text-xs text-[#8B9EB7] mt-0.5">
-                {{ app()->getLocale() === 'ar' ? 'إدارة الشوارع والأسواق التجارية الحقيقية وحدودها الجغرافية ومتاجرها النشطة.' : 'Manage physical commercial streets, GPS geographic boundaries, and active stores.' }}
+                {{ app()->getLocale() === 'ar' ? 'إدارة الشوارع والأسواق التجارية الحقيقية والحدود الجغرافية وربط المتاجر والأنشطة.' : 'Manage physical commercial streets, GPS geographic boundaries, and active stores.' }}
             </p>
         </div>
 
-        <div class="flex items-center gap-3">
-            <button type="button" class="px-4 py-2 rounded-xl font-bold text-xs bg-[#E89725] hover:bg-[#f5a438] text-[#0E1B2E] transition shadow-sm flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-3">
+            <!-- Merchant Requests Queue Link -->
+            <a href="{{ route((app()->getLocale() === 'ar' ? 'ar.' : '').'admin.markets.requests.index') }}"
+               class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#132238] hover:bg-[#182a45] text-[#8B9EB7] hover:text-white border border-[#1e3557] transition flex items-center gap-2">
+                <svg class="w-4 h-4 text-[#E89725]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                    <polyline points="14 2 14 8 20 8"></polyline>
+                </svg>
+                <span>{{ app()->getLocale() === 'ar' ? 'طلبات إضافة الأسواق' : 'District Requests' }}</span>
+                @if(isset($pendingRequestsCount) && $pendingRequestsCount > 0)
+                    <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-[#E89725] text-[#0E1B2E]">
+                        {{ $pendingRequestsCount }}
+                    </span>
+                @endif
+            </a>
+
+            <!-- New Commercial District Button -->
+            <a href="{{ route((app()->getLocale() === 'ar' ? 'ar.' : '').'admin.markets.create') }}"
+               class="px-4 py-2 rounded-xl font-bold text-xs bg-[#E89725] hover:bg-[#f5a438] text-[#0E1B2E] transition shadow-sm flex items-center gap-2">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
                     <line x1="12" y1="5" x2="12" y2="19"></line>
                     <line x1="5" y1="12" x2="19" y2="12"></line>
                 </svg>
                 <span>{{ app()->getLocale() === 'ar' ? 'إضافة سوق تجاري جديد' : 'New Commercial District' }}</span>
-            </button>
+            </a>
         </div>
     </div>
 
@@ -57,6 +86,13 @@
         <button type="submit" class="w-full sm:w-auto px-5 py-2 rounded-xl bg-[#182a45] hover:bg-[#1e3557] text-white text-xs font-bold border border-[#1e3557] transition">
             {{ app()->getLocale() === 'ar' ? 'تصفية' : 'Filter' }}
         </button>
+
+        @if(request('search') || request('status'))
+            <a href="{{ route((app()->getLocale() === 'ar' ? 'ar.' : '').'admin.markets.index') }}"
+               class="w-full sm:w-auto px-4 py-2 rounded-xl bg-transparent hover:bg-[#182a45] text-[#8B9EB7] text-xs font-semibold border border-[#1e3557] transition text-center">
+                {{ app()->getLocale() === 'ar' ? 'إعادة ضبط' : 'Reset' }}
+            </a>
+        @endif
     </form>
 
     <!-- Markets Grid -->
@@ -65,8 +101,14 @@
             <div class="p-5 rounded-2xl bg-[#132238] border border-[#1e3557] hover:border-[#E89725]/50 transition flex flex-col justify-between group">
                 <div>
                     <div class="flex items-center justify-between gap-2 mb-3">
-                        <span class="text-xs px-2.5 py-0.5 rounded-full font-bold {{ $market->status === 'active' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30' : 'bg-[#1e3557] text-[#8B9EB7]' }}">
-                            {{ $market->status === 'active' ? (app()->getLocale() === 'ar' ? 'نشط ومفتوح' : 'Active') : (app()->getLocale() === 'ar' ? 'متوقف' : 'Inactive') }}
+                        <span class="text-xs px-2.5 py-0.5 rounded-full font-bold {{ $market->status === 'active' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30' : ($market->status === 'coming_soon' ? 'bg-amber-500/10 text-amber-400 border border-amber-500/30' : 'bg-[#1e3557] text-[#8B9EB7]') }}">
+                            @if($market->status === 'active')
+                                {{ app()->getLocale() === 'ar' ? 'نشط ومفتوح' : 'Active' }}
+                            @elseif($market->status === 'coming_soon')
+                                {{ app()->getLocale() === 'ar' ? 'قريباً' : 'Coming Soon' }}
+                            @else
+                                {{ app()->getLocale() === 'ar' ? 'متوقف' : 'Inactive' }}
+                            @endif
                         </span>
 
                         <span class="text-xs font-semibold text-[#E89725] bg-[#E89725]/10 px-2 py-0.5 rounded-lg border border-[#E89725]/20">
@@ -74,13 +116,31 @@
                         </span>
                     </div>
 
-                    <h3 class="text-lg font-bold text-white group-hover:text-[#E89725] transition">
-                        {{ app()->getLocale() === 'ar' ? $market->name_ar : ($market->name_en ?? $market->name_ar) }}
-                    </h3>
+                    <a href="{{ route((app()->getLocale() === 'ar' ? 'ar.' : '').'admin.markets.show', $market) }}">
+                        <h3 class="text-lg font-bold text-white group-hover:text-[#E89725] transition">
+                            {{ app()->getLocale() === 'ar' ? $market->name_ar : ($market->name_en ?? $market->name_ar) }}
+                        </h3>
+                    </a>
 
                     <p class="text-xs text-[#8B9EB7] mt-1.5 line-clamp-2">
                         {{ app()->getLocale() === 'ar' ? ($market->description_ar ?? 'سوق تجاري شعبي متخصص.') : ($market->description_en ?? $market->description_ar ?? 'Specialized physical street market.') }}
                     </p>
+
+                    <!-- Assigned Categories -->
+                    @if($market->categories && $market->categories->isNotEmpty())
+                        <div class="flex flex-wrap gap-1.5 mt-3">
+                            @foreach($market->categories->take(3) as $cat)
+                                <span class="text-[11px] px-2 py-0.5 rounded-md bg-[#0a1424] text-[#8B9EB7] border border-[#1e3557]">
+                                    {{ app()->getLocale() === 'ar' ? $cat->name_ar : ($cat->name_en ?: $cat->name_ar) }}
+                                </span>
+                            @endforeach
+                            @if($market->categories->count() > 3)
+                                <span class="text-[10px] px-1.5 py-0.5 rounded-md bg-[#0a1424] text-[#5D7290]">
+                                    +{{ $market->categories->count() - 3 }}
+                                </span>
+                            @endif
+                        </div>
+                    @endif
 
                     <div class="mt-4 pt-3 border-t border-[#1e3557] flex items-center justify-between text-xs text-[#8B9EB7]">
                         <span class="flex items-center gap-1.5">
@@ -96,24 +156,32 @@
                 </div>
 
                 <div class="mt-5 pt-3 border-t border-[#1e3557] flex items-center justify-between gap-2">
-                    <a href="{{ url('/markets/' . $market->slug) }}" target="_blank"
-                       class="text-xs text-[#8B9EB7] hover:text-white flex items-center gap-1 transition">
-                        <span>{{ app()->getLocale() === 'ar' ? 'عرض بالواجهة' : 'View Storefront' }}</span>
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
-                            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
-                            <polyline points="15 3 21 3 21 9"></polyline>
-                            <line x1="10" y1="14" x2="21" y2="3"></line>
-                        </svg>
-                    </a>
+                    <div class="flex items-center gap-2">
+                        <a href="{{ route((app()->getLocale() === 'ar' ? 'ar.' : '').'admin.markets.show', $market) }}"
+                           class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#182a45] hover:bg-[#1e3557] text-white border border-[#1e3557] transition">
+                            {{ app()->getLocale() === 'ar' ? 'التفاصيل' : 'Details' }}
+                        </a>
+                        <a href="{{ route((app()->getLocale() === 'ar' ? 'ar.' : '').'admin.markets.edit', $market) }}"
+                           class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#132238] hover:bg-[#1e3557] text-[#8B9EB7] hover:text-white border border-[#1e3557] transition">
+                            {{ app()->getLocale() === 'ar' ? 'تعديل' : 'Edit' }}
+                        </a>
+                    </div>
 
-                    <button type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#182a45] hover:bg-[#1e3557] text-white border border-[#1e3557] transition">
-                        {{ app()->getLocale() === 'ar' ? 'تعديل الحدود' : 'Edit Polygon' }}
-                    </button>
+                    <form method="POST" action="{{ route((app()->getLocale() === 'ar' ? 'ar.' : '').'admin.markets.toggle-status', $market) }}">
+                        @csrf
+                        <button type="submit"
+                                class="text-xs px-2.5 py-1.5 rounded-lg font-medium transition {{ $market->status === 'active' ? 'text-rose-400 hover:bg-rose-500/10' : 'text-emerald-400 hover:bg-emerald-500/10' }}">
+                            {{ $market->status === 'active' ? (app()->getLocale() === 'ar' ? 'إيقاف' : 'Deactivate') : (app()->getLocale() === 'ar' ? 'تفعيل' : 'Activate') }}
+                        </button>
+                    </form>
                 </div>
             </div>
         @empty
             <div class="col-span-full p-12 text-center rounded-2xl bg-[#132238] border border-[#1e3557]">
                 <p class="text-sm text-[#8B9EB7]">{{ app()->getLocale() === 'ar' ? 'لم يتم العثور على شوارع أو أسواق مطابقة.' : 'No commercial districts found.' }}</p>
+                <a href="{{ route((app()->getLocale() === 'ar' ? 'ar.' : '').'admin.markets.create') }}" class="inline-block mt-4 text-xs font-bold text-[#E89725] hover:underline">
+                    {{ app()->getLocale() === 'ar' ? '+ إنشاء سوق تجاري جديد' : '+ Create new district' }}
+                </a>
             </div>
         @endforelse
     </div>
@@ -125,4 +193,3 @@
     @endif
 </div>
 @endsection
-

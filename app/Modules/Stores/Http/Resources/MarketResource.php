@@ -25,6 +25,11 @@ class MarketResource extends JsonResource
             'description_ar' => $this->description_ar,
             'description_en' => $this->description_en,
             'status' => $this->status,
+            'latitude' => $this->latitude,
+            'longitude' => $this->longitude,
+            'boundary_coordinates' => $this->boundary_coordinates,
+            'banner_image_key' => $this->banner_image_key,
+            'opening_hours_note' => $this->opening_hours_note,
         ];
     }
 }

@@ -2,9 +2,11 @@
 
 namespace App\Modules\Stores\Models;
 
+use App\Modules\Catalog\Models\Category;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
@@ -61,6 +63,16 @@ class Market extends Model
     public function city(): BelongsTo
     {
         return $this->belongsTo(City::class);
+    }
+
+    public function categories(): BelongsToMany
+    {
+        return $this->belongsToMany(Category::class, 'market_categories')->withTimestamps();
+    }
+
+    public function marketAdditionRequests(): HasMany
+    {
+        return $this->hasMany(MarketAdditionRequest::class, 'requested_market_name', 'name_ar');
     }
 
     public function isActive(): bool

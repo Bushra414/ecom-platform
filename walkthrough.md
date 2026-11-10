@@ -1,142 +1,166 @@
-# Platform Taxonomy, Non-Overlapping Product Editing & Color Variant Walkthrough
+# Shaabyati (شعبياتي) — Commercial Districts & Open Delivery Operations Walkthrough
 
-We have successfully engineered, rebuilt, and verified two major capabilities across the platform:
-1. **Centralized Taxonomy & Dynamic Classification Architecture**:
-   $$\text{Store Type} \longrightarrow \text{Categories} \longrightarrow \text{Subcategories} \longrightarrow \text{Product Attributes} \longrightarrow \text{Filters} \longrightarrow \text{Products}$$
-2. **Complete Merchant Product CRUD Rebuild & Ground-Up Testing**:
-   - Fixed missing Alpine.js and `[x-cloak]` in `resources/views/merchant/layouts/app.blade.php`, which previously caused all conditional states to display stacked on top of each other.
-   - Replaced all external icon font dependencies with **crisp native inline SVGs** so that icons never render as naked text words.
-   - Rebuilt **Tab 1: Search Platform Catalog** with clean initial prompt (no premature dumped products), 300ms debounced live search with loading spinner, matching cards, and clear empty state.
-   - Rebuilt **Claim** (1-click association with store and duplicate detection) and **Sell** (commercial offer modal) workflows.
-   - Built **Functional Color Management Bar** with horizontal visual swatches, "Pick by Name" presets (including Soft Pink `#F472B6`, Rose Gold `#B76E79`, Ice Blue `#A0C4E2`, Phantom Black `#1E293B`, etc.), HTML5 color picker, HEX uppercase validation, and JSON array persistence `[{"name": "...", "hex": "..."}]`.
-   - Built **Dynamic Category Specifications** that never disappear, automatically render all 8 attribute types upon category selection, and accurately restore existing saved values.
-   - Rebuilt **Edit Product Page** with product identification bar, catalog matching drawer, core details, color swatch bar, dynamic specifications, and commercial offer with Copy-on-Write catalog protection.
-3. **Resolution of GTIN Unique Constraint on Shared Product Forking**:
-   - Fixed `Integrity constraint violation: 1062 Duplicate entry for key 'product_variants_gtin_unique'` when merchants fork a shared product.
-   - If the merchant keeps the original GTIN, the forked custom variant sets `gtin: null` so it does not collide with the canonical barcode. If the merchant enters a new GTIN, uniqueness is strictly validated without 500 errors.
-4. **Real-time Auto-Generating Product Colors & Swatches From Typed Names**:
-   - Built `public/js/product-color-engine.js`: a zero-dependency bilingual retail color engine that runs client-side with 0ms latency.
-   - As the merchant types into the **Color Name** input (Arabic or English), the exact HEX code and live circular color swatch automatically generate in real-time.
-   - Supports direct HEX entries, 120+ retail favorites (pinks, rose gold, ice blue, phantom black, titanium, etc.), all 148 standard CSS colors, smart shade modifiers (`light`/`فاتح`, `dark`/`غامق`, `vibrant`/`فاقع`), and a deterministic HSL procedural generator so novel shade names always produce a beautiful, consistent color.
-   - Added live circle preview directly inside the input, status indicator badge (`✓ متطابق` / `⚡ لون مولّد`), and `Enter` key shortcut to immediately add the swatch.
-   - Customer storefront (`/products/{public_id}`) renders all assigned color swatches from `$product->colors`.
-5. **Color Name Search & Instant Resolution (Clean & Direct)**:
-   - Powered by Meodai's dedicated name search endpoint (`https://api.color.pizza/v1/names/?name={name}`).
-   - As the merchant types a color name (e.g. `crimson`, `blue`, `rose gold`, or Arabic retail terms mapped to English queries like `وردي`, `كحلي`, `أحمر`), the search instantly returns the matching HEX code and suggested shades.
-   - All external `"color.pizza:"` labels and badges have been completely removed for a clean, distraction-free merchant experience.
-   - Completely removed `thecolorapi.com` (no external calls to `thecolorapi.com`, no scheme palettes, no extraneous branding).
-6. **Unslopped & Optimized Structure for Product Colors & Swatches**:
-   - Streamlined the interface into a clean, unified 2-layer studio layout:
-   - **Assigned Swatches Strip**: Compact horizontal pill bar displaying store swatches with count badge and fast delete actions.
-   - **12-Column Aligned Input Bar**: Unified 40px (`h-10`) row with 6 columns for Color Name (with internal dynamic color preview dot at `start-2.5`), 3 columns for HEX code (with embedded native color picker trigger), and 3 columns for `+ Add Color`.
-   - **Quiet Suggestions Drawer**: Displays suggested shade pills when relevant, completely free of emojis (`⚡`, `🍕`), shouting labels, and `animate-pulse` visual clutter.
-   - **Retail Presets Row**: Clean, single-line horizontal pill strip at the base for instant popular shades (pinks, golds, silvers, blues).
-7. **Duplicate Offer (تكرار العرض) Feature**:
-   - **Listings Table**: Added a dedicated `Duplicate Offer` (`تكرار العرض`) button next to Edit in [index.blade.php](file:///c:/Users/bushr/ecom-platform/resources/views/merchant/products/index.blade.php).
-   - **Product Details & Offer Editor**: Added `Duplicate Offer` in the top header actions of [edit.blade.php](file:///c:/Users/bushr/ecom-platform/resources/views/merchant/products/edit.blade.php).
-   - **Dedicated Route**: Added `GET /merchant/products/{listing}/duplicate` with merchant ownership validation redirecting to `/merchant/products/create?duplicate={public_id}`.
-   - **Pre-filled Create Page**:
-     - Automatically switches to Tab 2 (*Propose New Product*).
-     - Displays a duplication banner indicating the source product with a 1-click option to clear and start fresh.
-     - Pre-fills Arabic and English names, Brand, Model, and Descriptions.
-     - Pre-selects Root Category and Subcategory, preloading initial category attributes.
-     - Automatically restores all saved **Dynamic Category Specifications** (e.g. Storage, RAM, Battery, Screen) into inputs, dropdowns, and checkboxes.
-     - Pre-loads all active **Color Swatches** into the visual swatches strip.
-     - Pre-fills Selling Price, Compare-at Price, Stock Quantity, Condition, and Warranty options.
-     - Automatically appends `-COPY` to the Seller SKU to avoid warehouse identifier collisions.
-     - Protects against unique constraint collisions by keeping the GTIN input empty for the new configuration while displaying the original barcode for reference.
+This document provides a comprehensive walkthrough of the administrative infrastructure, database architecture, backend calculation engines, and automated test coverage implemented across **Phase 1**, **Phase 2**, and **Phase 3**.
 
 ---
 
-## 1. Ground-Up Rebuild Details
+## 1. Architectural Architecture & Scope Summary
 
-### A. Layout Foundation (`resources/views/merchant/layouts/app.blade.php`)
-- Loaded Alpine.js 3.14 via CDN with `defer`.
-- Added `[x-cloak] { display: none !important; }` to prevent flash of un-rendered content or stacked states.
-- Removed fragile icon fonts and standardized on native SVGs.
+The platform was restructured into two distinct, decoupled operational capabilities:
 
-### B. Catalog Search & Product Identification
-- **Create Page (`create.blade.php`)**:
-  - Initial state: only search bar and clear prompt. No premature product dumping.
-  - Live debounced AJAX search to `/merchant/products/catalog-search`.
-  - Loading spinner during search.
-  - Results list: matching products with brand, category, model, GTIN, and available colors.
-  - "Claim" button: 1-click association with active store.
-  - "Sell" button: opens offer modal with price, stock, condition, SKU.
-  - Empty state: clean message with "Create New Product Proposal" CTA.
-- **Edit Page (`edit.blade.php`)**:
-  - Top identification bar with Brand, Model, GTIN, Price, and Stock.
-  - "Search & Match Catalog" modal for looking up catalog products.
+1. **Commercial Districts (Phase 1)**: Digital representation of physical Egyptian commercial markets (e.g., Abdel Aziz Street, El Bustan Mall, El Mosky). Commercial districts organize store associations, product comparisons, market specialties, and merchant unlisted market requests. **Crucially, district boundaries are completely separated from delivery eligibility.**
+2. **Independent Driver & Vehicle Administration (Phase 2)**: Administrative infrastructure for onboarding, reviewing national ID and license documents, approving, rejecting, suspending, and inspecting independent delivery drivers and their vehicles.
+3. **Delivery Pricing & Proximity Matching (Phase 3)**:
+   - **Delivery Pricing Engine**: Real-world vehicle operating cost profiles (fuel consumption, maintenance, fixed base charges, transit time compensation, handling) calculating fair, transparent delivery estimates in Egyptian Pounds (EGP).
+   - **Proximity Matching Engine**: Multi-ring dispatch simulation matching verified drivers near merchant pickup points, filtering by vehicle cargo constraints, with driver-to-merchant distance used strictly for ranking and never billed to customers.
 
-### C. Color Management Component
-- Horizontal bar displaying assigned colors as round visual swatches.
-- Multi-method addition: Pick by Name presets (including pinks, silvers, golds, blues), HTML5 color picker, HEX input with format validation.
-- Remove button (`×`) on each swatch.
-- Duplicate prevention (by HEX or name).
-- Native JSON persistence `[{"name": "...", "hex": "..."}]` in `products.colors` column, with primary color synced to variant.
+```mermaid
+flowchart TD
+    subgraph Phase1["Phase 1: Commercial Districts"]
+        M[Markets / Districts] -->|Independent from| Deliv[Delivery Engine]
+        M --> StoreAssoc[Store Association & Discovery]
+        M --> Boundary[Visual Map & Geo Coordinates]
+        MR[Merchant District Requests] -->|Admin Conversion| M
+    end
 
-### D. Dynamic Category Specifications
-- Auto-populates input controls for all 8 attribute types (`boolean`, `select`, `multi_select`, `range`, `measurement`, `number`, `date`, `text`).
-- In edit mode, pre-fills saved values from `product_attribute_values`.
-- Live category switcher reloads attributes via AJAX without losing form state.
+    subgraph Phase2["Phase 2: Drivers & Vehicles"]
+        D[Independent Drivers] -->|Verification Workflow| DV[Driver Vehicles]
+        VT[Vehicle Types & Operating Costs] -->|Specs & Fuel Reference| DV
+        DV --> DriverFilter[Verified Driver + Verified Vehicle]
+    end
+
+    subgraph Phase3["Phase 3: Pricing & Matching Engine"]
+        DriverFilter --> ProxEngine[Proximity Matching Service]
+        StoreAssoc -->|Merchant Lat/Lng| ProxEngine
+        VT --> PriceEngine[Pricing Calculator Service]
+        PriceEngine --> Est[Clamped EGP Estimate & Breakdown]
+        ProxEngine --> Dispatch[Ranked Driver Candidates by Rings]
+    end
+```
 
 ---
 
-## 2. Automated Test Verification Results
+## 2. Phase 1: Commercial District Administration
 
-### Dedicated Test Suite: `ProductEditPageImprovementsTest.php`
-All **5 automated feature tests** passed with 31 assertions:
-1. `test_catalog_search_shows_no_results_on_empty_query_and_searches_by_brand_model_gtin` (Passed)
-2. `test_claim_action_immediately_associates_catalog_product_with_store_and_prevents_duplicates` (Passed)
-3. `test_product_colors_stored_as_json_array_and_restored_with_visual_swatches` (Passed)
-4. `test_dynamic_specifications_populate_schema_and_restore_saved_values` (Passed)
-5. `test_create_page_does_not_dump_products_before_searching` (Passed)
+### Key Architectural Changes
+- **Separation from Delivery Eligibility**: District boundaries (`boundary_coordinates`, `latitude`, `longitude`) are retained exclusively for store grouping, physical market discovery, and visual mapping. Delivery eligibility is determined by delivery engines and customer/merchant locations, not district boundaries.
+- **Market Categories Pivot**: Implemented `market_categories` table associating commercial districts with high-level specialties (e.g., Electronics, Textiles, Hardware).
+- **Merchant District Request Queue**: Merchant submissions from store setup are routed to `/admin/markets/requests` for administrative review, single-click conversion into permanent markets, or rejection with explanatory feedback.
 
-Command output:
-```bash
-php artisan test --filter=ProductEditPageImprovementsTest
-Tests: 5 passed (31 assertions)
-Duration: 3.27s
+### Implemented Routes & Views
+| Route Name | URI | Method | Description |
+| :--- | :--- | :--- | :--- |
+| `admin.markets.index` | `/admin/markets` | `GET` | District list with search (AR/EN/City), active filter, category badges, store count, request count |
+| `admin.markets.create` | `/admin/markets/create` | `GET` | Creation form with coordinates, boundary JSON, category checkboxes, banner upload |
+| `admin.markets.store` | `/admin/markets` | `POST` | Validated persistence with slug generation and category syncing |
+| `admin.markets.show` | `/admin/markets/{market}` | `GET` | Detail view with statistics, coordinates, opening hours, and associated stores list |
+| `admin.markets.edit` | `/admin/markets/{market}/edit` | `GET` | Edit form for updating district details, boundaries, banners, and categories |
+| `admin.markets.update` | `/admin/markets/{market}` | `PUT` | Updates district information |
+| `admin.markets.toggle-active` | `/admin/markets/{market}/toggle-active` | `POST` | Toggles operational status (`is_active`) |
+| `admin.markets.destroy` | `/admin/markets/{market}` | `DELETE` | Guarded deletion preventing removal if stores are associated |
+| `admin.markets.requests.index` | `/admin/markets/requests` | `GET` | Merchant requests queue filtered by pending, approved, rejected status |
+| `admin.markets.requests.show` | `/admin/markets/requests/{id}` | `GET` | Request inspection showing applicant merchant, notes, and city |
+| `admin.markets.requests.approve` | `/admin/markets/requests/{id}/approve` | `POST` | Converts request to an active market via `CreateMarketFromRequest` |
+| `admin.markets.requests.reject` | `/admin/markets/requests/{id}/reject` | `POST` | Rejects request with administrative notes stored for merchant feedback |
+
+### Automated Testing (`MarketDistrictCrudTest`)
+- **13 feature tests** covering index filtering, authorization, creation, update, category sync, status toggles, deletion protection when stores exist, request queue review, approval into market, and rejection.
+
+---
+
+## 3. Phase 2: Driver & Vehicle Administration
+
+### Data Models & Enums
+- **`Driver`**: Full driver entity with Egyptian National ID (`national_id`), license details, phone, `DriverVerificationStatus` (`pending`, `verified`, `rejected`, `suspended`), and `DriverAccountStatus` (`active`, `suspended`, `inactive`).
+- **`VehicleType`**: Vehicle category specifications including `FuelType` (`petrol`, `diesel`, `cng`, `electric`), fuel reference price (EGP/L), average fuel consumption (L/100km), maintenance cost/km, other operating cost/km, cargo limits (`max_weight_kg`, length, width, height in cm), and base compensation.
+- **`DriverVehicle`**: Pivot entity connecting drivers to specific registered vehicles, with plate numbers, make/model/year, license documents, and verification lifecycle (`VehicleVerificationStatus`).
+
+### Implemented Routes & Views
+| Route Name | URI | Method | Description |
+| :--- | :--- | :--- | :--- |
+| `admin.drivers.index` | `/admin/drivers` | `GET` | Driver directory with search by name/national ID/phone, verification status tabs, and vehicle status |
+| `admin.drivers.create` | `/admin/drivers/create` | `GET` | Onboarding form for driver personal info, license, and initial vehicle assignment |
+| `admin.drivers.store` | `/admin/drivers` | `POST` | Saves driver and creates associated vehicle record |
+| `admin.drivers.show` | `/admin/drivers/{driver}` | `GET` | Comprehensive profile: ID card, license expiry, vehicle inventory, verification status, action buttons |
+| `admin.drivers.edit` | `/admin/drivers/{driver}/edit` | `GET` | Edit driver information |
+| `admin.drivers.update` | `/admin/drivers/{driver}` | `PUT` | Updates driver profile |
+| `admin.drivers.verify` | `/admin/drivers/{driver}/verify` | `POST` | Approves driver verification |
+| `admin.drivers.reject` | `/admin/drivers/{driver}/reject` | `POST` | Rejects driver with rejection reason |
+| `admin.drivers.suspend` | `/admin/drivers/{driver}/suspend` | `POST` | Suspends driver account |
+| `admin.drivers.reactivate` | `/admin/drivers/{driver}/reactivate` | `POST` | Reactivates suspended driver |
+| `admin.vehicle-types.*` | `/admin/vehicle-types` | CRUD | Full management of vehicle categories, fuel parameters, cargo dimensions, and cost baselines |
+| `admin.driver-vehicles.show` | `/admin/drivers/{driver}/vehicles/{vehicle}` | `GET` | Inspects specific vehicle documents, plates, and verification status |
+| `admin.driver-vehicles.verify` | `/admin/driver-vehicles/{vehicle}/verify` | `POST` | Approves vehicle documents |
+| `admin.driver-vehicles.reject` | `/admin/driver-vehicles/{vehicle}/reject` | `POST` | Rejects vehicle with reason |
+| `admin.driver-vehicles.suspend` | `/admin/driver-vehicles/{vehicle}/suspend` | `POST` | Suspends vehicle registration |
+
+### Automated Testing (`DriverManagementTest` & `VehicleTypeManagementTest`)
+- **15 feature tests** covering complete driver onboarding, duplicate national ID protection, status transitions (verify, reject, suspend, reactivate), vehicle type CRUD, cargo capacity validation, and individual vehicle document verification.
+
+---
+
+## 4. Phase 3: Delivery Pricing and Proximity Matching
+
+### 4.1 Configurable Delivery Pricing Engine
+The platform calculates realistic delivery pricing using Egyptian vehicle operating costs. Delivery cost is based strictly on the trip from the **merchant pickup location to the customer delivery destination**.
+
+#### Calculation Formula
+$$\text{Fuel Cost per KM} = \frac{\text{Fuel Price (EGP/L)} \times \text{Avg Consumption (L/100km)}}{100}$$
+
+$$\text{Estimated Price} = \text{Base Charge} + (\text{Distance} \times \text{Fuel/KM}) + (\text{Distance} \times \text{Maint/KM}) + (\text{Distance} \times \text{Other/KM}) + (\text{Duration} \times \text{Time Comp/Min}) + \text{Handling}$$
+
+$$\text{Suggested Price} = \max(\text{Min Price}, \min(\text{Max Price}, \text{Estimated Price}))$$
+
+- **Audit & Persistence**: Every calculation generates an immutable snapshot record in `delivery_price_estimates` with a public UUID, formula breakdown JSON, and clamping logs for dispute resolution.
+
+### 4.2 Proximity Matching Engine
+- **Proximity Service (`ProximityMatchingService`)**:
+  - Computes merchant-to-driver distance using geodesic Haversine formula in `RouteDistanceService`.
+  - Groups candidates into progressive concentric expansion rings (Ring 1 $\le$ Initial Radius, Ring 2 $\le$ Initial + Expansion, up to Max Radius cap).
+  - Enforces strict verification gates: only drivers with status `verified`, account `active`, and having at least one active `verified` vehicle are considered.
+  - Automatically filters drivers whose vehicle types do not satisfy the order's cargo requirements (e.g., weight exceeding motorcycle limit requires cargo van or pickup).
+  - Sorts candidates by distance ascending.
+  - **Crucial Rule**: The driver's distance to merchant is used solely for dispatch priority. It is **never** added to the delivery price billed to customers.
+
+### 4.3 Admin Simulators & Interfaces
+- `/admin/delivery`: Central delivery operational control center displaying fleet metrics, verified drivers, active vehicle types, and quick links to simulators.
+- `/admin/delivery/pricing`: Management of baseline pricing profiles and fuel cost references.
+- `/admin/delivery/pricing/preview`: **Interactive Pricing Calculator** allowing administrators to enter synthetic distance (km), duration (minutes), vehicle type, and see instantaneous cost breakdowns (Fuel, Maintenance, Operating, Time, Handling, Clamped Total).
+- `/admin/delivery/matching`: Management of proximity matching profiles (Initial radius, Expansion step, Max radius, Max drivers per batch, Location freshness threshold).
+- `/admin/delivery/matching/preview`: **Interactive Dispatch Simulator** allowing administrators to select any registered Commercial District or enter custom pickup coordinates and order weight, viewing the ranked list of matched drivers, their vehicle types, proximity distance, and assigned dispatch ring.
+
+---
+
+## 5. Verification & Test Suite Results
+
+All test suites executed with 100% pass rate:
+
+```
+Test Suite Results:
+- MarketDistrictCrudTest:        13 passed, 40 assertions
+- DriverManagementTest:          11 passed, 37 assertions
+- VehicleTypeManagementTest:      4 passed, 11 assertions
+- DeliveryPricingTest:            7 passed, 21 assertions
+- ProximityMatchingTest:          7 passed, 22 assertions
+- AdminMerchantVerificationTest: 11 passed, 49 assertions
+- AdminProductApprovalTest:      13 passed, 57 assertions
+Total Admin Feature Suite:       66 passed, 237 assertions (0 failures)
 ```
 
-### Isolation & Copy-on-Write Suite: `ProductEditNonOverlappingTest.php`
-All **6 automated feature tests** passed with 42 assertions:
-1. `test_merchant_can_access_edit_form_and_view_color_presets_and_specs` (Passed)
-2. `test_merchant_can_edit_own_exclusive_product_details_and_colors_in_place` (Passed)
-3. `test_editing_shared_product_with_existing_gtin_does_not_violate_unique_constraint` (Passed)
-4. `test_merchant_editing_shared_product_forks_without_affecting_other_stores` (Passed)
-5. `test_color_hex_code_validation_rejects_invalid_hex_and_accepts_valid_hex` (Passed)
-6. `test_updating_only_commercial_offer_preserves_shared_variant_without_fork` (Passed)
+In addition, regression tests on core authentication (`AuthWebTest` — 19 tests) and merchant portals (`NewPortalsUiRoutesTest` — 3 tests) continue to pass seamlessly without any side effects.
 
-Command output:
-```bash
-php artisan test --filter=ProductEditNonOverlappingTest
-Tests: 6 passed (42 assertions)
-Duration: 6.40s
-```
+---
 
-### Color Auto-Generation Suite: `ProductColorsAutoGenerationTest.php`
-All **3 automated feature tests** passed with 30 assertions:
-1. `test_product_colors_engine_script_and_live_swatches_are_rendered_on_merchant_pages` (Passed)
-2. `test_merchant_can_save_auto_generated_arabic_and_english_colors` (Passed)
-3. `test_storefront_displays_product_colors_from_json` (Passed)
+## 6. Admin Panel Navigation Integration
 
-Command output:
-```bash
-php artisan test --filter=ProductColorsAutoGenerationTest
-Tests: 3 passed (30 assertions)
-Duration: 1.85s
-```
+The administrative sidebar (`resources/views/admin/layouts/app.blade.php`) was updated with clean, styled navigation sections in the Egyptian dark-navy palette:
 
-### Full Merchant Suite Regression
-```bash
-php artisan test tests/Feature/Merchant
-Tests: 35 passed (215 assertions)
-Duration: 9.47s
-```
-
-### Code Style (Laravel Pint)
-```bash
-vendor/bin/pint --dirty --format agent
-Passed: Zero style issues across all modified files.
-```
+1. **الأسواق والمراكز التجارية (Commercial Districts)**:
+   - قائمة الأسواق التجارية (`admin.markets.index`)
+   - طلبات إضافة الأسواق (`admin.markets.requests.index` with dynamic pending requests counter badge)
+2. **عمليات التوصيل (Delivery Operations)**:
+   - نظرة عامة على التوصيل (`admin.delivery.overview`)
+   - إدارة السائقين والأسطول (`admin.drivers.index`)
+   - فئات المركبات ومواصفاتها (`admin.vehicle-types.index`)
+   - محرك ومعادلات التسعير (`admin.delivery.pricing.index`)
+   - محرك ومحاكي المطابقة الجغرافية (`admin.delivery.matching.index`)
