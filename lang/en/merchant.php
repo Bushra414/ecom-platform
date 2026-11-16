@@ -3,6 +3,12 @@
 return [
     'onboarding' => [
         // Common & Shell Layout
+        'common' => [
+            'back_to_hub' => 'Back to Command Hub',
+            'abdel_aziz_street' => 'Abdel Aziz Street · Downtown Cairo',
+            'district_tag' => 'Abdel Aziz Street · Downtown Cairo',
+            'district_badge' => 'Certified Commercial Zone',
+        ],
         'portal_title' => 'Shaabyati for Merchants',
         'portal_badge' => 'Partner Activation Hub',
         'meta_title' => 'Merchant Store Setup & Launch — Shaabyati',
@@ -11,6 +17,7 @@ return [
         'marketplace_link' => 'Stores Directory',
         'logout' => 'Sign Out',
         'back_to_hub' => 'Back to Command Hub',
+        'abdel_aziz_street' => 'Abdel Aziz Street · Downtown Cairo',
         'footer_notice' => 'Shaabyati Platform for Specialized Commercial Streets and Markets in Egypt',
         'footer_pilot' => 'Pilot Commercial District: Abdel Aziz Street, Attaba, Downtown Cairo',
         'tax_number' => 'Tax Registration No. 742-881-209',

@@ -238,4 +238,42 @@ class OnboardingProgressAndDashboardTest extends TestCase
             'longitude' => 31.251234,
         ]);
     }
+
+    public function test_onboarding_views_render_common_translation_keys_without_raw_strings(): void
+    {
+        $user = User::factory()->create();
+        $user->assignRole('merchant');
+
+        app(CreateMerchant::class)->execute($user, new CreateMerchantData(
+            displayName: 'Al-Farouk Traders',
+            legalName: 'Al-Farouk LLC',
+            businessType: BusinessType::Retail
+        ));
+
+        // English business view
+        $responseEn = $this->actingAs($user, 'web')->get('/merchant/onboarding/business');
+        $responseEn->assertOk()
+            ->assertDontSee('merchant.onboarding.common.back_to_hub')
+            ->assertDontSee('merchant.onboarding.common.abdel_aziz_street')
+            ->assertSee('Back to Command Hub');
+
+        // Arabic business view
+        $responseAr = $this->actingAs($user, 'web')->get('/ar/merchant/onboarding/business');
+        $responseAr->assertOk()
+            ->assertDontSee('merchant.onboarding.common.back_to_hub')
+            ->assertDontSee('merchant.onboarding.common.abdel_aziz_street')
+            ->assertSee('العودة للوحة التحكم');
+
+        // English store view
+        $responseStoreEn = $this->actingAs($user, 'web')->get('/merchant/onboarding/store');
+        $responseStoreEn->assertOk()
+            ->assertDontSee('merchant.onboarding.common.back_to_hub')
+            ->assertSee('Back to Command Hub');
+
+        // Arabic store view
+        $responseStoreAr = $this->actingAs($user, 'web')->get('/ar/merchant/onboarding/store');
+        $responseStoreAr->assertOk()
+            ->assertDontSee('merchant.onboarding.common.back_to_hub')
+            ->assertSee('العودة للوحة التحكم');
+    }
 }
