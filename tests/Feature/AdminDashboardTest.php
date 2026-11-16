@@ -175,15 +175,96 @@ class AdminDashboardTest extends TestCase
         $user = User::factory()->create();
         $user->assignRole('customer');
 
-        // English default
         $responseEn = $this->actingAs($user)->get('/customer/dashboard');
         $responseEn->assertStatus(200);
         $responseEn->assertSee('dir="ltr"', false);
-        $responseEn->assertSee('Shaabyati Customer');
+        $responseEn->assertSee('Account Overview');
 
-        // Arabic
         $responseAr = $this->actingAs($user)->get('/ar/customer/dashboard');
         $responseAr->assertStatus(200);
         $responseAr->assertSee('dir="rtl"', false);
+    }
+
+    public function test_admin_login_page_displays_error_banner_for_invalid_credentials(): void
+    {
+        $admin = User::factory()->create([
+            'email' => 'admin.fail@shoppingstreets.eg',
+            'password_hash' => Hash::make('AdminSecret123!'),
+        ]);
+        $admin->assignRole('admin');
+
+        $response = $this->from('/admin/login')->followingRedirects()->post('/admin/login', [
+            'identifier' => 'admin.fail@shoppingstreets.eg',
+            'password' => 'WrongPassword',
+        ]);
+
+        $response->assertOk();
+        $response->assertSee('id="admin-error-alert"', false);
+        $response->assertSee('These credentials do not match our records.');
+        $response->assertSee('border-rose-500/70', false);
+        $this->assertGuest();
+    }
+
+    public function test_admin_login_page_displays_error_banner_for_non_admin_user(): void
+    {
+        $customer = User::factory()->create([
+            'email' => 'customer.denied@shoppingstreets.eg',
+            'password_hash' => Hash::make('CustomerPass123!'),
+        ]);
+        $customer->assignRole('customer');
+
+        $response = $this->from('/admin/login')->followingRedirects()->post('/admin/login', [
+            'identifier' => 'customer.denied@shoppingstreets.eg',
+            'password' => 'CustomerPass123!',
+        ]);
+
+        $response->assertOk();
+        $response->assertSee('id="admin-error-alert"', false);
+        $response->assertSee('These credentials do not match our records.');
+        $this->assertGuest();
+    }
+
+    public function test_admin_login_page_displays_arabic_error_banner_for_invalid_credentials(): void
+    {
+        $response = $this->from('/ar/admin/login')->followingRedirects()->post('/ar/admin/login', [
+            'identifier' => 'missing.admin@shoppingstreets.eg',
+            'password' => 'WrongPassword',
+        ]);
+
+        $response->assertOk();
+        $response->assertSee('id="admin-error-alert"', false);
+        $response->assertSee('بيانات الاعتماد هذه غير متطابقة مع سجلاتنا.');
+        $this->assertGuest();
+    }
+
+    public function test_admin_login_page_displays_session_error_message(): void
+    {
+        $response = $this->withSession([
+            'error' => 'Admin session expired.',
+        ])->get('/admin/login');
+
+        $response->assertOk();
+        $response->assertSee('id="admin-error-alert"', false);
+        $response->assertSee('Admin session expired.');
+    }
+
+    public function test_admin_can_login_with_remember_checkbox_on_string(): void
+    {
+        $admin = User::factory()->create([
+            'email' => 'admin.remember@shoppingstreets.eg',
+            'password_hash' => Hash::make('AdminRemember123!'),
+            'remember_token' => null,
+        ]);
+        $admin->assignRole('admin');
+
+        $response = $this->post('/admin/login', [
+            'identifier' => 'admin.remember@shoppingstreets.eg',
+            'password' => 'AdminRemember123!',
+            'remember' => 'on',
+        ]);
+
+        $response->assertRedirect('/admin/dashboard');
+        $this->assertAuthenticatedAs($admin);
+        $this->assertNotNull($admin->fresh()->remember_token);
     }
 }

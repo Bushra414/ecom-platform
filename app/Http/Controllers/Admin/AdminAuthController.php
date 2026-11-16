@@ -21,11 +21,10 @@ class AdminAuthController extends Controller
     public function showLogin(Request $request): View|RedirectResponse
     {
         $user = $request->user();
-        $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
 
         if ($user) {
             if ($user->hasRole(['admin', 'super_admin'])) {
-                return redirect()->route($lp.'admin.dashboard');
+                return localized_redirect('admin.dashboard');
             }
 
             // Public / non-admin users cannot access the admin login console
@@ -51,9 +50,7 @@ class AdminAuthController extends Controller
         Auth::guard('web')->login($user, $request->boolean('remember'));
         $request->session()->regenerate();
 
-        $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
-
-        return redirect()->intended(route($lp.'admin.dashboard'));
+        return redirect()->intended(localized_route('admin.dashboard'));
     }
 
     /**
@@ -63,8 +60,6 @@ class AdminAuthController extends Controller
     {
         $action->execute($request);
 
-        $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
-
-        return redirect()->route($lp.'admin.login');
+        return localized_redirect('admin.login');
     }
 }

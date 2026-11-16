@@ -1,6 +1,8 @@
 <?php
 
 use App\Modules\Catalog\Http\Controllers\Api\CatalogController;
+use App\Modules\Catalog\Http\Controllers\Api\ProductReviewController;
+use App\Modules\Catalog\Http\Controllers\Api\WishlistController;
 use App\Modules\Identity\Http\Controllers\Api\AuthController;
 use App\Modules\Identity\Http\Controllers\Api\ProfileController;
 use App\Modules\Listings\Http\Controllers\Api\ListingController;
@@ -9,6 +11,11 @@ use App\Modules\Merchants\Http\Controllers\Api\MerchantOnboardingController;
 use App\Modules\Merchants\Http\Controllers\Api\MerchantVerificationController;
 use App\Modules\Moderation\Http\Controllers\Api\ListingModerationController;
 use App\Modules\Moderation\Http\Controllers\Api\VerificationDecisionController;
+use App\Modules\Orders\Http\Controllers\Api\AddressController;
+use App\Modules\Orders\Http\Controllers\Api\CartController;
+use App\Modules\Orders\Http\Controllers\Api\CheckoutController;
+use App\Modules\Orders\Http\Controllers\Api\OrderController;
+use App\Modules\Orders\Http\Controllers\Api\RefundRequestController;
 use App\Modules\Stores\Http\Controllers\Api\MarketController;
 use App\Modules\Stores\Http\Controllers\Api\StoreController;
 use Illuminate\Support\Facades\Route;
@@ -26,6 +33,40 @@ Route::prefix('v1')->group(function (): void {
     Route::get('/categories', [CatalogController::class, 'categories'])->name('api.v1.categories.index');
     Route::get('/brands', [CatalogController::class, 'brands'])->name('api.v1.brands.index');
     Route::get('/catalog/search', [CatalogController::class, 'search'])->name('api.v1.catalog.search');
+    Route::get('/products/{product}/reviews', [ProductReviewController::class, 'publicIndex'])->name('api.v1.products.reviews.index');
+
+    // Authenticated Customer Portal API
+    Route::middleware(['auth:sanctum', 'role:customer|super_admin', 'throttle:60,1'])
+        ->prefix('customer')
+        ->name('api.v1.customer.')
+        ->group(function (): void {
+            Route::get('/addresses', [AddressController::class, 'index'])->name('addresses.index');
+            Route::post('/addresses', [AddressController::class, 'store'])->name('addresses.store');
+            Route::patch('/addresses/{address}', [AddressController::class, 'update'])->name('addresses.update');
+            Route::patch('/addresses/{address}/default', [AddressController::class, 'setDefault'])->name('addresses.default');
+            Route::delete('/addresses/{address}', [AddressController::class, 'destroy'])->name('addresses.destroy');
+
+            Route::get('/cart', [CartController::class, 'show'])->name('cart.show');
+            Route::post('/cart/items', [CartController::class, 'storeItem'])->name('cart.items.store');
+            Route::patch('/cart/items/{cartItem}', [CartController::class, 'updateItem'])->name('cart.items.update');
+            Route::delete('/cart/items/{cartItem}', [CartController::class, 'destroyItem'])->name('cart.items.destroy');
+            Route::delete('/cart', [CartController::class, 'clear'])->name('cart.clear');
+
+            Route::post('/checkout/quote', [CheckoutController::class, 'quote'])->name('checkout.quote');
+            Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
+
+            Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
+            Route::get('/orders/{order}', [OrderController::class, 'show'])->name('orders.show');
+            Route::post('/orders/{order}/suborders/{suborder}/cancel', [OrderController::class, 'cancelSuborder'])->name('orders.suborders.cancel');
+            Route::post('/orders/{order}/suborders/{suborder}/refunds', [RefundRequestController::class, 'store'])->name('orders.suborders.refunds.store');
+
+            Route::get('/wishlist', [WishlistController::class, 'index'])->name('wishlist.index');
+            Route::post('/wishlist/toggle', [WishlistController::class, 'toggle'])->name('wishlist.toggle');
+
+            Route::get('/reviews', [ProductReviewController::class, 'index'])->name('reviews.index');
+            Route::post('/reviews', [ProductReviewController::class, 'store'])->name('reviews.store');
+            Route::delete('/reviews/{review}', [ProductReviewController::class, 'destroy'])->name('reviews.destroy');
+        });
 
     // Throttled auth endpoints (10 attempts per minute)
     Route::middleware('throttle:10,1')->group(function (): void {

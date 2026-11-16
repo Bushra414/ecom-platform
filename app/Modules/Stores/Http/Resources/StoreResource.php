@@ -30,6 +30,7 @@ class StoreResource extends JsonResource
             'market' => $this->whenLoaded('market', fn () => new MarketResource($this->market)),
             'location' => $this->whenLoaded('location', fn () => $this->location ? [
                 'address_text' => $this->location->address_text,
+                'plus_code' => $this->location->plus_code,
                 'latitude' => $this->location->latitude,
                 'longitude' => $this->location->longitude,
             ] : null),

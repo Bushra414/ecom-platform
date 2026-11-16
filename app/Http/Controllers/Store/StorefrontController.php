@@ -4,17 +4,20 @@ namespace App\Http\Controllers\Store;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Catalog\Models\Product;
+use App\Modules\Catalog\Models\Wishlist;
+use App\Modules\Catalog\Services\ProductReviewService;
+use App\Modules\Catalog\Services\StoreCatalogService;
 use App\Modules\Listings\Enums\ListingStatus;
 use App\Modules\Listings\Models\Listing;
 use App\Modules\Stores\Models\Store;
-use App\Services\Store\StoreCatalogService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class StorefrontController extends Controller
 {
     public function __construct(
-        protected StoreCatalogService $catalogService
+        protected StoreCatalogService $catalogService,
+        protected ProductReviewService $reviewService,
     ) {}
 
     /**
@@ -106,7 +109,7 @@ class StorefrontController extends Controller
     /**
      * Canonical Product Page with Multi-Merchant Offers Comparison (C-07).
      */
-    public function productShow(string $slug): View
+    public function productShow(Request $request, string $slug): View
     {
         $product = Product::query()
             ->where('public_id', $slug)
@@ -119,17 +122,23 @@ class StorefrontController extends Controller
         $offers = Listing::query()
             ->whereIn('product_variant_id', $variantIds)
             ->where('status', ListingStatus::Active)
-            ->with(['store.market', 'merchant', 'warranty'])
+            ->with(['store.market', 'merchant', 'warranty', 'variant', 'media'])
             ->orderBy('price', 'asc')
             ->get();
 
-        return view('store.products.show', compact('product', 'offers'));
+        $reviewSummary = $this->reviewService->summarizeForProduct($product, 10);
+
+        $isWishlisted = $request->user() !== null
+            ? Wishlist::query()->ownedBy($request->user())->where('product_id', $product->id)->exists()
+            : false;
+
+        return view('store.products.show', compact('product', 'offers', 'reviewSummary', 'isWishlisted'));
     }
 
     /**
      * Physical Storefront Profile on Commercial Street (C-08).
      */
-    public function storeShow(string $slug): View
+    public function storeShow(Request $request, string $slug): View
     {
         $store = Store::query()
             ->where('slug', $slug)
@@ -140,10 +149,14 @@ class StorefrontController extends Controller
         $listings = Listing::query()
             ->where('store_id', $store->id)
             ->where('status', ListingStatus::Active)
-            ->with(['variant.product.brand'])
+            ->with(['variant.product.brand', 'media'])
             ->latest()
             ->paginate(12);
 
-        return view('store.stores.show', compact('store', 'listings'));
+        $wishlistedProductIds = $request->user() !== null
+            ? Wishlist::query()->ownedBy($request->user())->pluck('product_id')->all()
+            : [];
+
+        return view('store.stores.show', compact('store', 'listings', 'wishlistedProductIds'));
     }
 }

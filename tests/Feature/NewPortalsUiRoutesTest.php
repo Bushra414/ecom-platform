@@ -10,6 +10,7 @@ use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\Merchants\Actions\CreateMerchant;
 use App\Modules\Merchants\Data\CreateMerchantData;
 use App\Modules\Merchants\Enums\BusinessType;
+use App\Modules\Orders\Models\Order;
 use App\Modules\Stores\Models\Market;
 use App\Modules\Stores\Models\Store;
 use Database\Seeders\GeographyAndMarketSeeder;
@@ -100,8 +101,8 @@ class NewPortalsUiRoutesTest extends TestCase
 
         // 3. Cart and Checkout
         $this->get(route('cart.index'))->assertOk();
-        $this->get(route('checkout.index'))->assertOk();
-        $this->get(route('checkout.confirmation', 'ORD-TEST-999'))->assertOk();
+        $this->get(route('checkout.index'))->assertRedirect(route('login'));
+        $this->get(route('checkout.confirmation', 'ORD-TEST-999'))->assertRedirect(route('login'));
 
         // 4. Product Show with Store Offers
         $brand = Brand::create(['name' => 'Apple', 'slug' => 'apple']);
@@ -136,7 +137,39 @@ class NewPortalsUiRoutesTest extends TestCase
             ->assertOk();
 
         $this->actingAs($customer)
+            ->get(route('customer.addresses.index'))
+            ->assertOk();
+
+        $this->actingAs($customer)
+            ->get(route('customer.wishlist.index'))
+            ->assertOk();
+
+        $this->actingAs($customer)
+            ->get(route('customer.reviews.index'))
+            ->assertOk();
+
+        $this->actingAs($customer)
             ->get(route('customer.settings.index'))
+            ->assertOk();
+
+        $this->actingAs($customer)
+            ->get(route('checkout.index'))
+            ->assertRedirect(route('cart.index'));
+
+        $order = Order::create([
+            'order_number' => 'ORD-UI-1001',
+            'customer_id' => $customer->id,
+            'status' => 'pending',
+            'payment_status' => 'pending',
+            'payment_method' => 'cash_on_delivery',
+            'subtotal' => 100.00,
+            'shipping_fee' => 25.00,
+            'discount_amount' => 0,
+            'total_amount' => 125.00,
+        ]);
+
+        $this->actingAs($customer)
+            ->get(route('checkout.confirmation', $order->public_id))
             ->assertOk();
     }
 }

@@ -95,9 +95,7 @@ class TaxonomyController extends Controller
             $storeType->categories()->sync((array) $request->input('category_ids'));
         }
 
-        $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
-
-        return redirect()->route($lp.'admin.taxonomy.store_types.index')
+        return localized_redirect('admin.taxonomy.store_types.index')
             ->with('success', __('تم إنشاء نوع المتجر بنجاح وتعيين التصنيفات التابعة له.'));
     }
 
@@ -141,16 +139,12 @@ class TaxonomyController extends Controller
 
         $storeType->categories()->sync((array) $request->input('category_ids', []));
 
-        $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
-
-        return redirect()->route($lp.'admin.taxonomy.store_types.index')
+        return localized_redirect('admin.taxonomy.store_types.index')
             ->with('success', __('تم تحديث بيانات نوع المتجر والتصنيفات المسموح بها بنجاح.'));
     }
 
     public function storeTypesDestroy(StoreType $storeType): RedirectResponse
     {
-        $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
-
         if ($storeType->stores()->exists()) {
             return redirect()->back()
                 ->with('error', __('لا يمكن حذف نوع المتجر لوجود متاجر مسجلة مرتبطة به.'));
@@ -159,7 +153,7 @@ class TaxonomyController extends Controller
         $storeType->categories()->detach();
         $storeType->delete();
 
-        return redirect()->route($lp.'admin.taxonomy.store_types.index')
+        return localized_redirect('admin.taxonomy.store_types.index')
             ->with('success', __('تم حذف نوع المتجر بنجاح.'));
     }
 
@@ -224,9 +218,7 @@ class TaxonomyController extends Controller
             $category->storeTypes()->sync((array) $request->input('store_type_ids'));
         }
 
-        $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
-
-        return redirect()->route($lp.'admin.taxonomy.categories.index')
+        return localized_redirect('admin.taxonomy.categories.index')
             ->with('success', __('تم إنشاء التصنيف بنجاح.'));
     }
 
@@ -267,16 +259,12 @@ class TaxonomyController extends Controller
 
         $category->storeTypes()->sync((array) $request->input('store_type_ids', []));
 
-        $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
-
-        return redirect()->route($lp.'admin.taxonomy.categories.index')
+        return localized_redirect('admin.taxonomy.categories.index')
             ->with('success', __('تم تحديث بيانات التصنيف بنجاح.'));
     }
 
     public function categoriesDestroy(Category $category): RedirectResponse
     {
-        $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
-
         if ($category->products()->exists()) {
             return redirect()->back()
                 ->with('error', __('لا يمكن حذف التصنيف لوجود منتجات مسجلة تابعة له.'));
@@ -287,7 +275,7 @@ class TaxonomyController extends Controller
         $category->customAttributes()->delete();
         $category->delete();
 
-        return redirect()->route($lp.'admin.taxonomy.categories.index')
+        return localized_redirect('admin.taxonomy.categories.index')
             ->with('success', __('تم حذف التصنيف بنجاح.'));
     }
 
@@ -395,9 +383,7 @@ class TaxonomyController extends Controller
             'sort_order' => (int) $request->input('sort_order', 0),
         ]);
 
-        $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
-
-        return redirect()->route($lp.'admin.taxonomy.attributes.index')
+        return localized_redirect('admin.taxonomy.attributes.index')
             ->with('success', __('تم إنشاء الخاصية بنجاح وإضافتها للتصنيف.'));
     }
 
@@ -475,20 +461,16 @@ class TaxonomyController extends Controller
             'sort_order' => (int) $request->input('sort_order', 0),
         ]);
 
-        $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
-
-        return redirect()->route($lp.'admin.taxonomy.attributes.index')
+        return localized_redirect('admin.taxonomy.attributes.index')
             ->with('success', __('تم تحديث بيانات الخاصية بنجاح.'));
     }
 
     public function attributesDestroy(CategoryAttribute $attribute): RedirectResponse
     {
-        $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
-
         $attribute->values()->delete();
         $attribute->delete();
 
-        return redirect()->route($lp.'admin.taxonomy.attributes.index')
+        return localized_redirect('admin.taxonomy.attributes.index')
             ->with('success', __('تم حذف الخاصية وقيمها بنجاح.'));
     }
 }

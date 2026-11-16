@@ -114,3 +114,22 @@ This slice proves the unique marketplace proposition and the riskiest transactio
 ## 9. First implementation task
 
 Create a Laravel project skeleton, establish module conventions, build migration set **identity → merchants → markets/stores → catalog → listings → inventory**, and add a seeded test case where two stores offer one canonical product. Only after this foundation passes policy and data-integrity tests should checkout/payment actions be implemented.
+
+
+---
+
+## Current Milestone Progress & Reality Check (As of Nov 2026 · Commit `6fba5cc`)
+
+| Workstream / Phase | Status | Notes |
+|---|---|---|
+| **Core Architecture, Auth, RBAC & Bilingual EN/AR Routing** | **Completed & Tested** | Laravel `^13.17`, Sanctum `^4.3`, Spatie Permission `^8.3`, LaravelLocalization `^2.4`, Sliding EN/AR Auth UI. `OtpService` uses `LogSmsProvider` stub pending real SMS gateway integration. |
+| **Merchant Onboarding, KYC & Store Publication Gates** | **Completed & Tested** | 4-step milestone wizard, private KYC document review, `EvaluateMerchantSellingEligibility`, `EvaluateStorePublicationEligibility`, `RedirectIfMerchantVerified`. |
+| **Centralized Taxonomy & Dynamic Attribute Engine** | **Completed & Tested** | Admin Taxonomy Hub (`StoreType`, `Category`, `CategoryAttribute` with 8 input types & storefront filters), zero-grocery cleanup migration applied. |
+| **Canonical Catalog, Merchant Product CRUD & Offer Duplication** | **Completed & Tested** | Dual mode (Claim Canonical vs Create+Propose), Copy-on-Write product edits, Offer Duplication (`/duplicate`), Bilingual Color Engine, Read-only Inventory & Movement log. |
+| **Multi-Store Switching, Order OTP & Commission Ledger** | **Completed & Tested** | Branch switcher (`HasActiveStore`), Suborder fulfillment, 6-digit hashed Delivery OTP, Dispute response (`OrderFulfillmentService`), immutable `MerchantFinancialLedger` (`5%` default commission). |
+| **Commercial Districts Separation (Delivery Phase 1)** | **Completed & Tested** | Full `/admin/markets/*` CRUD, `market_categories` pivot, merchant district requests & `CreateMarketFromRequest`, completely decoupled from delivery eligibility. |
+| **Driver, Vehicle & Pricing/Matching Engines (Delivery Phases 2–3)** | **Completed & Tested** | Drivers, `DriverVehicle` verification, `VehicleType` operating-cost profiles, `RouteDistanceService` (Haversine), `PricingCalculatorService` (clamped EGP), `ProximityMatchingService` (ring expansion) + preview simulators. |
+| **Customer Portal (`/customer/*`)** | **Completed (Streamlined)** | Orders (`index`, `show`), Dashboard (real orders & `customer_addresses`; `walletBalance = 250.00` hardcoded), 3-card Settings (Profile, Security, Delete Account). |
+| **Storefront Homepage, Cart & Online Checkout** | **Prototype / Pending** | `/markets*`, `/stores/{slug}`, `/products/{slug}` read live DB models; Homepage & `/categories` use `StoreCatalogService` curated arrays + live attribute filters; `/cart`, `/checkout`, `/checkout/confirmation/{order}` are static prototype views without DB cart or payment gateway yet. |
+| **Admin Operational Actions (Orders/Refunds/Settlements/Proposals/Settings)** | **Pending** | Controllers serve **Index-Only** DB lists (`CatalogProposalController`, `AdminOrderController`, `AdminRefundController`, `AdminSettlementController`) or static display UI (`AdminSettingsController`). |
+| **Mobile Apps, Live GPS, Driver Bidding & Settlement Engine** | **Deferred / Not Started** | Explicitly postponed until dedicated Driver Mobile App phase. |

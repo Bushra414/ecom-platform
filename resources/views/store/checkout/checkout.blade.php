@@ -3,149 +3,292 @@
 @section('title', app()->getLocale() === 'ar' ? 'إتمام الطلب — شعبياتي' : 'Checkout — Shaabyati')
 
 @section('content')
-<div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+@php
+    $isAr = app()->getLocale() === 'ar';
+    $lp = $isAr ? 'ar.' : '';
+    $govCitiesMap = $governorates->mapWithKeys(fn ($gov) => [
+        $gov->id => $gov->cities->map(fn ($city) => [
+            'id' => $city->id,
+            'name' => $isAr ? $city->name_ar : ($city->name_en ?? $city->name_ar),
+        ])->values()->all(),
+    ])->all();
+    $allowedMethods = collect($quote['allowed_payment_methods'])->pluck('value')->all();
+    $selectedPayment = old('payment_method', 'cash_on_delivery');
+@endphp
+
+<div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
     <!-- Header -->
-    <div>
-        <h1 class="text-3xl font-extrabold text-gray-900 dark:text-white">
-            {{ app()->getLocale() === 'ar' ? 'إتمام الطلب والدفع (C-13 إلى C-15)' : 'Multi-Step Checkout (C-13 to C-15)' }}
-        </h1>
-        <p class="text-xs text-gray-500 dark:text-[#8B9EB7] mt-1">
-            {{ app()->getLocale() === 'ar' ? 'اختر عنوان الاستلام أو الاستلام الفوري من فروع المحلات في شارع عبد العزيز.' : 'Choose delivery address or instant counter pickup directly from store branches.' }}
-        </p>
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-outline-variant/30">
+        <div>
+            <nav class="flex items-center gap-2 text-xs text-on-surface-variant mb-1.5">
+                <a href="{{ route($lp.'store.index') }}" class="hover:text-primary font-semibold">{{ $isAr ? 'الرئيسية' : 'Home' }}</a>
+                <span>/</span>
+                <a href="{{ route($lp.'cart.index') }}" class="hover:text-primary font-semibold">{{ $isAr ? 'السلة' : 'Cart' }}</a>
+                <span>/</span>
+                <span class="text-on-surface font-semibold">{{ $isAr ? 'إتمام الطلب' : 'Checkout' }}</span>
+            </nav>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-[#0E1B2E]">
+                {{ $isAr ? 'إتمام الطلب متعدد المتاجر' : 'Multi-Store Checkout' }}
+            </h1>
+        </div>
+        <a href="{{ route($lp.'cart.index') }}" class="inline-flex items-center gap-1.5 text-xs font-bold text-[#0E1B2E] hover:text-[#E89725]">
+            <span class="material-symbols-outlined text-base rtl-flip">arrow_back</span>
+            <span>{{ $isAr ? 'تعديل السلة' : 'Back to Cart' }}</span>
+        </a>
     </div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        <!-- Steps Column -->
-        <div class="lg:col-span-8 space-y-6">
-            <!-- 1. Fulfillment Option (C-14) -->
-            <div class="p-6 rounded-3xl bg-white dark:bg-[#132238] border border-gray-100 dark:border-[#1e3557] space-y-4 shadow-sm">
-                <h2 class="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                    <span class="w-6 h-6 rounded-full bg-[#E89725] text-[#0E1B2E] text-xs font-bold flex items-center justify-center">1</span>
-                    <span>{{ app()->getLocale() === 'ar' ? 'طريقة الاستلام (C-14)' : 'Fulfillment Method (C-14)' }}</span>
-                </h2>
+    @if(session('error'))
+        <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-sm font-medium">
+            {{ session('error') }}
+        </div>
+    @endif
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                    <label class="p-4 rounded-2xl border-2 border-[#E89725] bg-[#E89725]/5 dark:bg-[#E89725]/10 cursor-pointer flex flex-col justify-between space-y-3">
-                        <div class="flex items-start justify-between">
-                            <span class="font-bold text-gray-900 dark:text-white text-sm">{{ app()->getLocale() === 'ar' ? 'استلام من فرع المحل' : 'In-Store Pickup' }}</span>
-                            <span class="text-xs font-bold text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded-md">{{ app()->getLocale() === 'ar' ? 'مجاناً 0 ج.م' : 'Free' }}</span>
-                        </div>
-                        <p class="text-gray-500 dark:text-[#8B9EB7]">
-                            {{ app()->getLocale() === 'ar' ? 'الاستلام مباشرة من المحل بشارع عبد العزيز بعد إشعار جاهزية الطرد.' : 'Pick up from counter on Abdel Aziz Street as soon as ready.' }}
-                        </p>
-                        <input type="radio" name="fulfillment" value="pickup" checked class="text-[#E89725] focus:ring-[#E89725]">
-                    </label>
+    @if($errors->any())
+        <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-sm space-y-1">
+            @foreach($errors->all() as $error)
+                <p class="flex items-center gap-1.5">
+                    <span class="material-symbols-outlined text-base text-rose-600">error</span>
+                    <span>{{ $error }}</span>
+                </p>
+            @endforeach
+        </div>
+    @endif
 
-                    <label class="p-4 rounded-2xl border border-gray-200 dark:border-[#1e3557] bg-white dark:bg-[#0a1424] cursor-pointer flex flex-col justify-between space-y-3">
-                        <div class="flex items-start justify-between">
-                            <span class="font-bold text-gray-900 dark:text-white text-sm">{{ app()->getLocale() === 'ar' ? 'شحن وتوصيل للمنزل' : 'Home Delivery' }}</span>
-                            <span class="text-xs font-bold text-[#E89725]">50.00 EGP</span>
+    <form id="checkout-form" method="POST" action="{{ route($lp.'checkout.store') }}" data-quote-url="{{ route($lp.'checkout.quote') }}">
+        @csrf
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div class="lg:col-span-8 space-y-6">
+                <!-- 1. Delivery Address -->
+                <div id="checkout-address-section" class="bg-surface-container-lowest border border-outline-variant/30 rounded-3xl p-6 shadow-sm space-y-4">
+                    <div class="flex items-center justify-between gap-3">
+                        <h2 class="text-lg font-extrabold text-[#0E1B2E] flex items-center gap-2">
+                            <span class="w-7 h-7 rounded-lg bg-[#0E1B2E] text-[#E89725] text-xs font-bold flex items-center justify-center">1</span>
+                            <span>{{ $isAr ? 'عنوان التوصيل' : 'Delivery Address' }}</span>
+                        </h2>
+                        <a href="{{ route($lp.'customer.addresses.index') }}" class="text-xs font-bold text-[#E89725] hover:underline">
+                            {{ $isAr ? 'إدارة العناوين' : 'Manage Address Book' }}
+                        </a>
+                    </div>
+
+                    @if($addresses->isNotEmpty())
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            @foreach($addresses as $address)
+                                @php
+                                    $isSelected = (int) old('address_id', $selectedAddress?->id) === $address->id;
+                                @endphp
+                                <label class="p-4 rounded-2xl border-2 cursor-pointer transition flex items-start gap-3 {{ $isSelected ? 'border-[#E89725] bg-[#E89725]/5' : 'border-outline-variant/30 hover:border-[#0E1B2E]/30' }}">
+                                    <input type="radio" name="address_id" value="{{ $address->id }}" {{ $isSelected ? 'checked' : '' }}
+                                           class="mt-1 text-[#E89725] focus:ring-[#E89725]">
+                                    <div class="min-w-0 flex-1 text-xs space-y-1">
+                                        <div class="flex items-center justify-between gap-2">
+                                            <span class="font-bold text-sm text-[#0E1B2E]">{{ $address->title }}</span>
+                                            @if($address->is_default)
+                                                <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold">
+                                                    {{ $isAr ? 'افتراضي' : 'Default' }}
+                                                </span>
+                                            @endif
+                                        </div>
+                                        <p class="font-semibold text-on-surface">{{ $address->recipient_name }} · {{ $address->phone }}</p>
+                                        <p class="text-on-surface-variant">{{ $address->formattedLocation() }}</p>
+                                        <p class="text-on-surface-variant truncate">{{ $address->street_address }}</p>
+                                    </div>
+                                </label>
+                            @endforeach
                         </div>
-                        <p class="text-gray-500 dark:text-[#8B9EB7]">
-                            {{ app()->getLocale() === 'ar' ? 'توصيل عبر مناديب الشحن حتى باب المنزل خلال 24 - 48 ساعة.' : 'Direct courier delivery to your address within 24-48 hours.' }}
-                        </p>
-                        <input type="radio" name="fulfillment" value="delivery" class="text-[#E89725] focus:ring-[#E89725]">
-                    </label>
+
+                        <label class="inline-flex items-center gap-2 text-xs font-bold text-[#0E1B2E] cursor-pointer pt-1">
+                            <input type="radio" id="use-new-address-radio" name="use_new_address" value="1" {{ old('new_address') ? 'checked' : '' }}
+                                   class="text-[#E89725] focus:ring-[#E89725]">
+                            <span>{{ $isAr ? 'استخدام عنوان توصيل جديد وحفظه في دفتري' : 'Ship to a new address (also saved to your Address Book)' }}</span>
+                        </label>
+                    @endif
+
+                    <div id="new-address-panel" class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-outline-variant/20 {{ $addresses->isNotEmpty() && ! old('new_address') ? 'hidden' : '' }}" data-governorate-cities='@json($govCitiesMap)'>
+                        <div>
+                            <label class="block text-xs font-bold text-on-surface-variant mb-1">{{ $isAr ? 'تسمية العنوان (مثلاً: المنزل، العمل)' : 'Address Label (e.g. Home, Office)' }} *</label>
+                            <input type="text" name="new_address[title]" value="{{ old('new_address.title') }}" placeholder="{{ $isAr ? 'المنزل' : 'Home' }}"
+                                   class="w-full rounded-xl border-outline-variant/50 text-sm focus:ring-[#E89725] focus:border-[#E89725]">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-on-surface-variant mb-1">{{ $isAr ? 'اسم المستلم' : 'Recipient Full Name' }} *</label>
+                            <input type="text" name="new_address[recipient_name]" value="{{ old('new_address.recipient_name', auth()->user()->name) }}"
+                                   class="w-full rounded-xl border-outline-variant/50 text-sm focus:ring-[#E89725] focus:border-[#E89725]">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-on-surface-variant mb-1">{{ $isAr ? 'رقم الهاتف المصري' : 'Egyptian Mobile Number' }} *</label>
+                            <input type="text" name="new_address[phone]" value="{{ old('new_address.phone', auth()->user()->phone) }}" placeholder="01012345678" dir="ltr"
+                                   class="w-full rounded-xl border-outline-variant/50 text-sm focus:ring-[#E89725] focus:border-[#E89725]">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-on-surface-variant mb-1">{{ $isAr ? 'المحافظة' : 'Governorate' }} *</label>
+                            <select name="new_address[governorate_id]" class="w-full rounded-xl border-outline-variant/50 text-sm focus:ring-[#E89725] focus:border-[#E89725]">
+                                <option value="">{{ $isAr ? 'اختر المحافظة...' : 'Select Governorate...' }}</option>
+                                @foreach($governorates as $gov)
+                                    <option value="{{ $gov->id }}" {{ (int) old('new_address.governorate_id') === $gov->id ? 'selected' : '' }}>
+                                        {{ $isAr ? $gov->name_ar : ($gov->name_en ?? $gov->name_ar) }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-on-surface-variant mb-1">{{ $isAr ? 'المدينة / الحي' : 'City / Area' }}</label>
+                            <select name="new_address[city_id]" data-selected-city="{{ old('new_address.city_id') }}" class="w-full rounded-xl border-outline-variant/50 text-sm focus:ring-[#E89725] focus:border-[#E89725]">
+                                <option value="">{{ $isAr ? 'اختر المدينة...' : 'Select City...' }}</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-on-surface-variant mb-1">{{ $isAr ? 'علامة مميزة (اختياري)' : 'Nearby Landmark (Optional)' }}</label>
+                            <input type="text" name="new_address[landmark]" value="{{ old('new_address.landmark') }}"
+                                   class="w-full rounded-xl border-outline-variant/50 text-sm focus:ring-[#E89725] focus:border-[#E89725]">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-bold text-on-surface-variant mb-1">{{ $isAr ? 'العنوان بالتفصيل (الشارع، رقم المبنى)' : 'Street Address & Building Details' }} *</label>
+                            <input type="text" name="new_address[street_address]" value="{{ old('new_address.street_address') }}"
+                                   class="w-full rounded-xl border-outline-variant/50 text-sm focus:ring-[#E89725] focus:border-[#E89725]">
+                        </div>
+                    </div>
                 </div>
-            </div>
 
-            <!-- 2. Delivery Address (C-13) -->
-            <div class="p-6 rounded-3xl bg-white dark:bg-[#132238] border border-gray-100 dark:border-[#1e3557] space-y-4 shadow-sm">
-                <h2 class="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                    <span class="w-6 h-6 rounded-full bg-[#E89725] text-[#0E1B2E] text-xs font-bold flex items-center justify-center">2</span>
-                    <span>{{ app()->getLocale() === 'ar' ? 'بيانات المستلم والتواصل (C-13)' : 'Recipient Details (C-13)' }}</span>
-                </h2>
+                <!-- 2. Store Fulfillment & Shipping Methods -->
+                <div class="bg-surface-container-lowest border border-outline-variant/30 rounded-3xl p-6 shadow-sm space-y-5">
+                    <h2 class="text-lg font-extrabold text-[#0E1B2E] flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-lg bg-[#0E1B2E] text-[#E89725] text-xs font-bold flex items-center justify-center">2</span>
+                        <span>{{ $isAr ? 'طريقة الاستلام لكل متجر' : 'Fulfillment per Store Shipment' }}</span>
+                    </h2>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                    <div>
-                        <label class="block text-gray-500 dark:text-[#8B9EB7] mb-1 font-semibold">{{ app()->getLocale() === 'ar' ? 'الاسم بالكامل *' : 'Full Name *' }}</label>
-                        <input type="text" value="{{ auth()->user()?->name ?? 'أحمد محمد' }}" class="w-full py-2.5 px-3 rounded-xl bg-gray-50 dark:bg-[#0a1424] border border-gray-200 dark:border-[#1e3557] text-gray-900 dark:text-white outline-none focus:border-[#E89725]">
+                    <div class="space-y-4">
+                        @foreach($quote['stores'] as $storeGroup)
+                            @php
+                                $storeId = $storeGroup['store_id'];
+                                $storeName = $isAr ? $storeGroup['store_name_ar'] : $storeGroup['store_name_en'];
+                                $currentFulfillment = old("fulfillments.{$storeId}", $storeGroup['fulfillment_type']);
+                            @endphp
+                            <div class="rounded-2xl border border-outline-variant/30 p-4 sm:p-5 space-y-4 bg-surface-container-low/30">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div>
+                                        <p class="font-bold text-sm text-[#0E1B2E]">{{ $storeName }}</p>
+                                        <p class="text-xs text-on-surface-variant">
+                                            {{ $storeGroup['items']->sum('quantity') }} {{ $isAr ? 'منتج' : 'item(s)' }} · {{ $quote['currency'] }} {{ number_format($storeGroup['subtotal'], 2) }}
+                                        </p>
+                                    </div>
+                                    <span data-store-shipping="{{ $storeId }}" class="text-xs font-bold px-3 py-1 rounded-full bg-[#0E1B2E] text-[#E89725]">
+                                        @if($storeGroup['fulfillment_type'] === 'store_pickup')
+                                            {{ $isAr ? 'مجاني (استلام من المتجر)' : 'FREE (Store Pickup)' }}
+                                        @else
+                                            {{ $quote['currency'] }} {{ number_format($storeGroup['shipping_fee'], 2) }}
+                                            @if($storeGroup['distance_km'])
+                                                ({{ number_format($storeGroup['distance_km'], 1) }} km)
+                                            @endif
+                                        @endif
+                                    </span>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <label class="flex items-start gap-2.5 p-3 rounded-xl border border-outline-variant/40 bg-white cursor-pointer hover:border-[#E89725] transition">
+                                        <input type="radio"
+                                               name="fulfillments[{{ $storeId }}]"
+                                               value="courier_delivery"
+                                               data-store-id="{{ $storeId }}"
+                                               class="checkout-store-fulfillment mt-1 text-[#E89725] focus:ring-[#E89725]"
+                                               {{ $currentFulfillment === 'courier_delivery' ? 'checked' : '' }}>
+                                        <div class="text-xs">
+                                            <span class="font-bold text-[#0E1B2E] block">{{ $isAr ? 'توصيل لباب المنزل' : 'Courier Doorstep Delivery' }}</span>
+                                            <span class="text-on-surface-variant">{{ $isAr ? 'تسعير ديناميكي حسب المسافة أو السعر القياسي' : 'Dynamic distance pricing or standard delivery fee' }}</span>
+                                        </div>
+                                    </label>
+
+                                    <label class="flex items-start gap-2.5 p-3 rounded-xl border border-outline-variant/40 bg-white cursor-pointer hover:border-[#E89725] transition">
+                                        <input type="radio"
+                                               name="fulfillments[{{ $storeId }}]"
+                                               value="store_pickup"
+                                               data-store-id="{{ $storeId }}"
+                                               class="checkout-store-fulfillment mt-1 text-[#E89725] focus:ring-[#E89725]"
+                                               {{ $currentFulfillment === 'store_pickup' ? 'checked' : '' }}>
+                                        <div class="text-xs">
+                                            <span class="font-bold text-[#0E1B2E] block">{{ $isAr ? 'استلام مجاني من المحل' : 'Free Store Counter Pickup' }}</span>
+                                            <span class="text-on-surface-variant">{{ $isAr ? 'استلم برمز الاستلام بدون رسوم توصيل' : 'Collect directly in market with pickup code (EGP 0 shipping)' }}</span>
+                                        </div>
+                                    </label>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+
+                <!-- 3. Payment Method & Notes -->
+                <div class="bg-surface-container-lowest border border-outline-variant/30 rounded-3xl p-6 shadow-sm space-y-4">
+                    <h2 class="text-lg font-extrabold text-[#0E1B2E] flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-lg bg-[#0E1B2E] text-[#E89725] text-xs font-bold flex items-center justify-center">3</span>
+                        <span>{{ $isAr ? 'وسيلة الدفع' : 'Payment Method' }}</span>
+                    </h2>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <label class="flex items-start gap-3 p-4 rounded-2xl border-2 cursor-pointer transition {{ $selectedPayment === 'cash_on_delivery' ? 'border-[#E89725] bg-[#E89725]/5' : 'border-outline-variant/30' }}">
+                            <input type="radio" name="payment_method" value="cash_on_delivery" {{ $selectedPayment === 'cash_on_delivery' ? 'checked' : '' }}
+                                   class="mt-1 text-[#E89725] focus:ring-[#E89725]">
+                            <div class="text-xs">
+                                <span class="font-bold text-sm text-[#0E1B2E] block">{{ $isAr ? 'الدفع عند الاستلام (نقداً)' : 'Cash on Delivery (COD)' }}</span>
+                                <span class="text-on-surface-variant mt-0.5 block">{{ $isAr ? 'ادفع نقداً عند استلام شحناتك أو مع التحقق برمز التسليم OTP.' : 'Pay in cash when your shipments arrive with 6-digit OTP verification.' }}</span>
+                            </div>
+                        </label>
+
+                        @php
+                            $canCashInStore = in_array('cash_in_store', $allowedMethods, true);
+                        @endphp
+                        <label class="flex items-start gap-3 p-4 rounded-2xl border-2 transition {{ $canCashInStore ? 'cursor-pointer' : 'opacity-50 cursor-not-allowed' }} {{ $selectedPayment === 'cash_in_store' ? 'border-[#E89725] bg-[#E89725]/5' : 'border-outline-variant/30' }}">
+                            <input type="radio" name="payment_method" value="cash_in_store" {{ $canCashInStore ? '' : 'disabled' }} {{ $selectedPayment === 'cash_in_store' ? 'checked' : '' }}
+                                   class="mt-1 text-[#E89725] focus:ring-[#E89725]">
+                            <div class="text-xs">
+                                <span class="font-bold text-sm text-[#0E1B2E] block">{{ $isAr ? 'الدفع نقداً في المتجر' : 'Pay Cash at Store Counter' }}</span>
+                                <span class="text-on-surface-variant mt-0.5 block">{{ $isAr ? 'متاح عند اختيار الاستلام من المتجر لجميع الشحنات.' : 'Available when every store shipment is set to Store Counter Pickup.' }}</span>
+                            </div>
+                        </label>
                     </div>
 
                     <div>
-                        <label class="block text-gray-500 dark:text-[#8B9EB7] mb-1 font-semibold">{{ app()->getLocale() === 'ar' ? 'رقم الهاتف للتواصل *' : 'Phone Number *' }}</label>
-                        <input type="tel" value="{{ auth()->user()?->phone ?? '01012345678' }}" class="w-full py-2.5 px-3 rounded-xl bg-gray-50 dark:bg-[#0a1424] border border-gray-200 dark:border-[#1e3557] text-gray-900 dark:text-white outline-none focus:border-[#E89725]">
-                    </div>
-
-                    <div class="sm:col-span-2">
-                        <label class="block text-gray-500 dark:text-[#8B9EB7] mb-1 font-semibold">{{ app()->getLocale() === 'ar' ? 'العنوان التفصيلي / الحي / المدينة' : 'Address Details' }}</label>
-                        <input type="text" placeholder="مثال: الدقي، شارع مصدق، عمارة 15، شقة 4" class="w-full py-2.5 px-3 rounded-xl bg-gray-50 dark:bg-[#0a1424] border border-gray-200 dark:border-[#1e3557] text-gray-900 dark:text-white outline-none focus:border-[#E89725]">
+                        <label for="customer_notes" class="block text-xs font-bold text-on-surface-variant mb-1.5">
+                            {{ $isAr ? 'ملاحظات إضافية للمندوب أو المتجر (اختياري)' : 'Delivery or Store Notes (Optional)' }}
+                        </label>
+                        <textarea id="customer_notes" name="customer_notes" rows="2" placeholder="{{ $isAr ? 'مثال: الاتصال قبل الوصول، الطابق الثالث...' : 'e.g. Call upon arrival, gate code...' }}"
+                                  class="w-full rounded-xl border-outline-variant/50 text-sm focus:ring-[#E89725] focus:border-[#E89725]">{{ old('customer_notes') }}</textarea>
                     </div>
                 </div>
             </div>
 
-            <!-- 3. Payment Method (C-15) -->
-            <div class="p-6 rounded-3xl bg-white dark:bg-[#132238] border border-gray-100 dark:border-[#1e3557] space-y-4 shadow-sm">
-                <h2 class="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                    <span class="w-6 h-6 rounded-full bg-[#E89725] text-[#0E1B2E] text-xs font-bold flex items-center justify-center">3</span>
-                    <span>{{ app()->getLocale() === 'ar' ? 'طريقة الدفع (C-15)' : 'Payment Method (C-15)' }}</span>
+            <!-- Sticky Order Total -->
+            <div class="lg:col-span-4 bg-surface-container-lowest border border-outline-variant/30 rounded-3xl p-6 shadow-sm space-y-5 lg:sticky lg:top-24">
+                <h2 class="text-lg font-extrabold text-[#0E1B2E] pb-3 border-b border-outline-variant/20">
+                    {{ $isAr ? 'مراجعة الطلب النهائية' : 'Order Review' }}
                 </h2>
 
-                <div class="space-y-3 text-xs">
-                    <label class="p-3.5 rounded-2xl border-2 border-[#E89725] bg-[#E89725]/5 dark:bg-[#E89725]/10 flex items-center justify-between cursor-pointer">
-                        <div class="flex items-center gap-3">
-                            <input type="radio" name="payment_method" value="cod" checked class="text-[#E89725] focus:ring-[#E89725]">
-                            <div>
-                                <div class="font-bold text-gray-900 dark:text-white">{{ app()->getLocale() === 'ar' ? 'الدفع نقداً عند الاستلام أو التوصيل (COD)' : 'Cash on Delivery (COD)' }}</div>
-                                <div class="text-[11px] text-gray-500 dark:text-[#8B9EB7]">{{ app()->getLocale() === 'ar' ? 'ادفع في المحل عند الاستلام أو لمندوب التوصيل بعد الفحص' : 'Pay at the counter or to courier after inspection' }}</div>
-                            </div>
-                        </div>
-                    </label>
-
-                    <label class="p-3.5 rounded-2xl border border-gray-200 dark:border-[#1e3557] flex items-center justify-between cursor-pointer hover:border-[#E89725]">
-                        <div class="flex items-center gap-3">
-                            <input type="radio" name="payment_method" value="card" class="text-[#E89725] focus:ring-[#E89725]">
-                            <div>
-                                <div class="font-bold text-gray-900 dark:text-white">{{ app()->getLocale() === 'ar' ? 'بطاقة بنكية / فيزا ومستركارد' : 'Credit / Debit Card' }}</div>
-                                <div class="text-[11px] text-gray-500 dark:text-[#8B9EB7]">{{ app()->getLocale() === 'ar' ? 'دفع إلكتروني فوري ومحمي بحساب وسيط' : 'Encrypted gateway payment with escrow protection' }}</div>
-                            </div>
-                        </div>
-                    </label>
-
-                    <label class="p-3.5 rounded-2xl border border-gray-200 dark:border-[#1e3557] flex items-center justify-between cursor-pointer hover:border-[#E89725]">
-                        <div class="flex items-center gap-3">
-                            <input type="radio" name="payment_method" value="meeza" class="text-[#E89725] focus:ring-[#E89725]">
-                            <div>
-                                <div class="font-bold text-gray-900 dark:text-white">{{ app()->getLocale() === 'ar' ? 'كارت ميزة والمحافظ الإلكترونية (فودافون كاش)' : 'Meeza & Mobile Wallets' }}</div>
-                                <div class="text-[11px] text-gray-500 dark:text-[#8B9EB7]">{{ app()->getLocale() === 'ar' ? 'ادفع عبر محفظتك الذكية أو بطاقة ميزة الوطنية' : 'Pay via Meeza or mobile wallets' }}</div>
-                            </div>
-                        </div>
-                    </label>
+                <div class="space-y-3 text-sm">
+                    <div class="flex items-center justify-between">
+                        <span class="text-on-surface-variant">{{ $isAr ? 'إجمالي المنتجات' : 'Subtotal' }}</span>
+                        <span id="checkout-subtotal" class="font-bold text-[#0E1B2E]">{{ $quote['currency'] }} {{ number_format($quote['subtotal'], 2) }}</span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-on-surface-variant">{{ $isAr ? 'رسوم التوصيل المقدرة' : 'Estimated Delivery' }}</span>
+                        <span id="checkout-shipping" class="font-bold text-[#0E1B2E]">
+                            {{ $quote['shipping_fee'] == 0 ? ($isAr ? 'مجاني (استلام من المتجر)' : 'FREE (Store Pickup)') : $quote['currency'].' '.number_format($quote['shipping_fee'], 2) }}
+                        </span>
+                    </div>
+                    <div class="flex items-center justify-between pt-3 border-t border-outline-variant/30 text-base">
+                        <span class="font-extrabold text-[#0E1B2E]">{{ $isAr ? 'الإجمالي المستحق' : 'Grand Total' }}</span>
+                        <span id="checkout-total" class="font-extrabold text-[#E89725] text-xl">{{ $quote['currency'] }} {{ number_format($quote['total_amount'], 2) }}</span>
+                    </div>
                 </div>
+
+                <button id="place-order-btn" type="submit"
+                        class="w-full py-3.5 px-6 rounded-2xl font-bold text-sm bg-[#E89725] hover:bg-[#f5a438] text-[#0E1B2E] transition shadow-md flex items-center justify-center gap-2 cursor-pointer">
+                    <span class="material-symbols-outlined text-lg">verified</span>
+                    <span>{{ $isAr ? 'تأكيد وإرسال الطلب' : 'Confirm & Place Order' }}</span>
+                </button>
+
+                <p class="text-[11px] text-on-surface-variant text-center">
+                    {{ $isAr ? 'يحق لك إلغاء الشحنة قبل التأكيد، أو طلب استرجاع خلال ١٤ يوماً بعد التسليم.' : 'Free cancellation while pending merchant confirmation & 14-day post-delivery return protection.' }}
+                </p>
             </div>
         </div>
-
-        <!-- Summary Column -->
-        <div class="lg:col-span-4 p-6 rounded-3xl bg-white dark:bg-[#132238] border border-gray-100 dark:border-[#1e3557] space-y-5 shadow-sm sticky top-32">
-            <h2 class="text-base font-bold text-gray-900 dark:text-white">{{ app()->getLocale() === 'ar' ? 'ملخص الطلب' : 'Order Summary' }}</h2>
-
-            <div class="space-y-3 text-xs divide-y divide-gray-100 dark:divide-[#1e3557]">
-                <div class="flex items-center justify-between pt-1">
-                    <span class="text-gray-500 dark:text-[#8B9EB7]">{{ app()->getLocale() === 'ar' ? 'المجموع الفرعي (1 صنف):' : 'Subtotal:' }}</span>
-                    <span class="font-bold text-gray-900 dark:text-white">61,500.00 EGP</span>
-                </div>
-                <div class="flex items-center justify-between pt-3">
-                    <span class="text-gray-500 dark:text-[#8B9EB7]">{{ app()->getLocale() === 'ar' ? 'مصاريف الاستلام / الشحن:' : 'Fulfillment Fee:' }}</span>
-                    <span class="font-bold text-emerald-500">{{ app()->getLocale() === 'ar' ? 'مجاناً (0 ج.م)' : 'Free (0 EGP)' }}</span>
-                </div>
-                <div class="flex items-center justify-between pt-3 text-base">
-                    <span class="font-bold text-gray-900 dark:text-white">{{ app()->getLocale() === 'ar' ? 'الإجمالي النهائي:' : 'Grand Total:' }}</span>
-                    <span class="font-black text-[#E89725]">61,500.00 EGP</span>
-                </div>
-            </div>
-
-            <div class="pt-3">
-                <a href="{{ url((app()->getLocale() === 'ar' ? 'ar/' : '') . 'checkout/confirmation/ORD-SHB-9841') }}"
-                   class="w-full py-3.5 px-6 rounded-2xl font-bold text-sm bg-[#E89725] hover:bg-[#f5a438] text-[#0E1B2E] transition shadow-md flex items-center justify-center gap-2">
-                    <span>{{ app()->getLocale() === 'ar' ? 'تأكيد وإرسال الطلب' : 'Confirm Order' }}</span>
-                </a>
-            </div>
-
-            <p class="text-[11px] text-gray-400 dark:text-[#8B9EB7] text-center leading-relaxed">
-                {{ app()->getLocale() === 'ar' ? 'بالضغط على تأكيد، أنت مشمول بضمان شعبياتي الذهبي وفترة الاسترجاع القانونية 14 يوماً.' : 'Protected by Shaabyati guarantee and statutory 14-day returns.' }}
-            </p>
-        </div>
-    </div>
+    </form>
 </div>
 @endsection
-

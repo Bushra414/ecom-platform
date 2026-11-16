@@ -227,4 +227,42 @@ class CustomerSettingsTest extends TestCase
         $settingsResponse->assertSee('Karim Mostafa');
         $settingsResponse->assertSee(route('customer.dashboard'));
     }
+
+    public function test_passwordless_google_user_can_set_initial_password_without_current_password(): void
+    {
+        $customer = User::factory()->create([
+            'google_id' => 'google-settings-100',
+            'password_hash' => null,
+        ]);
+        $customer->assignRole('customer');
+
+        $settingsView = $this->actingAs($customer)->get(route('customer.settings.index'));
+        $settingsView->assertOk();
+        $settingsView->assertSee('Set Account Password (optional)');
+
+        $response = $this->actingAs($customer)->post(route('customer.settings.security.update'), [
+            'new_password' => 'NewGooglePass123!',
+            'new_password_confirmation' => 'NewGooglePass123!',
+        ]);
+
+        $response->assertSessionHas('success');
+        $this->assertTrue(Hash::check('NewGooglePass123!', (string) $customer->fresh()->password_hash));
+    }
+
+    public function test_passwordless_google_user_can_delete_account_with_confirmation_phrase(): void
+    {
+        $customer = User::factory()->create([
+            'google_id' => 'google-settings-200',
+            'password_hash' => null,
+        ]);
+        $customer->assignRole('customer');
+
+        $response = $this->actingAs($customer)->post(route('customer.settings.destroy'), [
+            'confirmation' => 'DELETE',
+        ]);
+
+        $response->assertRedirect(route('store.index'));
+        $this->assertDatabaseMissing('users', ['id' => $customer->id]);
+        $this->assertGuest();
+    }
 }

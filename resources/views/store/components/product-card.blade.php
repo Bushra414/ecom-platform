@@ -5,10 +5,13 @@
 
 @php
     $isAr = app()->getLocale() === 'ar';
+    $lp = $isAr ? 'ar.' : '';
     $title = $isAr && !empty($product['title_ar']) ? $product['title_ar'] : $product['title'];
     $badge = $isAr && !empty($product['badge_ar']) ? $product['badge_ar'] : ($product['badge'] ?? null);
     $price = number_format($product['price']);
     $origPrice = !empty($product['original_price']) ? number_format($product['original_price']) : null;
+    $productPublicId = $product['public_id'] ?? null;
+    $listingPublicId = $product['listing_id'] ?? null;
 @endphp
 
 <div class="store-product-card {{ $viewMode === 'list' ? 'store-card-list' : 'store-card-grid' }} group bg-surface-container-lowest rounded-xl overflow-hidden border border-outline-variant/30 hover:border-secondary-container/80 transition-all duration-200 product-card-hover shadow-sm flex flex-col justify-between">
@@ -26,9 +29,22 @@
         @endif
 
         <!-- Favorite Button -->
-        <button type="button" aria-label="{{ __('Save to Wishlist') }}" class="absolute top-space-sm right-space-sm rtl:right-auto rtl:left-space-sm z-10 w-8 h-8 rounded-full bg-surface-container-lowest/80 backdrop-blur hover:bg-surface-container-lowest text-on-surface hover:text-error flex items-center justify-center transition-colors shadow-sm">
-            <span class="material-symbols-outlined text-lg">favorite</span>
-        </button>
+        @if(!empty($productPublicId))
+            <form method="POST" action="{{ route($lp.'customer.wishlist.toggle') }}" data-ajax-wishlist-form data-login-url="{{ route($lp.'login') }}" class="absolute top-space-sm right-space-sm rtl:right-auto rtl:left-space-sm z-10">
+                @csrf
+                <input type="hidden" name="product_id" value="{{ $productPublicId }}">
+                @if(!empty($listingPublicId))
+                    <input type="hidden" name="listing_id" value="{{ $listingPublicId }}">
+                @endif
+                <button type="submit" aria-label="{{ __('Save to Wishlist') }}" class="w-8 h-8 rounded-full bg-surface-container-lowest/80 backdrop-blur hover:bg-surface-container-lowest text-on-surface hover:text-error flex items-center justify-center transition-colors shadow-sm cursor-pointer">
+                    <span class="material-symbols-outlined text-lg">favorite</span>
+                </button>
+            </form>
+        @else
+            <button type="button" aria-label="{{ __('Save to Wishlist') }}" class="absolute top-space-sm right-space-sm rtl:right-auto rtl:left-space-sm z-10 w-8 h-8 rounded-full bg-surface-container-lowest/80 backdrop-blur hover:bg-surface-container-lowest text-on-surface hover:text-error flex items-center justify-center transition-colors shadow-sm">
+                <span class="material-symbols-outlined text-lg">favorite</span>
+            </button>
+        @endif
 
         <!-- Product Image -->
         <img src="{{ $product['image'] }}" alt="{{ $title }}" class="w-full h-full object-contain mix-blend-multiply group-hover:scale-105 transition-transform duration-300" loading="lazy">
@@ -80,11 +96,24 @@
             @endif
 
             <!-- Quick Add Action -->
+            <!-- Action Button -->
             <div class="mt-space-sm flex items-center gap-space-xs">
-                <button type="button" class="flex-1 bg-primary hover:bg-primary-container text-on-primary font-label-button text-label-button py-2 px-space-sm rounded-lg transition-colors flex items-center justify-center gap-1 shadow-sm">
-                    <span class="material-symbols-outlined text-base">add_shopping_cart</span>
-                    <span>{{ __('Add to Cart') }}</span>
-                </button>
+                @if(!empty($listingPublicId))
+                    <form method="POST" action="{{ route($lp.'cart.items.store') }}" data-ajax-cart-form class="flex-1 flex">
+                        @csrf
+                        <input type="hidden" name="listing_id" value="{{ $listingPublicId }}">
+                        <input type="hidden" name="quantity" value="1">
+                        <button type="submit" class="flex-1 bg-primary hover:bg-primary-container text-on-primary font-label-button text-label-button py-2 px-space-sm rounded-lg transition-colors flex items-center justify-center gap-1 shadow-sm cursor-pointer">
+                            <span class="material-symbols-outlined text-base">add_shopping_cart</span>
+                            <span>{{ __('Add to Cart') }}</span>
+                        </button>
+                    </form>
+                @else
+                    <button type="button" class="flex-1 bg-primary hover:bg-primary-container text-on-primary font-label-button text-label-button py-2 px-space-sm rounded-lg transition-colors flex items-center justify-center gap-1 shadow-sm">
+                        <span class="material-symbols-outlined text-base">add_shopping_cart</span>
+                        <span>{{ __('Add to Cart') }}</span>
+                    </button>
+                @endif
             </div>
         </div>
     </div>

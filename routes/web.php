@@ -1,9 +1,12 @@
 <?php
 
+use App\Http\Controllers\Store\CartController;
 use App\Http\Controllers\Store\CheckoutController;
+use App\Http\Controllers\Store\DeliveryLocationController;
 use App\Http\Controllers\Store\MarketController;
 use App\Http\Controllers\Store\StorefrontController;
 use App\Modules\Identity\Http\Controllers\Web\AuthController;
+use App\Modules\Identity\Http\Controllers\Web\GoogleAuthController;
 use Illuminate\Support\Facades\Route;
 use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
 
@@ -32,9 +35,20 @@ $registerRoutes = function (string $namePrefix = ''): void {
     Route::get('/stores/{slug}', [StorefrontController::class, 'storeShow'])->name($namePrefix.'stores.show');
 
     // 2.4 Cart & Checkout Pipeline (C-12 to C-16)
-    Route::get('/cart', [CheckoutController::class, 'cart'])->name($namePrefix.'cart.index');
-    Route::get('/checkout', [CheckoutController::class, 'checkout'])->name($namePrefix.'checkout.index');
-    Route::get('/checkout/confirmation/{order}', [CheckoutController::class, 'confirmation'])->name($namePrefix.'checkout.confirmation');
+    Route::post('/delivery-location', [DeliveryLocationController::class, 'update'])->name($namePrefix.'store.delivery_location.update');
+
+    Route::get('/cart', [CartController::class, 'index'])->name($namePrefix.'cart.index');
+    Route::post('/cart/items', [CartController::class, 'store'])->name($namePrefix.'cart.items.store');
+    Route::patch('/cart/items/{cartItem}', [CartController::class, 'update'])->name($namePrefix.'cart.items.update');
+    Route::delete('/cart/items/{cartItem}', [CartController::class, 'destroy'])->name($namePrefix.'cart.items.destroy');
+    Route::delete('/cart', [CartController::class, 'clear'])->name($namePrefix.'cart.clear');
+
+    Route::middleware('auth:web')->group(function () use ($namePrefix): void {
+        Route::get('/checkout', [CheckoutController::class, 'checkout'])->name($namePrefix.'checkout.index');
+        Route::post('/checkout/quote', [CheckoutController::class, 'quote'])->name($namePrefix.'checkout.quote');
+        Route::post('/checkout', [CheckoutController::class, 'store'])->name($namePrefix.'checkout.store');
+        Route::get('/checkout/confirmation/{order}', [CheckoutController::class, 'confirmation'])->name($namePrefix.'checkout.confirmation');
+    });
 
     // 3. Guest Authentication Routes (Customers & Merchants share /login)
     Route::middleware('guest')->group(function () use ($namePrefix): void {
@@ -43,6 +57,16 @@ $registerRoutes = function (string $namePrefix = ''): void {
         Route::get('/register', [AuthController::class, 'showRegister'])->name($namePrefix.'register');
         Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:10,1');
         Route::get('/merchant/register', [AuthController::class, 'showMerchantRegister'])->name($namePrefix.'merchant.register');
+        Route::get('/auth/google/redirect', [GoogleAuthController::class, 'redirect'])
+            ->middleware('throttle:20,1')
+            ->name($namePrefix.'auth.google.redirect');
+        Route::get('/auth/google/account-type', [GoogleAuthController::class, 'showAccountType'])
+            ->name($namePrefix.'auth.google.account_type');
+        Route::post('/auth/google/account-type', [GoogleAuthController::class, 'completeRegistration'])
+            ->middleware('throttle:20,1')
+            ->name($namePrefix.'auth.google.complete');
+        Route::get('/auth/google/cancel', [GoogleAuthController::class, 'cancelRegistration'])
+            ->name($namePrefix.'auth.google.cancel');
     });
 
     // 4. Global Auth Actions (Logout & Unified Dashboard Gateway)
@@ -93,3 +117,9 @@ if (LaravelLocalization::setLocale() === 'ar') {
         $registerRoutes('ar.');
     });
 }
+
+// Single non-localized Google OAuth callback URL so Google Cloud Console requires one fixed redirect URI
+Route::middleware(['guest', 'throttle:20,1'])->group(function (): void {
+    Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])
+        ->name('auth.google.callback');
+});

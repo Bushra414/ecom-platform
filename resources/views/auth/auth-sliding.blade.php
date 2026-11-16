@@ -264,6 +264,7 @@
     </header>
 
     @php
+        $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
         $isRegisterMode =
             ($openRegister ?? false) ||
             old('_panel') === 'register' ||
@@ -325,6 +326,8 @@
                             </div>
                         @endif
 
+                        <x-auth-error-alert id="signin-error-alert" variant="store" :active="! $isRegisterMode" />
+
                         <form class="space-y-4" id="signinForm" action="{{ LaravelLocalization::localizeURL(route('login')) }}" method="POST">
                             @csrf
                             <input type="hidden" name="portal" id="portal-hidden-input" value="{{ request('portal', 'customer') }}">
@@ -378,11 +381,12 @@
                             <!-- Remember Me -->
                             <div class="flex items-center justify-between pt-0.5">
                                 <label class="flex items-center gap-2.5 cursor-pointer select-none">
-                                    <input checked class="w-4 h-4 rounded border-surface-container-highest bg-[#071321] accent-[#f59e0b] text-[#f59e0b] cursor-pointer focus:ring-0" 
+                                    <input class="w-4 h-4 rounded border-surface-container-highest bg-[#071321] accent-[#f59e0b] text-[#f59e0b] cursor-pointer focus:ring-0" 
                                            id="remember" 
                                            name="remember" 
                                            type="checkbox" 
-                                           {{ old('remember') ? 'checked' : '' }}>
+                                           value="1"
+                                           {{ ($errors->any() || old('identifier') !== null) ? (old('remember') ? 'checked' : '') : 'checked' }}>
                                     <span class="font-label-md text-xs text-on-surface-variant">{{ __('auth.remember_me') }}</span>
                                 </label>
                             </div>
@@ -393,6 +397,12 @@
                                 <span class="material-symbols-outlined text-[18px] {{ app()->getLocale() === 'ar' ? 'rotate-180' : '' }}">arrow_forward</span>
                             </button>
                         </form>
+
+                        <x-google-auth-button
+                            :href="route($lp.'auth.google.redirect', ['mode' => 'login'])"
+                            :label="__('auth.continue_with_google')"
+                            id="googleSignInBtn"
+                        />
 
                         <!-- Toggle to Sign Up Link -->
                         <div class="mt-4 text-center">
@@ -497,6 +507,8 @@
                             <h1 class="font-display-lg text-display-lg text-on-surface tracking-tight font-bold">{{ __('auth.register_heading') }}</h1>
                             <p class="font-body-md text-xs text-on-surface-variant mt-1">{{ __('auth.register_subheading') }}</p>
                         </div>
+
+                        <x-auth-error-alert id="register-error-alert" variant="store" :active="$isRegisterMode" spacing="mb-3" />
 
                         <!-- Role Selector Toggle -->
                         <div class="mb-4 bg-[#071321] border border-surface-container-highest/70 p-1 rounded-xl flex items-center">
@@ -606,6 +618,14 @@
                                     <span id="regStep1BtnText">{{ $initialRole === 'merchant' ? (app()->getLocale() === 'ar' ? 'تسجيل كتاجر والبدء' : 'Register as Merchant & Start') : (app()->getLocale() === 'ar' ? 'المتابعة' : 'Continue') }}</span>
                                     <span class="material-symbols-outlined text-[17px] {{ app()->getLocale() === 'ar' ? 'rotate-180' : '' }}">arrow_forward</span>
                                 </button>
+
+                                <x-google-auth-button
+                                    :href="route($lp.'auth.google.redirect', ['mode' => 'register', 'role' => $initialRole])"
+                                    :label="__('auth.signup_with_google')"
+                                    id="googleSignUpBtn"
+                                    data-base-url="{{ route($lp.'auth.google.redirect') }}"
+                                    class="!text-xs"
+                                />
                             </div>
 
                             <!-- STEP 2: Communication Preferences (For Shoppers) -->
@@ -810,6 +830,11 @@
                 if (sideText) sideText.textContent = isAr ? 'سجّل للوصول إلى لوحة تحكم المتجر، المنتجات والمبيعات' : 'Sign in to manage your store, inventory, orders and sales';
                 if (step1BtnSpan) step1BtnSpan.textContent = isAr ? 'تسجيل كتاجر والبدء' : 'Register as Merchant & Start';
             }
+
+            const googleSignUpBtn = document.getElementById('googleSignUpBtn');
+            if (googleSignUpBtn && googleSignUpBtn.dataset.baseUrl) {
+                googleSignUpBtn.href = `${googleSignUpBtn.dataset.baseUrl}?mode=register&role=${role}`;
+            }
         }
 
         function fillCredentials(email, pass) {
@@ -901,9 +926,15 @@
                 });
             }
 
-            // Loader trigger on form submit
+            // Loader trigger on form submit and OAuth redirects
             document.querySelectorAll('form').forEach(form => {
                 form.addEventListener('submit', () => {
+                    if (window.ShaabyatiLoader) window.ShaabyatiLoader.show();
+                });
+            });
+
+            document.querySelectorAll('#googleSignInBtn, #googleSignUpBtn').forEach(link => {
+                link.addEventListener('click', () => {
                     if (window.ShaabyatiLoader) window.ShaabyatiLoader.show();
                 });
             });

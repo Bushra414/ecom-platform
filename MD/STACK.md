@@ -113,3 +113,19 @@
 4. Decide whether first release permits checkout with multiple merchants in one cart, or splits orders by merchant at checkout.
 5. Finalize delivery vs pickup arrangements and tax invoicing responsibilities.
 6. Create `contracts/openapi.yaml`, `docs/ARCHITECTURE.md`, schema diagrams and test fixtures before implementing parallel clients.
+
+
+---
+
+## Implemented Stack Reality (Verified from `composer.json` & `package.json` · Nov 2026)
+
+| Component | Blueprint Reference | Actually Installed & Verified |
+|---|---|---|
+| **Backend Framework** | Laravel 12 | **`laravel/framework: ^13.17`** |
+| **PHP Version** | PHP 8.3/8.4 | **`php: ^8.3`** (Laravel Boost rules target PHP 8.4) |
+| **Frontend Rendering** | Blade / Alpine or Vue/Inertia | **Server-rendered Blade + Tailwind CSS `^4.0` (`@tailwindcss/vite`) + Vite `^8.0` + Alpine/Vanilla JS** |
+| **API Auth & RBAC** | Sanctum + Spatie Permission | **`laravel/sanctum: ^4.3`**, **`spatie/laravel-permission: ^8.3`** |
+| **Localization** | `mcamara/laravel-localization` | **`mcamara/laravel-localization: ^2.4`** (EN default + `/ar` mirrors) |
+| **Test Database & Runner** | MySQL / PHPUnit | **`phpunit.xml` runs `RefreshDatabase` on SQLite `:memory:`** (`220` tests, `1,064` assertions) |
+| **Delivery Operations** | Third-party/manual deferred | **Admin Open Delivery Ops built (`Phases 1–3`):** Drivers, Vehicles, Vehicle Types, Haversine `RouteDistanceService`, `PricingCalculatorService`, `ProximityMatchingService`. Mobile driver app & live GPS/wallet settlement remain deferred. |
+| **SMS / OTP Provider** | SMS OTP Gateway | `OtpService` implemented with **`LogSmsProvider`** stub (needs live SMS provider in production). |

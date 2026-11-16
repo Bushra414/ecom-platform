@@ -27,12 +27,7 @@ class OnboardingWebController extends Controller
      */
     protected function getActiveMerchant(Request $request): ?Merchant
     {
-        $user = $request->user();
-
-        return Merchant::query()
-            ->whereHas('members', fn ($q) => $q->where('user_id', $user->id)->where('status', 'active'))
-            ->with(['stores.location', 'stores.listings.variant.product', 'stores.market', 'onboarding', 'documents', 'categories'])
-            ->first();
+        return $request->user()?->activeMerchant();
     }
 
     /**
@@ -43,16 +38,12 @@ class OnboardingWebController extends Controller
         $merchant = $this->getActiveMerchant($request);
 
         if ($merchant && $merchant->verification_status?->isApproved()) {
-            $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
-
-            return redirect()->route($lp.'merchant.dashboard')
-                ->with('info', 'Your business is fully verified! Welcome to your merchant management panel.');
+            return localized_redirect('merchant.dashboard')
+                ->with('info', __('merchant.onboarding.flash.verified_welcome'));
         }
 
         if (! $merchant) {
-            $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
-
-            return redirect()->route($lp.'merchant.onboarding.business');
+            return localized_redirect('merchant.onboarding.business');
         }
 
         $progressData = (new OnboardingProgressResource($merchant))->toArray($request);
@@ -97,18 +88,13 @@ class OnboardingWebController extends Controller
         $merchant = $this->getActiveMerchant($request);
 
         if ($merchant) {
-            // Already has business, redirect to store creation
-            $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
-
-            return redirect()->route($lp.'merchant.onboarding.store');
+            return localized_redirect('merchant.onboarding.store');
         }
 
         $merchant = $action->execute($request->user(), CreateMerchantData::fromRequest($request));
 
-        $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
-
-        return redirect()->route($lp.'merchant.onboarding.store')
-            ->with('success', __('تم إنشاء النشاط التجاري بنجاح! الخطوة التالية: تسجيل متجرك الفعلي.'));
+        return localized_redirect('merchant.onboarding.store')
+            ->with('success', __('merchant.onboarding.flash.business_saved'));
     }
 
     /**
@@ -119,9 +105,7 @@ class OnboardingWebController extends Controller
         $merchant = $this->getActiveMerchant($request);
 
         if (! $merchant) {
-            $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
-
-            return redirect()->route($lp.'merchant.onboarding.business');
+            return localized_redirect('merchant.onboarding.business');
         }
 
         $markets = Market::where('status', 'active')->orderBy('name_ar')->get();
@@ -149,9 +133,7 @@ class OnboardingWebController extends Controller
         $merchant = $this->getActiveMerchant($request);
 
         if (! $merchant) {
-            $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
-
-            return redirect()->route($lp.'merchant.onboarding.business');
+            return localized_redirect('merchant.onboarding.business');
         }
 
         $request->validate([
@@ -166,6 +148,7 @@ class OnboardingWebController extends Controller
             'contact_phone' => ['nullable', 'string', 'max:20'],
             'whatsapp_phone' => ['nullable', 'string', 'max:20'],
             'address_text' => ['required', 'string', 'min:5', 'max:500'],
+            'plus_code' => ['nullable', 'string', 'max:64'],
             'latitude' => ['nullable', 'numeric'],
             'longitude' => ['nullable', 'numeric'],
             'category_ids' => ['nullable', 'array'],
@@ -201,6 +184,7 @@ class OnboardingWebController extends Controller
             contactPhone: $request->input('contact_phone'),
             whatsappPhone: $request->input('whatsapp_phone'),
             addressText: $request->input('address_text'),
+            plusCode: $request->filled('plus_code') ? trim((string) $request->input('plus_code')) : null,
             latitude: $request->filled('latitude') ? (float) $request->input('latitude') : null,
             longitude: $request->filled('longitude') ? (float) $request->input('longitude') : null,
             logoKey: $logoKey,
@@ -211,10 +195,8 @@ class OnboardingWebController extends Controller
 
         $action->execute($merchant, $storeData);
 
-        $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
-
-        return redirect()->route($lp.'merchant.onboarding.verification')
-            ->with('success', __('تم تسجيل المتجر بنجاح! الخطوة التالية: تقديم مستند السجل التجاري لتوثيق المتجر.'));
+        return localized_redirect('merchant.onboarding.verification')
+            ->with('success', __('merchant.onboarding.flash.store_saved'));
     }
 
     /**
@@ -222,9 +204,7 @@ class OnboardingWebController extends Controller
      */
     public function listingForm(Request $request): RedirectResponse
     {
-        $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
-
-        return redirect()->route($lp.'merchant.onboarding.verification');
+        return localized_redirect('merchant.onboarding.verification');
     }
 
     /**
@@ -232,9 +212,7 @@ class OnboardingWebController extends Controller
      */
     public function saveListing(Request $request): RedirectResponse
     {
-        $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
-
-        return redirect()->route($lp.'merchant.onboarding.verification');
+        return localized_redirect('merchant.onboarding.verification');
     }
 
     /**
@@ -245,9 +223,7 @@ class OnboardingWebController extends Controller
         $merchant = $this->getActiveMerchant($request);
 
         if (! $merchant) {
-            $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
-
-            return redirect()->route($lp.'merchant.onboarding.business');
+            return localized_redirect('merchant.onboarding.business');
         }
 
         $documents = $merchant->documents()->latest()->get();
@@ -269,9 +245,7 @@ class OnboardingWebController extends Controller
         $merchant = $this->getActiveMerchant($request);
 
         if (! $merchant) {
-            $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
-
-            return redirect()->route($lp.'merchant.onboarding.business');
+            return localized_redirect('merchant.onboarding.business');
         }
 
         $request->validate([
@@ -308,14 +282,12 @@ class OnboardingWebController extends Controller
         }
 
         if (empty($documents)) {
-            return back()->withErrors(['documents' => __('يرجى اختيار ملف واحد على الأقل للرفع.')]);
+            return back()->withErrors(['documents' => __('merchant.onboarding.flash.no_documents_selected')]);
         }
 
         $action->execute($merchant, $request->user(), $documents);
 
-        $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
-
-        return redirect()->route($lp.'merchant.onboarding')
-            ->with('success', __('تم إرسال مستندات التوثيق بنجاح! سيتم مراجعتها من قِبل الإدارة.'));
+        return localized_redirect('merchant.onboarding')
+            ->with('success', __('merchant.onboarding.flash.verification_submitted'));
     }
 }

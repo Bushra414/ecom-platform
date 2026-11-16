@@ -1,103 +1,444 @@
 @extends('customer.layouts.app')
 
-@section('customer_title', (app()->getLocale() === 'ar' ? 'تتبع الطلب — ' : 'Track Order — ') . $order->order_number)
+@section('customer_title', ($order->order_number ?? 'Order') . ' — ' . __('customer.nav.orders'))
 
 @section('customer_content')
 @php
-    $currentLocale = app()->getLocale();
-    $lp = $currentLocale === 'ar' ? 'ar.' : '';
-    $currency = $currentLocale === 'ar' ? 'ج.م' : 'EGP';
+    $isAr = app()->getLocale() === 'ar';
+    $lp = $isAr ? 'ar.' : '';
+    $shippingSnapshot = is_array($order->shipping_address) ? $order->shipping_address : [];
 @endphp
 
 <div class="space-y-6">
-    <!-- Header -->
-    <div class="bg-[#132238] rounded-2xl border border-[#1e3557] p-6 shadow-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <!-- Page Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-5 border-b border-[#1e3557]">
         <div>
-            <div class="flex items-center gap-2 text-xs text-[#8B9EB7] mb-1">
-                <a href="{{ route($lp.'customer.dashboard') }}" class="hover:text-white transition-colors">
-                    {{ __('customer.nav.dashboard') }}
-                </a>
+            <div class="flex items-center gap-2 text-xs text-[#8B9EB7] mb-1.5">
+                <a href="{{ route($lp.'customer.dashboard') }}" class="hover:text-white transition-colors">{{ __('customer.nav.dashboard') }}</a>
                 <span>/</span>
-                <a href="{{ route($lp.'customer.orders.index') }}" class="hover:text-white transition-colors">
-                    {{ __('customer.nav.orders') }}
-                </a>
+                <a href="{{ route($lp.'customer.orders.index') }}" class="hover:text-white transition-colors">{{ __('customer.nav.orders') }}</a>
                 <span>/</span>
-                <span class="text-[#E89725] font-semibold font-mono">{{ $order->order_number }}</span>
+                <span class="text-[#E89725] font-mono font-medium">{{ $order->order_number }}</span>
             </div>
-            <h1 class="text-2xl font-bold tracking-tight text-white flex items-center gap-2.5">
-                <svg class="w-6 h-6 text-[#E89725]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-                </svg>
-                <span>{{ app()->getLocale() === 'ar' ? 'مسار وتتبع الطلب اللحظي (C-18)' : 'Live Order Tracking Timeline (C-18)' }}</span>
-            </h1>
+            <div class="flex flex-wrap items-center gap-3">
+                <h1 class="text-xl font-semibold text-white font-mono">{{ $order->order_number }}</h1>
+                <span class="px-2 py-0.5 rounded text-xs font-medium border {{ $order->statusBadgeClasses() }}">
+                    {{ $order->statusLabel() }}
+                </span>
+            </div>
+            <p class="text-xs text-[#5D7290] mt-1">
+                {{ $order->created_at?->format('M d, Y · h:i A') }} · {{ $order->paymentMethodLabel() }}
+            </p>
         </div>
 
-        <button type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 border border-rose-500/30 transition self-start sm:self-center">
-            {{ app()->getLocale() === 'ar' ? 'طلب استرجاع قانوني (14 يوماً - C-19)' : 'Request Return (14-Day Guarantee)' }}
-        </button>
+        <a href="{{ route($lp.'customer.orders.index') }}" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#0a1424] hover:bg-[#182a45] text-xs font-medium text-white border border-[#1e3557] transition-colors self-start sm:self-auto">
+            <span class="material-symbols-outlined text-base rtl-flip">arrow_back</span>
+            <span>{{ $isAr ? 'العودة للطلبات' : 'Back to Orders' }}</span>
+        </a>
     </div>
 
-    <!-- Live Milestones Timeline -->
-    <div class="p-6 rounded-2xl bg-[#132238] border border-[#1e3557] space-y-4 shadow-sm">
-        <h2 class="text-xs font-bold text-[#8B9EB7] uppercase tracking-wider">
-            {{ app()->getLocale() === 'ar' ? 'حالة الشحنة ومراحل التنفيذ اللحظية:' : 'Live Shipment Milestones:' }}
-        </h2>
-
-        <div class="grid grid-cols-1 sm:grid-cols-4 gap-4 text-xs">
-            <div class="p-4 rounded-xl bg-[#0a1424] border border-emerald-500/40 text-white space-y-1">
-                <div class="flex items-center gap-1.5 font-bold text-emerald-400">
-                    <span>✓</span>
-                    <span>{{ app()->getLocale() === 'ar' ? 'تم تأكيد الطلب' : 'Confirmed' }}</span>
-                </div>
-                <div class="text-[11px] text-[#8B9EB7] font-mono">{{ $order->created_at->format('H:i') }}</div>
-            </div>
-
-            <div class="p-4 rounded-xl bg-[#0a1424] border border-[#E89725] text-white space-y-1">
-                <div class="flex items-center gap-1.5 font-bold text-[#E89725]">
-                    <span class="w-2 h-2 rounded-full bg-[#E89725] animate-pulse"></span>
-                    <span>{{ app()->getLocale() === 'ar' ? 'المحل يجهز الطرد' : 'Preparing' }}</span>
-                </div>
-                <div class="text-[11px] text-[#8B9EB7]">{{ app()->getLocale() === 'ar' ? 'في شارع عبد العزيز' : 'Abdel Aziz St' }}</div>
-            </div>
-
-            <div class="p-4 rounded-xl bg-[#0a1424] border border-[#1e3557] text-[#8B9EB7] space-y-1">
-                <div class="font-bold text-white">{{ app()->getLocale() === 'ar' ? 'جاهز للاستلام / شحن' : 'Ready' }}</div>
-                <div class="text-[11px]">{{ app()->getLocale() === 'ar' ? 'في انتظار التسليم' : 'Pending' }}</div>
-            </div>
-
-            <div class="p-4 rounded-xl bg-[#0a1424] border border-[#1e3557] text-[#8B9EB7] space-y-1">
-                <div class="font-bold text-white">{{ app()->getLocale() === 'ar' ? 'تم الاستلام بنجاح' : 'Delivered' }}</div>
-                <div class="text-[11px]">{{ app()->getLocale() === 'ar' ? 'اكتمال الطلب' : 'Complete' }}</div>
-            </div>
+    @if(session('success'))
+        <div class="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-sm font-medium flex items-center gap-2">
+            <span class="material-symbols-outlined text-emerald-400">check_circle</span>
+            <span>{{ session('success') }}</span>
         </div>
-    </div>
+    @endif
 
-    <!-- Suborders Breakdown -->
-    <div class="space-y-4">
-        <h2 class="text-base font-bold text-white">
-            {{ app()->getLocale() === 'ar' ? 'الشحنات ومحلات الشارع التجاري' : 'Store Suborders' }}
-        </h2>
+    @if($errors->any())
+        <div class="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs space-y-1">
+            @foreach($errors->all() as $error)
+                <p>{{ $error }}</p>
+            @endforeach
+        </div>
+    @endif
 
-        @foreach($order->suborders as $suborder)
-            <div class="p-6 rounded-2xl bg-[#132238] border border-[#1e3557] space-y-4 shadow-sm">
-                <div class="flex items-center justify-between pb-3 border-b border-[#1e3557]">
-                    <div>
-                        <h3 class="font-bold text-sm text-white">{{ $suborder->store?->name_ar ?? 'محل معتمد' }}</h3>
-                        <div class="text-xs text-[#8B9EB7]">{{ $suborder->store?->market?->name_ar ?? 'شارع عبد العزيز' }}</div>
-                    </div>
-                    <span class="text-xs px-2.5 py-0.5 rounded-full font-mono font-bold bg-[#1e3557] text-[#34d399] border border-[#27446e]">
-                        {{ ucfirst($suborder->status) }}
-                    </span>
+    <!-- Order Financial & Address Summary -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-5 bg-[#132238] border border-[#1e3557] rounded-xl p-5 space-y-3">
+            <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+                <span class="material-symbols-outlined text-lg text-[#E89725]">receipt_long</span>
+                <span>{{ $isAr ? 'ملخص الفاتورة' : 'Order totals' }}</span>
+            </h2>
+            <div class="space-y-2 text-xs">
+                <div class="flex justify-between text-[#8B9EB7]">
+                    <span>{{ $isAr ? 'إجمالي المنتجات' : 'Subtotal' }}</span>
+                    <span class="font-mono text-white">{{ number_format((float) $order->subtotal, 2) }} {{ $order->currency ?? 'EGP' }}</span>
                 </div>
-
-                @if($suborder->fulfillment_type === 'store_pickup' && $suborder->pickup_code)
-                    <div class="p-4 rounded-xl bg-[#E89725]/10 border border-[#E89725]/30 flex items-center justify-between">
-                        <span class="text-xs text-[#E89725] font-bold">{{ app()->getLocale() === 'ar' ? 'كود الاستلام من المحل:' : 'Counter Pickup Code:' }}</span>
-                        <span class="font-mono font-black text-white text-base bg-[#0a1424] px-3 py-1 rounded-xl border border-[#1e3557]">{{ $suborder->pickup_code }}</span>
+                <div class="flex justify-between text-[#8B9EB7]">
+                    <span>{{ $isAr ? 'إجمالي التوصيل' : 'Total Delivery Fee' }}</span>
+                    <span class="font-mono text-white">{{ number_format((float) $order->shipping_fee, 2) }} {{ $order->currency ?? 'EGP' }}</span>
+                </div>
+                @if((float) $order->discount_amount > 0)
+                    <div class="flex justify-between text-emerald-400">
+                        <span>{{ $isAr ? 'الخصم' : 'Discount' }}</span>
+                        <span class="font-mono">-{{ number_format((float) $order->discount_amount, 2) }} {{ $order->currency ?? 'EGP' }}</span>
                     </div>
                 @endif
+                <div class="flex justify-between pt-2 border-t border-[#1e3557] text-sm font-bold text-white">
+                    <span>{{ $isAr ? 'الإجمالي الكلي' : 'Grand Total' }}</span>
+                    <span class="font-mono text-[#E89725]">{{ number_format((float) $order->total_amount, 2) }} {{ $order->currency ?? 'EGP' }}</span>
+                </div>
             </div>
-        @endforeach
+        </div>
+
+        <div class="lg:col-span-7 bg-[#132238] border border-[#1e3557] rounded-xl p-5 space-y-2">
+            <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+                <span class="material-symbols-outlined text-lg text-[#E89725]">location_on</span>
+                <span>{{ $isAr ? 'عنوان التوصيل المسجل بالطلب' : 'Shipping address' }}</span>
+            </h2>
+            @if(!empty($shippingSnapshot))
+                <div class="text-xs text-[#8B9EB7] space-y-1">
+                    <p class="text-white font-semibold">
+                        {{ $shippingSnapshot['recipient_name'] ?? $order->customer?->name }}
+                        @if(!empty($shippingSnapshot['phone']))
+                            · <span class="font-mono">{{ $shippingSnapshot['phone'] }}</span>
+                        @endif
+                    </p>
+                    @if(!empty($shippingSnapshot['location_label']) || !empty($shippingSnapshot['governorate']) || !empty($shippingSnapshot['city']))
+                        <p>{{ $shippingSnapshot['location_label'] ?? implode(', ', array_filter([$shippingSnapshot['governorate'] ?? null, $shippingSnapshot['city'] ?? null])) }}</p>
+                    @endif
+                    <p>{{ $shippingSnapshot['street_address'] ?? '' }}</p>
+                </div>
+            @else
+                <p class="text-xs text-[#8B9EB7]">
+                    {{ $isAr ? 'استلام مباشر من فروع المتاجر المحددة أدناه.' : 'Direct store counter pickup selected across suborders.' }}
+                </p>
+            @endif
+            @if($order->customer_notes)
+                <p class="text-xs text-slate-300 bg-[#0a1424] border border-[#1e3557] rounded-xl px-3 py-2 mt-2">
+                    <strong class="text-[#E89725]">{{ $isAr ? 'ملاحظاتك:' : 'Note:' }}</strong> {{ $order->customer_notes }}
+                </p>
+            @endif
+        </div>
     </div>
+
+    <!-- Per-Store Suborder Shipments -->
+    @foreach($order->suborders as $suborder)
+        @php
+            $storeName = $isAr ? ($suborder->store?->name_ar ?? $suborder->store?->name_en ?? 'متجر') : ($suborder->store?->name_en ?? $suborder->store?->name_ar ?? 'Store');
+            $marketName = $isAr ? ($suborder->store?->market?->name_ar ?? $suborder->store?->market?->name_en) : ($suborder->store?->market?->name_en ?? $suborder->store?->market?->name_ar);
+
+            $isTerminated = in_array($suborder->status, ['cancelled', 'rejected', 'refunded', 'delivery_failed'], true);
+            $stepIndex = match ($suborder->status) {
+                'pending' => 0,
+                'confirmed' => 1,
+                'in_preparation', 'preparing' => 2,
+                'ready_for_pickup', 'handed_to_courier', 'out_for_delivery' => 3,
+                'delivered', 'completed' => 4,
+                default => 0,
+            };
+
+            $steps = $suborder->fulfillment_type === 'store_pickup'
+                ? [
+                    $isAr ? 'طلب جديد' : 'Placed',
+                    $isAr ? 'مؤكد' : 'Confirmed',
+                    $isAr ? 'تجهيز' : 'Preparing',
+                    $isAr ? 'جاهز بالفرع' : 'Ready Pickup',
+                    $isAr ? 'تم الاستلام' : 'Picked Up',
+                ]
+                : [
+                    $isAr ? 'طلب جديد' : 'Placed',
+                    $isAr ? 'مؤكد' : 'Confirmed',
+                    $isAr ? 'تجهيز' : 'Preparing',
+                    $isAr ? 'في الطريق' : 'Out for Delivery',
+                    $isAr ? 'تم التسليم' : 'Delivered',
+                ];
+
+            $hasOpenRefund = $suborder->refundRequests->whereIn('status', ['pending', 'under_review'])->isNotEmpty();
+        @endphp
+
+        <div class="bg-[#132238] border border-[#1e3557] rounded-xl overflow-hidden">
+            <!-- Suborder Header -->
+            <div class="bg-[#0a1424] px-6 py-4 border-b border-[#1e3557] flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <div class="flex items-center gap-2.5 flex-wrap">
+                        <h3 class="text-base font-bold text-white">{{ $storeName }}</h3>
+                        @if($marketName)
+                            <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-[#182a45] text-[#E89725] border border-[#E89725]/30">
+                                {{ $marketName }}
+                            </span>
+                        @endif
+                    </div>
+                    <p class="text-xs text-[#8B9EB7] font-mono mt-0.5">
+                        {{ $suborder->suborder_number }} ·
+                        {{ $suborder->fulfillment_type === 'store_pickup' ? ($isAr ? 'استلام من المتجر' : 'Store Pickup') : ($isAr ? 'توصيل بالمندوب' : 'Courier Delivery') }}
+                    </p>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <span class="px-3 py-1 rounded-full text-xs font-bold bg-[#182a45] text-white border border-[#1e3557]">
+                        {{ $isAr ? $suborder->statusLabelAr() : ucfirst(str_replace('_', ' ', $suborder->status)) }}
+                    </span>
+                    <span class="font-mono font-bold text-sm text-[#E89725]">
+                        {{ number_format((float) $suborder->total_amount, 2) }} {{ $order->currency ?? 'EGP' }}
+                    </span>
+                </div>
+            </div>
+
+            <div class="p-6 space-y-6">
+                <!-- Handover OTP & Store Pickup Code Alerts -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    @if(!empty($suborder->delivery_otp) && !$isTerminated)
+                        <div class="p-4 rounded-xl bg-[#E89725]/10 border border-[#E89725]/40 flex items-center justify-between gap-4">
+                            <div>
+                                <span class="text-[11px] font-medium text-[#E89725] block">
+                                    {{ __('customer.orders.delivery_otp') }}
+                                </span>
+                                <p class="text-xs text-slate-300 mt-0.5">
+                                    {{ $suborder->delivery_otp_verified_at
+                                        ? ($isAr ? 'تم التحقق من التسليم بنجاح' : 'Verified on delivery')
+                                        : ($isAr ? 'أعط هذا الرمز للمندوب أو المتجر عند استلام الطرد فقط' : 'Share this 6-digit code only when receiving your items') }}
+                                </p>
+                            </div>
+                            <div class="px-3.5 py-2 rounded-xl bg-[#0a1424] border border-[#E89725] font-mono text-lg font-extrabold tracking-widest text-[#E89725]">
+                                {{ $suborder->delivery_otp }}
+                            </div>
+                        </div>
+                    @endif
+
+                    @if($suborder->fulfillment_type === 'store_pickup' && !empty($suborder->pickup_code) && !$isTerminated)
+                        <div class="p-4 rounded-xl bg-sky-500/10 border border-sky-500/30 flex items-center justify-between gap-4">
+                            <div>
+                                <span class="text-[11px] font-medium text-sky-400 block">
+                                    {{ __('customer.orders.pickup_code') }}
+                                </span>
+                                <p class="text-xs text-slate-300 mt-0.5">
+                                    {{ $isAr ? 'قدّم هذا الكود لصاحب المتجر عند التوجه للاستلام' : 'Present this reference code at the merchant store counter' }}
+                                </p>
+                            </div>
+                            <div class="px-3.5 py-2 rounded-xl bg-[#0a1424] border border-sky-400/50 font-mono text-base font-extrabold text-sky-300">
+                                {{ $suborder->pickup_code }}
+                            </div>
+                        </div>
+                    @endif
+                </div>
+
+                <!-- Real Status Pipeline -->
+                @if($isTerminated)
+                    <div class="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300 flex items-center gap-2">
+                        <span class="material-symbols-outlined text-rose-400">cancel</span>
+                        <span>
+                            {{ $isAr ? 'تم إغلاق هذه الشحنة بحالة:' : 'Shipment ended with status:' }}
+                            <strong class="text-white ms-1">{{ $isAr ? $suborder->statusLabelAr() : ucfirst(str_replace('_', ' ', $suborder->status)) }}</strong>
+                            @if($suborder->cancellation_reason)
+                                — {{ $suborder->cancellation_reason }}
+                            @endif
+                        </span>
+                    </div>
+                @else
+                    <div class="grid grid-cols-5 gap-2">
+                        @foreach($steps as $idx => $stepLabel)
+                            <div class="space-y-1.5">
+                                <div class="h-2 rounded-full {{ $idx <= $stepIndex ? 'bg-[#E89725]' : 'bg-[#0a1424] border border-[#1e3557]' }}"></div>
+                                <p class="text-[11px] text-center {{ $idx <= $stepIndex ? 'text-white font-medium' : 'text-[#5D7290]' }}">
+                                    {{ $stepLabel }}
+                                </p>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+
+                <!-- Shipping Estimate Meta -->
+                @if($suborder->deliveryPriceEstimate || (float) $suborder->shipping_fee > 0)
+                    <div class="flex flex-wrap items-center gap-4 text-xs text-[#8B9EB7] bg-[#0a1424] px-4 py-2.5 rounded-xl border border-[#1e3557]">
+                        <span>
+                            {{ $isAr ? 'رسوم توصيل الشحنة:' : 'Shipment Delivery Fee:' }}
+                            <strong class="text-white font-mono ms-1">{{ number_format((float) $suborder->shipping_fee, 2) }} {{ $order->currency ?? 'EGP' }}</strong>
+                        </span>
+                        @if($suborder->deliveryPriceEstimate?->distance_km)
+                            <span>·</span>
+                            <span>{{ number_format((float) $suborder->deliveryPriceEstimate->distance_km, 1) }} km</span>
+                        @endif
+                    </div>
+                @endif
+
+                <!-- Itemized OrderItems Table & Verified Review Triggers -->
+                <div class="overflow-x-auto rounded-xl border border-[#1e3557]">
+                    <table class="w-full text-start text-xs">
+                        <thead class="bg-[#0a1424] text-[#5D7290]">
+                            <tr>
+                                <th class="px-4 py-2.5 text-start font-medium">{{ $isAr ? 'المنتج' : 'Item' }}</th>
+                                <th class="px-4 py-2.5 text-center font-medium">{{ $isAr ? 'الكمية' : 'Qty' }}</th>
+                                <th class="px-4 py-2.5 text-end font-medium">{{ $isAr ? 'سعر الوحدة' : 'Unit price' }}</th>
+                                <th class="px-4 py-2.5 text-end font-medium">{{ $isAr ? 'الإجمالي' : 'Total' }}</th>
+                                @if($suborder->isDelivered())
+                                    <th class="px-4 py-2.5 text-end font-medium">{{ $isAr ? 'التقييم' : 'Review' }}</th>
+                                @endif
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-[#1e3557]">
+                            @foreach($suborder->items as $item)
+                                @php
+                                    $itemName = $isAr ? ($item->product_name_ar ?: $item->product_name_en) : ($item->product_name_en ?: $item->product_name_ar);
+                                    $alreadyReviewed = in_array($item->id, $reviewedItemIds ?? [], true);
+                                @endphp
+                                <tr>
+                                    <td class="px-4 py-3 text-white font-medium">
+                                        {{ $itemName }}
+                                        @if($item->listing?->variant?->variant_name)
+                                            <span class="block text-[11px] text-[#8B9EB7]">{{ $item->listing->variant->variant_name }}</span>
+                                        @endif
+                                    </td>
+                                    <td class="px-4 py-3 text-center font-mono text-white">{{ $item->quantity }}</td>
+                                    <td class="px-4 py-3 text-end font-mono text-[#8B9EB7]">{{ number_format((float) $item->unit_price, 2) }}</td>
+                                    <td class="px-4 py-3 text-end font-mono font-bold text-white">{{ number_format((float) $item->total_price, 2) }}</td>
+                                    @if($suborder->isDelivered())
+                                        <td class="px-4 py-3 text-end">
+                                            @if($alreadyReviewed)
+                                                <a href="{{ route($lp.'customer.reviews.index') }}" class="text-emerald-400 font-bold hover:underline">
+                                                    {{ $isAr ? 'تم التقييم ✓' : 'Reviewed ✓' }}
+                                                </a>
+                                            @else
+                                                <details class="inline-block text-start">
+                                                    <summary class="px-3 py-1 rounded-lg bg-[#E89725]/15 text-[#E89725] border border-[#E89725]/30 font-bold cursor-pointer list-none">
+                                                        {{ __('customer.orders.write_review') }}
+                                                    </summary>
+                                                    <form method="POST" action="{{ route($lp.'customer.reviews.store') }}" class="mt-2 p-3 rounded-xl bg-[#0a1424] border border-[#1e3557] space-y-2 w-64">
+                                                        @csrf
+                                                        <input type="hidden" name="order_item_id" value="{{ $item->id }}">
+                                                        <select name="rating" required class="w-full rounded-lg bg-[#132238] border-[#1e3557] text-xs text-white">
+                                                            <option value="5">5 ★ — {{ $isAr ? 'ممتاز' : 'Excellent' }}</option>
+                                                            <option value="4">4 ★ — {{ $isAr ? 'جيد جداً' : 'Very Good' }}</option>
+                                                            <option value="3">3 ★ — {{ $isAr ? 'جيد' : 'Good' }}</option>
+                                                            <option value="2">2 ★ — {{ $isAr ? 'مقبول' : 'Fair' }}</option>
+                                                            <option value="1">1 ★ — {{ $isAr ? 'سيء' : 'Poor' }}</option>
+                                                        </select>
+                                                        <input type="text" name="title" placeholder="{{ $isAr ? 'عنوان مختصر (اختياري)' : 'Short headline' }}" class="w-full rounded-lg bg-[#132238] border-[#1e3557] text-xs text-white">
+                                                        <textarea name="comment" rows="2" placeholder="{{ $isAr ? 'رأيك في المنتج...' : 'Share your experience...' }}" class="w-full rounded-lg bg-[#132238] border-[#1e3557] text-xs text-white"></textarea>
+                                                        <button type="submit" class="w-full py-1.5 rounded-lg bg-[#E89725] text-[#0E1B2E] font-bold text-xs cursor-pointer">
+                                                            {{ __('customer.reviews.submit_btn') }}
+                                                        </button>
+                                                    </form>
+                                                </details>
+                                            @endif
+                                        </td>
+                                    @endif
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Suborder Status History Timeline -->
+                @if($suborder->statusHistory->isNotEmpty())
+                    <div class="space-y-2">
+                        <h4 class="text-[11px] font-medium text-[#5D7290]">
+                            {{ $isAr ? 'سجل التحديثات الزمني' : 'Status history' }}
+                        </h4>
+                        <div class="space-y-2">
+                            @foreach($suborder->statusHistory as $event)
+                                <div class="flex items-start justify-between gap-3 text-xs bg-[#0a1424] border border-[#1e3557] rounded-xl px-4 py-2.5">
+                                    <div>
+                                        <span class="font-bold text-white">{{ ucfirst(str_replace('_', ' ', $event->to_status)) }}</span>
+                                        @if($event->notes)
+                                            <span class="text-[#8B9EB7] ms-2">— {{ $event->notes }}</span>
+                                        @endif
+                                    </div>
+                                    <span class="text-[11px] font-mono text-[#8B9EB7] shrink-0">
+                                        {{ $event->created_at?->format('M d, H:i') }}
+                                    </span>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
+
+                <!-- Existing Refund / Return Requests -->
+                @if($suborder->refundRequests->isNotEmpty())
+                    <div class="space-y-2">
+                        <h4 class="text-[11px] font-medium text-[#E89725]">
+                            {{ $isAr ? 'طلبات الاسترجاع والنزاعات' : 'Return & refund claims' }}
+                        </h4>
+                        @foreach($suborder->refundRequests as $refund)
+                            <div class="p-4 rounded-xl bg-[#0a1424] border border-[#1e3557] space-y-2 text-xs">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <span class="font-medium text-white capitalize">{{ str_replace('_', ' ', $refund->reason) }}</span>
+                                    <span class="px-2 py-0.5 rounded text-[11px] font-medium bg-[#182a45] text-[#E89725] border border-[#E89725]/30">
+                                        {{ ucfirst(str_replace('_', ' ', $refund->status)) }} · {{ number_format((float) $refund->amount, 2) }} {{ $order->currency ?? 'EGP' }}
+                                    </span>
+                                </div>
+                                @if($refund->description)
+                                    <p class="text-[#8B9EB7]">{{ $refund->description }}</p>
+                                @endif
+                                @if($refund->merchant_notes)
+                                    <p class="text-slate-300"><strong class="text-[#E89725]">{{ $isAr ? 'رد المتجر:' : 'Merchant Note:' }}</strong> {{ $refund->merchant_notes }}</p>
+                                @endif
+                                @if($refund->admin_notes)
+                                    <p class="text-slate-300"><strong class="text-emerald-400">{{ $isAr ? 'قرار الإدارة:' : 'Admin Decision:' }}</strong> {{ $refund->admin_notes }}</p>
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+
+                <!-- Customer Actions: Pending Cancel & Delivered 14-Day Return -->
+                <div class="flex flex-wrap items-start gap-3 pt-2 border-t border-[#1e3557]">
+                    @if($suborder->canBeCancelledByCustomer())
+                        <details class="group">
+                            <summary class="px-3.5 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 text-xs font-semibold cursor-pointer list-none inline-flex items-center gap-1.5 transition-colors">
+                                <span class="material-symbols-outlined text-base">cancel</span>
+                                <span>{{ __('customer.orders.cancel_shipment') }}</span>
+                            </summary>
+                            <form method="POST" action="{{ route($lp.'customer.orders.suborders.cancel', [$order->public_id, $suborder->public_id]) }}"
+                                  class="mt-3 p-4 rounded-xl bg-[#0a1424] border border-rose-500/30 space-y-3 w-full sm:w-96">
+                                @csrf
+                                <label class="block text-xs font-medium text-white">
+                                    {{ $isAr ? 'سبب إلغاء الشحنة *' : 'Reason for cancellation *' }}
+                                </label>
+                                <input type="text" name="reason" required minlength="3" placeholder="{{ $isAr ? 'مثال: تغيير العنوان أو الخطأ في الطلب' : 'e.g. Ordered wrong variant or changed mind' }}"
+                                       class="w-full rounded-xl bg-[#132238] border-[#1e3557] text-xs text-white focus:border-rose-400 focus:ring-rose-400">
+                                <button type="submit" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer transition-colors">
+                                    {{ $isAr ? 'تأكيد الإلغاء وإعادة المخزون' : 'Confirm shipment cancellation' }}
+                                </button>
+                            </form>
+                        </details>
+                    @endif
+
+                    @if($suborder->canRequestReturn() && !$hasOpenRefund)
+                        <details class="group">
+                            <summary class="px-3.5 py-2 rounded-xl bg-[#E89725]/15 hover:bg-[#E89725]/25 text-[#E89725] border border-[#E89725]/40 text-xs font-semibold cursor-pointer list-none inline-flex items-center gap-1.5 transition-colors">
+                                <span class="material-symbols-outlined text-base">assignment_return</span>
+                                <span>{{ __('customer.orders.request_return') }}</span>
+                            </summary>
+                            <form method="POST"
+                                  action="{{ route($lp.'customer.orders.suborders.refunds.store', [$order->public_id, $suborder->public_id]) }}"
+                                  enctype="multipart/form-data"
+                                  class="mt-3 p-5 rounded-xl bg-[#0a1424] border border-[#1e3557] space-y-3 w-full sm:w-[440px]">
+                                @csrf
+                                <h5 class="text-xs font-semibold text-white">{{ $isAr ? 'نموذج طلب الاسترجاع القانوني (١٤ يوماً)' : '14-Day Return / Refund claim' }}</h5>
+                                <div>
+                                    <label class="block text-[11px] font-medium text-[#8B9EB7] mb-1">{{ $isAr ? 'سبب الاسترجاع *' : 'Return reason *' }}</label>
+                                    <select name="reason" required class="w-full rounded-xl bg-[#132238] border-[#1e3557] text-xs text-white">
+                                        <option value="defective">{{ $isAr ? 'عيب صناعة / المنتج لا يعمل' : 'Defective product' }}</option>
+                                        <option value="wrong_item">{{ $isAr ? 'وصل منتج مختلف' : 'Wrong item received' }}</option>
+                                        <option value="not_as_described">{{ $isAr ? 'غير مطابق للمواصفات' : 'Not as described' }}</option>
+                                        <option value="damaged_in_transit">{{ $isAr ? 'تلف أثناء الشحن' : 'Damaged in transit' }}</option>
+                                        <option value="missing_parts">{{ $isAr ? 'نقص في الملحقات' : 'Missing parts' }}</option>
+                                        <option value="other">{{ $isAr ? 'أخرى' : 'Other' }}</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-medium text-[#8B9EB7] mb-1">{{ $isAr ? 'المبلغ المطلوب (الحد الأقصى ' . number_format((float) $suborder->total_amount, 2) . ')' : 'Requested refund amount (Max ' . number_format((float) $suborder->total_amount, 2) . ')' }}</label>
+                                    <input type="number" step="0.01" min="1" max="{{ (float) $suborder->total_amount }}" name="amount" value="{{ round((float) $suborder->total_amount, 2) }}"
+                                           class="w-full rounded-xl bg-[#132238] border-[#1e3557] text-xs text-white tabular-nums">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-medium text-[#8B9EB7] mb-1">{{ $isAr ? 'شرح المشكلة' : 'Issue details' }}</label>
+                                    <textarea name="description" rows="2" class="w-full rounded-xl bg-[#132238] border-[#1e3557] text-xs text-white"></textarea>
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-medium text-[#8B9EB7] mb-1">{{ $isAr ? 'صور إثبات (اختياري، بحد أقصى ٣ صور)' : 'Photo evidence (Optional, up to 3 images)' }}</label>
+                                    <input type="file" name="evidence[]" multiple accept="image/*" class="text-xs text-[#8B9EB7]">
+                                </div>
+                                <button type="submit" class="px-4 py-2 rounded-xl bg-[#E89725] hover:bg-[#d77a0a] text-[#0E1B2E] text-xs font-semibold cursor-pointer transition-colors">
+                                    {{ $isAr ? 'إرسال طلب الاسترجاع' : 'Submit return request' }}
+                                </button>
+                            </form>
+                        </details>
+                    @endif
+                </div>
+            </div>
+        </div>
+    @endforeach
 </div>
 @endsection

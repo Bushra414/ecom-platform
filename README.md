@@ -1,58 +1,60 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Shaabyati (شعبياتي) — Shopping Streets Marketplace Platform
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+**Shaabyati** is a multi-merchant digital marketplace and Open Delivery Operations backend organizing Egypt's physical shopping districts (pilot focus: **Abdel Aziz Street** and **El Bustan Mall**, Cairo) into searchable commercial storefronts with a shared canonical product catalog, merchant-specific offers, store-level fulfillment, and proximity-based delivery configuration.
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Current Project Status (Verified Nov 2026)
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- **Codebase State:** Commit `6fba5cc` · Clean working tree
+- **Framework Stack:** Laravel `^13.17` (PHP `^8.3` / 8.4), MySQL 8 (prod) & SQLite `:memory:` (tests), Blade + Tailwind CSS `^4.0` + Vite `^8.0` + Alpine/Vanilla JS, Laravel Sanctum `^4.3`, Spatie Permission `^8.3`, Mcamara LaravelLocalization `^2.4`
+- **Database Schema:** `35` migration files (`64` tables across Identity/OTP, Commercial Districts, Taxonomy/Attributes, Canonical Catalog, Multi-Store, Orders/Commission Ledger, and Open Delivery Operations)
+- **Routing Surface:** `342` total registered routes (`337` app routes across EN default & `/ar` mirrors; `187` unique route definitions)
+- **Automated Test Suite:** **220 tests passing** (`1,064` assertions across `34` test files: `2` Unit, `32` Feature)
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+### Portal Maturity at a Glance
 
-## Learning Laravel
+| Portal / Domain | Status | Summary |
+|---|---|---|
+| **Identity & Bilingual Auth** | **Implemented** | Sliding EN/AR auth (`/login`, `/register`, `/merchant/register`), Sanctum v1 API auth, Spatie RBAC (`super_admin`, `admin`, `merchant`, `customer`). `OtpService` currently uses `LogSmsProvider` (needs real SMS gateway before production). |
+| **Admin Console (`/admin`)** | **Mostly Implemented** | Live DB workflows for Work Queue overview, Merchant KYC Verification, Listing Offer Moderation, Centralized Taxonomy Hub (`StoreType`, `Category`, `CategoryAttribute`), Commercial Districts & Requests (`Phase 1`), and Open Delivery Operations (`Phases 2–3`: Drivers, Vehicles, Vehicle Types, Pricing & Matching Simulators). Orders, Refunds, Settlements, and Catalog Proposals are **index-only** views; Settings is static display UI. |
+| **Merchant Workspace (`/merchant`)** | **Core Implemented** | Onboarding milestone wizard, Multi-Store branch switcher, Claim Canonical vs Create+Propose product CRUD, Copy-on-Write product edits, Duplicate Offer (`/duplicate`), bilingual Color Engine, Dynamic Category Attributes, Order fulfillment with **6-digit Delivery OTP**, Dispute response, and `MerchantFinancialLedger` (`5%` default commission). Promotions, Analytics, Team Invites, and Bulk Import are not yet built. |
+| **Customer Portal (`/customer`)** | **Implemented (Streamlined)** | Dashboard (orders + saved addresses; `walletBalance` `250.00` is currently hardcoded), Order details, and 3-card Security/Profile/Delete Account settings. |
+| **Storefront & Checkout (`/`)** | **Hybrid / Prototype** | `/markets`, `/markets/{slug}`, `/stores/{slug}`, and `/products/{slug}` read live DB models; Homepage sections (`store/sections/*`) and `/categories` grids use `StoreCatalogService` curated data; `/cart`, `/checkout`, and `/checkout/confirmation/{order}` are static UI prototypes without DB cart/payment integration yet. |
+| **REST API (`/api/v1`)** | **37 Endpoints Active** | Auth, profile, catalog search/proposals, markets, merchant onboarding/stores/listings, and admin moderation endpoints. Customer cart/checkout and driver mobile APIs are not built yet. |
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+For the full audited breakdown, see **[MD/CURRENT_IMPLEMENTATION.md](MD/CURRENT_IMPLEMENTATION.md)**.
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+---
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+## Documentation Index (`MD/`)
 
-## Agentic Development
+- **[MD/README.md](MD/README.md)** — Full documentation map and reading order
+- **[MD/CURRENT_IMPLEMENTATION.md](MD/CURRENT_IMPLEMENTATION.md)** — Audited reality matrix, controllers, services, tables, and routes
+- **[MD/ARCHITECTURE.md](MD/ARCHITECTURE.md)** & **[MD/SYSTEM_DESIGN.md](MD/SYSTEM_DESIGN.md)** — Modular domain architecture and boundaries
+- **[MD/DATABASE.md](MD/DATABASE.md)** — Original data blueprint + reconciled 64-table migration schema
+- **[MD/ADMIN.md](MD/ADMIN.md)**, **[MD/MERCHANT.md](MD/MERCHANT.md)**, **[MD/CUSTOMER.md](MD/CUSTOMER.md)** — Portal specs & current screen/route status
+- **[MD/API.md](MD/API.md)** — REST API v1 contract & implemented endpoints
+- **[MD/DESIGN_SYSTEM.md](MD/DESIGN_SYSTEM.md)** — Active Midnight Navy (`#0E1B2E`) & Shaabi Orange (`#E89725`) design system
+- **[MERCHANT_GUIDE.md](MERCHANT_GUIDE.md)** — Merchant onboarding, listing workflows, and API v1 guide
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+---
+
+## Quick Start (Local Development & Tests)
 
 ```bash
-composer require laravel/boost --dev
+# Install PHP & JS dependencies
+composer install
+npm install
 
-php artisan boost:install
+# Configure environment & database
+cp .env.example .env
+php artisan key:generate
+php artisan migrate --seed
+
+# Run full test suite (SQLite :memory:)
+php artisan test --compact
+
+# Build frontend assets
+npm run build
 ```
-
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
-
-## Contributing
-
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).

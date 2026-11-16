@@ -87,10 +87,7 @@ class MarketDistrictController extends Controller
             $market->categories()->sync($categoryIds);
         }
 
-        $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
-
-        return redirect()
-            ->route($lp.'admin.markets.show', $market)
+        return localized_redirect('admin.markets.show', $market)
             ->with('success', app()->getLocale() === 'ar' ? 'تم إنشاء الحي التجاري بنجاح.' : 'Commercial district created successfully.');
     }
 
@@ -140,10 +137,7 @@ class MarketDistrictController extends Controller
         $market->update($data);
         $market->categories()->sync($categoryIds);
 
-        $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
-
-        return redirect()
-            ->route($lp.'admin.markets.show', $market)
+        return localized_redirect('admin.markets.show', $market)
             ->with('success', app()->getLocale() === 'ar' ? 'تم تحديث بيانات الحي التجاري بنجاح.' : 'Commercial district updated successfully.');
     }
 
@@ -158,10 +152,7 @@ class MarketDistrictController extends Controller
         $market->categories()->detach();
         $market->delete();
 
-        $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
-
-        return redirect()
-            ->route($lp.'admin.markets.index')
+        return localized_redirect('admin.markets.index')
             ->with('success', app()->getLocale() === 'ar' ? 'تم حذف الحي التجاري بنجاح.' : 'Commercial district deleted successfully.');
     }
 
@@ -221,10 +212,7 @@ class MarketDistrictController extends Controller
 
         $market = $action->execute($marketAdditionRequest, $overrides);
 
-        $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
-
-        return redirect()
-            ->route($lp.'admin.markets.show', $market)
+        return localized_redirect('admin.markets.show', $market)
             ->with('success', app()->getLocale() === 'ar' ? 'تمت الموافقة على الطلب وإنشاء السوق التجاري بنجاح.' : 'Request approved and commercial district created.');
     }
 
@@ -235,10 +223,7 @@ class MarketDistrictController extends Controller
             'notes' => $request->input('rejection_reason') ?: $marketAdditionRequest->notes,
         ]);
 
-        $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
-
-        return redirect()
-            ->route($lp.'admin.markets.requests.index')
+        return localized_redirect('admin.markets.requests.index')
             ->with('success', app()->getLocale() === 'ar' ? 'تم رفض طلب إضافة السوق.' : 'Request rejected.');
     }
 }

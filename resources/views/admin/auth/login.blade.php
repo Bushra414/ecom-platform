@@ -87,6 +87,8 @@
                 </div>
             @endif
 
+            <x-auth-error-alert id="admin-error-alert" variant="admin" />
+
             @php
                 $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
             @endphp
@@ -106,7 +108,7 @@
                         autofocus
                         value="{{ old('identifier') }}"
                         placeholder="admin@shoppingstreets.eg"
-                        class="w-full bg-[#0a1424] border border-brand-border focus:border-brand-lime focus:ring-1 focus:ring-brand-lime rounded-xl px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 transition-colors"
+                        class="w-full bg-[#0a1424] border {{ $errors->has('identifier') ? 'border-rose-500/70' : 'border-brand-border' }} focus:border-brand-lime focus:ring-1 focus:ring-brand-lime rounded-xl px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 transition-colors"
                     >
                     @error('identifier')
                         <p class="text-xs text-rose-400 mt-1.5 font-medium">{{ $message }}</p>
@@ -123,7 +125,7 @@
                         id="password"
                         required
                         placeholder="••••••••••••"
-                        class="w-full bg-[#0a1424] border border-brand-border focus:border-brand-lime focus:ring-1 focus:ring-brand-lime rounded-xl px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 transition-colors"
+                        class="w-full bg-[#0a1424] border {{ $errors->has('password') ? 'border-rose-500/70' : 'border-brand-border' }} focus:border-brand-lime focus:ring-1 focus:ring-brand-lime rounded-xl px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 transition-colors"
                     >
                     @error('password')
                         <p class="text-xs text-rose-400 mt-1.5 font-medium">{{ $message }}</p>
@@ -132,7 +134,7 @@
 
                 <div class="flex items-center justify-between text-xs pt-1">
                     <label class="flex items-center gap-2 cursor-pointer text-slate-400 hover:text-slate-200">
-                        <input type="checkbox" name="remember" class="rounded bg-[#0a1424] border-brand-border text-brand-lime focus:ring-brand-lime">
+                        <input type="checkbox" name="remember" value="1" {{ old('remember') ? 'checked' : '' }} class="rounded bg-[#0a1424] border-brand-border text-brand-lime focus:ring-brand-lime">
                         <span>{{ __('auth.remember_me') }}</span>
                     </label>
                 </div>

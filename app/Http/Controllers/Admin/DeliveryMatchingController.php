@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Delivery\Models\DeliveryMatchingConfig;
+use App\Modules\Delivery\Services\ProximityMatchingService;
 use App\Modules\Stores\Models\Market;
-use App\Services\Delivery\ProximityMatchingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -49,10 +49,7 @@ class DeliveryMatchingController extends Controller
             $config->markAsActive();
         }
 
-        $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
-
-        return redirect()
-            ->route($lp.'admin.delivery.matching.index')
+        return localized_redirect('admin.delivery.matching.index')
             ->with('success', app()->getLocale() === 'ar' ? 'تمت إضافة إعدادات المطابقة بنجاح.' : 'Matching configuration created successfully.');
     }
 
@@ -85,10 +82,7 @@ class DeliveryMatchingController extends Controller
             $matching->markAsActive();
         }
 
-        $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
-
-        return redirect()
-            ->route($lp.'admin.delivery.matching.index')
+        return localized_redirect('admin.delivery.matching.index')
             ->with('success', app()->getLocale() === 'ar' ? 'تم تحديث إعدادات المطابقة بنجاح.' : 'Matching configuration updated successfully.');
     }
 
@@ -132,4 +126,3 @@ class DeliveryMatchingController extends Controller
         ));
     }
 }
-

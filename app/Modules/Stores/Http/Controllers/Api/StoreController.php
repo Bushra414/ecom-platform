@@ -97,7 +97,8 @@ class StoreController extends Controller
             $request->input('address_text'),
             $request->filled('latitude') ? (float) $request->input('latitude') : null,
             $request->filled('longitude') ? (float) $request->input('longitude') : null,
-            $request->input('place_id')
+            $request->input('place_id'),
+            $request->input('plus_code')
         );
 
         $store->load('location');

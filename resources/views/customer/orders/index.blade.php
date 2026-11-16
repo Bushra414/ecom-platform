@@ -1,85 +1,111 @@
 @extends('customer.layouts.app')
 
-@section('customer_title', app()->getLocale() === 'ar' ? 'طلباتي واستلام الفروع' : 'My Orders & Store Pickups')
+@section('customer_title', app()->getLocale() === 'ar' ? 'طلباتي واستلام الفروع' : 'My Orders & Shipments')
 
 @section('customer_content')
 @php
-    $currentLocale = app()->getLocale();
-    $lp = $currentLocale === 'ar' ? 'ar.' : '';
-    $currency = $currentLocale === 'ar' ? 'ج.م' : 'EGP';
+    $isAr = app()->getLocale() === 'ar';
+    $lp = $isAr ? 'ar.' : '';
+    $filters = [
+        'all' => __('customer.orders.all'),
+        'active' => __('customer.orders.active'),
+        'completed' => __('customer.orders.completed'),
+        'cancelled' => __('customer.orders.cancelled'),
+    ];
 @endphp
 
 <div class="space-y-6">
-    <!-- Header -->
-    <div class="bg-[#132238] rounded-2xl border border-[#1e3557] p-6 shadow-md flex items-center justify-between">
+    <!-- Page Header -->
+    <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 pb-5 border-b border-[#1e3557]">
         <div>
-            <div class="flex items-center gap-2 text-xs text-[#8B9EB7] mb-1">
+            <div class="flex items-center gap-2 text-xs text-[#8B9EB7] mb-1.5">
                 <a href="{{ route($lp.'customer.dashboard') }}" class="hover:text-white transition-colors">
                     {{ __('customer.nav.dashboard') }}
                 </a>
                 <span>/</span>
-                <span class="text-[#E89725] font-semibold">{{ __('customer.nav.orders') }}</span>
+                <span class="text-[#E89725] font-medium">{{ __('customer.nav.orders') }}</span>
             </div>
-            <h1 class="text-2xl font-bold tracking-tight text-white flex items-center gap-2.5">
-                <svg class="w-6 h-6 text-[#E89725]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
-                    <line x1="3" y1="6" x2="21" y2="6"></line>
-                    <path d="M16 10a4 4 0 0 1-8 0"></path>
-                </svg>
-                <span>{{ app()->getLocale() === 'ar' ? 'طلباتي السابقة والشحنات الحالية (C-17)' : 'My Orders & Store Pickups (C-17)' }}</span>
+            <h1 class="text-xl font-semibold text-white">
+                {{ $isAr ? 'طلباتي وتتبع الشحنات' : 'My Orders & Shipments' }}
             </h1>
-            <p class="text-xs text-[#8B9EB7] mt-1">
-                {{ app()->getLocale() === 'ar' ? 'متابعة مسار شحن الطرود وتتبع أكواد الاستلام من فروع محلات الشوارع التجارية.' : 'Track physical street delivery couriers and counter pickup OTP verification codes.' }}
+            <p class="text-xs text-[#8B9EB7] mt-1 max-w-xl">
+                {{ $isAr
+                    ? 'تتبع شحنات المتاجر، رموز الاستلام OTP، طلبات الإلغاء والاسترجاع القانوني خلال ١٤ يوماً.'
+                    : 'Track shipments, view pickup codes, cancel pending orders, or open 14-day return requests.' }}
             </p>
         </div>
 
-        <span class="text-xs font-mono px-3 py-1.5 rounded-xl bg-[#0a1424] text-[#8B9EB7] border border-[#1e3557]">
-            {{ $orders->total() }} {{ __('orders') }}
-        </span>
+        <!-- Filter Tabs -->
+        <div class="flex items-center gap-1.5 flex-wrap shrink-0">
+            @foreach($filters as $key => $label)
+                <a href="{{ route($lp.'customer.orders.index', ['status' => $key]) }}"
+                   class="px-3 py-1.5 rounded-lg text-xs font-medium transition-colors {{ ($statusFilter ?? 'all') === $key ? 'bg-[#E89725] text-[#0E1B2E] font-semibold' : 'bg-[#132238] text-[#8B9EB7] border border-[#1e3557] hover:text-white hover:bg-[#182a45]' }}">
+                    {{ $label }}
+                </a>
+            @endforeach
+        </div>
     </div>
 
-    <!-- Orders List -->
-    <div class="space-y-4">
+    <div class="space-y-3">
         @forelse($orders as $order)
-            <div class="p-6 rounded-2xl bg-[#132238] border border-[#1e3557] hover:border-[#E89725] transition flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm">
-                <div class="space-y-2">
+            @php
+                $storeLabels = $order->suborders->map(function ($sub) use ($isAr): string {
+                    $store = $isAr ? ($sub->store?->name_ar ?? $sub->store?->name_en ?? 'متجر') : ($sub->store?->name_en ?? $sub->store?->name_ar ?? 'Store');
+                    $market = $isAr ? ($sub->store?->market?->name_ar ?? $sub->store?->market?->name_en) : ($sub->store?->market?->name_en ?? $sub->store?->market?->name_ar);
+
+                    return $market ? "{$store} ({$market})" : $store;
+                })->unique()->implode(' · ');
+            @endphp
+            <div class="px-5 py-4 rounded-xl bg-[#132238] border border-[#1e3557] hover:bg-[#182a45]/40 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="space-y-1.5 min-w-0">
                     <div class="flex items-center gap-2 flex-wrap">
-                        <span class="font-mono font-bold text-sm text-[#E89725]">{{ $order->order_number }}</span>
-                        <span class="text-xs text-[#8B9EB7] font-mono">{{ $order->created_at->format('Y-m-d H:i') }}</span>
-                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-[#1e3557] text-[#34d399] border border-[#27446e]">
-                            {{ ucfirst($order->status) }}
+                        <span class="font-mono text-sm font-semibold text-white">{{ $order->order_number }}</span>
+                        <span class="px-2 py-0.5 rounded text-[11px] font-medium border {{ $order->statusBadgeClasses() }}">
+                            {{ $order->statusLabel() }}
                         </span>
+                        <span class="text-xs text-[#5D7290]">{{ $order->created_at?->format('M d, Y · h:i A') }}</span>
                     </div>
 
-                    <div class="text-xs text-[#8B9EB7]">
-                        {{ $order->suborders->count() }} {{ app()->getLocale() === 'ar' ? 'شحنات من محلات شارع عبد العزيز' : 'packages from street stores' }} ·
-                        <strong class="text-white font-mono text-sm">{{ number_format($order->total_amount, 2) }} {{ $currency }}</strong>
+                    <p class="text-xs text-slate-300 font-medium truncate">
+                        {{ $storeLabels ?: ($isAr ? 'متاجر شعبياتي المعتمدة' : 'Shaabyati Partner Stores') }}
+                    </p>
+
+                    <div class="flex flex-wrap items-center gap-2 text-xs text-[#8B9EB7]">
+                        <span>{{ $order->suborders->count() }} {{ $isAr ? 'شحنة متجر' : Str::plural('shipment', $order->suborders->count()) }}</span>
+                        <span>·</span>
+                        <span>{{ $order->paymentMethodLabel() }}</span>
+                        <span>·</span>
+                        <strong class="text-[#E89725] font-mono tabular-nums">
+                            {{ number_format((float) $order->total_amount, 2) }} {{ $order->currency ?? 'EGP' }}
+                        </strong>
                     </div>
                 </div>
 
-                <div class="flex items-center gap-3 self-end sm:self-center shrink-0">
+                <div class="shrink-0">
                     <a href="{{ route($lp.'customer.orders.show', $order->public_id) }}"
-                       class="px-4 py-2 rounded-xl text-xs font-bold bg-[#E89725] text-[#0E1B2E] hover:bg-[#f5a438] transition shadow-sm inline-flex items-center gap-1.5">
-                        <span>{{ app()->getLocale() === 'ar' ? 'تتبع مسار الشحنة' : 'Track Package' }}</span>
-                        <span>→</span>
+                       class="px-4 py-2 rounded-xl text-xs font-semibold bg-[#E89725] text-[#0E1B2E] hover:bg-[#d77a0a] transition-colors inline-flex items-center gap-1.5">
+                        <span>{{ $isAr ? 'تتبع وإدارة الطلب' : 'Track & Manage' }}</span>
+                        <span class="material-symbols-outlined text-base rtl-flip">arrow_forward</span>
                     </a>
                 </div>
             </div>
         @empty
-            <div class="p-12 text-center rounded-2xl bg-[#132238] border border-[#1e3557] space-y-3">
-                <p class="text-sm text-[#8B9EB7]">{{ app()->getLocale() === 'ar' ? 'لم تقم بإجراء أي طلبات حتى الآن.' : 'You have no past orders.' }}</p>
-                <div class="pt-2">
-                    <a href="{{ route($lp.'store.index') }}" class="px-5 py-2.5 rounded-xl font-bold text-xs bg-[#E89725] text-[#0E1B2E] inline-flex items-center gap-2">
-                        <span>{{ app()->getLocale() === 'ar' ? 'ابدأ التسوق من الشوارع التجارية' : 'Shop Iconic Streets' }}</span>
-                        <span>→</span>
-                    </a>
+            <div class="p-12 rounded-xl bg-[#132238] border border-[#1e3557] text-center space-y-4">
+                <div class="w-10 h-10 mx-auto rounded-xl bg-[#0a1424] border border-[#1e3557] flex items-center justify-center text-[#E89725]">
+                    <span class="material-symbols-outlined text-xl">inventory_2</span>
                 </div>
+                <p class="text-sm text-[#8B9EB7]">
+                    {{ $isAr ? 'لا توجد طلبات تطابق هذا الفلتر حالياً.' : 'No orders match this status filter yet.' }}
+                </p>
+                <a href="{{ route($lp.'store.index') }}" class="px-5 py-2 rounded-xl font-semibold text-xs bg-[#E89725] text-[#0E1B2E] hover:bg-[#d77a0a] transition-colors inline-flex items-center gap-2">
+                    {{ __('customer.nav.browse_store') }}
+                </a>
             </div>
         @endforelse
     </div>
 
     @if($orders->hasPages())
-        <div class="mt-4">
+        <div class="pt-2">
             {{ $orders->links() }}
         </div>
     @endif

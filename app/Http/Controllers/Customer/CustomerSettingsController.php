@@ -28,7 +28,6 @@ class CustomerSettingsController extends Controller
             'user' => $user,
             'ordersCount' => $ordersCount,
             'addressesCount' => $addressesCount,
-            'walletBalance' => 250.00,
             'preferences' => $user->preferences ?? [],
         ]);
     }
@@ -83,12 +82,14 @@ class CustomerSettingsController extends Controller
         $user->preferences = $prefs;
 
         if ($request->filled('new_password')) {
+            $hasPassword = ! empty($user->password_hash);
+
             $request->validate([
-                'current_password' => ['required', 'string'],
+                'current_password' => [$hasPassword ? 'required' : 'nullable', 'string'],
                 'new_password' => ['required', 'string', Password::min(8), 'confirmed'],
             ]);
 
-            if (! Hash::check($request->input('current_password'), $user->password_hash)) {
+            if ($hasPassword && ! Hash::check($request->input('current_password'), $user->password_hash)) {
                 return back()->withErrors(['current_password' => __('customer.messages.password_incorrect')]);
             }
 
@@ -106,15 +107,16 @@ class CustomerSettingsController extends Controller
     public function destroy(Request $request): RedirectResponse
     {
         $user = $request->user();
+        $hasPassword = ! empty($user->password_hash);
 
         $request->validate([
-            'current_password' => ['required', 'string'],
+            'current_password' => [$hasPassword ? 'required' : 'nullable', 'string'],
             'confirmation' => ['required', 'string', 'in:DELETE,delete,حذف'],
         ], [
             'confirmation.in' => __('customer.delete.confirmation_mismatch'),
         ]);
 
-        if (! Hash::check($request->input('current_password'), $user->password_hash)) {
+        if ($hasPassword && ! Hash::check($request->input('current_password'), $user->password_hash)) {
             return back()->withErrors(['current_password' => __('customer.messages.password_incorrect')]);
         }
 
@@ -127,8 +129,6 @@ class CustomerSettingsController extends Controller
         // Permanently remove customer account
         $user->delete();
 
-        $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
-
-        return redirect()->route($lp.'store.index')->with('success', __('customer.messages.account_deleted'));
+        return localized_redirect('store.index')->with('success', __('customer.messages.account_deleted'));
     }
 }

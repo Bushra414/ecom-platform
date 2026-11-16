@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Modules\Delivery\Enums\FuelType;
 use App\Modules\Delivery\Models\VehicleType;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -50,10 +49,7 @@ class VehicleTypeController extends Controller
 
         VehicleType::create($validated);
 
-        $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
-
-        return redirect()
-            ->route($lp.'admin.vehicle-types.index')
+        return localized_redirect('admin.vehicle-types.index')
             ->with('success', app()->getLocale() === 'ar' ? 'تمت إضافة فئة المركبة بنجاح.' : 'Vehicle category added successfully.');
     }
 
@@ -94,10 +90,7 @@ class VehicleTypeController extends Controller
 
         $vehicleType->update($validated);
 
-        $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
-
-        return redirect()
-            ->route($lp.'admin.vehicle-types.index')
+        return localized_redirect('admin.vehicle-types.index')
             ->with('success', app()->getLocale() === 'ar' ? 'تم تحديث فئة المركبة بنجاح.' : 'Vehicle category updated successfully.');
     }
 
@@ -112,4 +105,3 @@ class VehicleTypeController extends Controller
             : 'Vehicle type status updated successfully.');
     }
 }
-

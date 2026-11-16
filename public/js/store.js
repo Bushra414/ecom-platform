@@ -233,3 +233,363 @@ function initNavbarMegaMenus() {
     });
 }
 
+
+
+// Progressive Storefront Cart, Wishlist, Location Modal & Checkout Enhancements
+document.addEventListener('DOMContentLoaded', function () {
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+    const isArabic = document.documentElement.lang === 'ar' || document.documentElement.dir === 'rtl';
+
+    function showToast(message, isError) {
+        let toast = document.getElementById('shaabyati-toast');
+        if (!toast) {
+            toast = document.createElement('div');
+            toast.id = 'shaabyati-toast';
+            toast.className = 'fixed bottom-5 end-5 z-50 max-w-sm px-4 py-3 rounded-xl shadow-xl text-sm font-semibold transition-all duration-300 translate-y-2 opacity-0 pointer-events-none flex items-center gap-2';
+            document.body.appendChild(toast);
+        }
+
+        toast.className = 'fixed bottom-5 end-5 z-50 max-w-sm px-4 py-3 rounded-xl shadow-xl text-sm font-semibold transition-all duration-300 flex items-center gap-2 ' +
+            (isError ? 'bg-rose-600 text-white' : 'bg-[#0E1B2E] text-white border border-[#E89725]/40');
+        toast.textContent = message;
+
+        requestAnimationFrame(function () {
+            toast.classList.remove('translate-y-2', 'opacity-0');
+        });
+
+        clearTimeout(toast._hideTimer);
+        toast._hideTimer = setTimeout(function () {
+            toast.classList.add('translate-y-2', 'opacity-0');
+        }, 3200);
+    }
+
+    function updateHeaderCart(data) {
+        if (!data) {
+            return;
+        }
+        const countEl = document.getElementById('header-cart-count');
+        const subtotalEl = document.getElementById('header-cart-subtotal');
+        if (countEl && typeof data.count !== 'undefined') {
+            countEl.textContent = String(data.count);
+        }
+        if (subtotalEl && typeof data.subtotal !== 'undefined') {
+            const formatted = Number(data.subtotal).toLocaleString(isArabic ? 'ar-EG' : 'en-US', {
+                maximumFractionDigits: 0,
+            });
+            subtotalEl.textContent = (isArabic ? 'ج.م ' : 'EGP ') + formatted;
+        }
+    }
+
+    // 1. Progressive AJAX Add-to-Cart forms
+    document.querySelectorAll('form[data-ajax-cart-form]').forEach(function (form) {
+        if (form.dataset.redirectOnBuyNow === 'true') {
+            return;
+        }
+        form.addEventListener('submit', async function (event) {
+            const redirectInput = form.querySelector('input[name="redirect_to_checkout"][value="1"]');
+            if (redirectInput && !redirectInput.disabled) {
+                return;
+            }
+            event.preventDefault();
+
+            const submitBtn = form.querySelector('button[type="submit"]');
+            if (submitBtn) {
+                submitBtn.disabled = true;
+            }
+
+            try {
+                const response = await fetch(form.action, {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': csrfToken,
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                    body: new FormData(form),
+                });
+
+                const payload = await response.json().catch(function () { return {}; });
+
+                if (!response.ok) {
+                    const firstError = payload.errors
+                        ? Object.values(payload.errors).flat()[0]
+                        : (payload.message || (isArabic ? 'تعذرت إضافة المنتج للسلة.' : 'Could not add item to cart.'));
+                    showToast(firstError, true);
+                    return;
+                }
+
+                updateHeaderCart(payload.data);
+                showToast(payload.message || (isArabic ? 'تمت الإضافة للسلة.' : 'Added to cart.'), false);
+            } catch (e) {
+                form.submit();
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                }
+            }
+        });
+    });
+
+    // 2. Progressive AJAX Wishlist Toggle forms
+    document.querySelectorAll('form[data-ajax-wishlist-form]').forEach(function (form) {
+        form.addEventListener('submit', async function (event) {
+            event.preventDefault();
+
+            try {
+                const response = await fetch(form.action, {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': csrfToken,
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                    body: new FormData(form),
+                });
+
+                if (response.status === 401 || response.status === 419 || response.redirected) {
+                    const loginUrl = form.dataset.loginUrl;
+                    if (loginUrl) {
+                        window.location.href = loginUrl;
+                        return;
+                    }
+                    window.location.reload();
+                    return;
+                }
+
+                const payload = await response.json().catch(function () { return {}; });
+                if (!response.ok) {
+                    showToast(payload.message || (isArabic ? 'حدث خطأ.' : 'Action failed.'), true);
+                    return;
+                }
+
+                const saved = Boolean(payload.data && payload.data.saved);
+                const count = payload.data ? payload.data.count : null;
+                const badge = document.getElementById('header-wishlist-count');
+                if (badge && count !== null) {
+                    badge.textContent = String(count);
+                    badge.classList.toggle('opacity-70', Number(count) === 0);
+                }
+
+                const btn = form.querySelector('button[type="submit"]');
+                if (btn) {
+                    btn.setAttribute('aria-pressed', saved ? 'true' : 'false');
+                    btn.classList.toggle('text-error', saved);
+                    btn.classList.toggle('text-on-surface', !saved);
+                    const icon = btn.querySelector('.material-symbols-outlined');
+                    if (icon) {
+                        icon.style.fontVariationSettings = saved ? "'FILL' 1" : "'FILL' 0";
+                    }
+                }
+
+                showToast(payload.message || '', false);
+            } catch (e) {
+                form.submit();
+            }
+        });
+    });
+
+    // 3. Deliver-To Modal & Dependent City Select
+    const deliverTrigger = document.getElementById('deliver-to-trigger');
+    const deliverModal = document.getElementById('deliver-to-modal');
+    const deliverClose = document.getElementById('deliver-to-close');
+    const deliverCancel = document.getElementById('deliver-to-cancel');
+
+    function closeDeliverModal() {
+        if (deliverModal) {
+            deliverModal.classList.add('hidden');
+            deliverModal.classList.remove('flex');
+        }
+    }
+
+    if (deliverTrigger && deliverModal) {
+        deliverTrigger.addEventListener('click', function () {
+            deliverModal.classList.remove('hidden');
+            deliverModal.classList.add('flex');
+        });
+        deliverClose?.addEventListener('click', closeDeliverModal);
+        deliverCancel?.addEventListener('click', closeDeliverModal);
+        deliverModal.addEventListener('click', function (e) {
+            if (e.target === deliverModal) {
+                closeDeliverModal();
+            }
+        });
+    }
+
+    document.querySelectorAll('[data-governorate-cities]').forEach(function (container) {
+        let citiesMap = {};
+        try {
+            citiesMap = JSON.parse(container.getAttribute('data-governorate-cities') || '{}');
+        } catch (e) {
+            citiesMap = {};
+        }
+
+        const govSelect = container.querySelector('select[name$="governorate_id"]');
+        const citySelect = container.querySelector('select[name$="city_id"]');
+        if (!govSelect || !citySelect) {
+            return;
+        }
+
+        const initialCity = citySelect.dataset.selectedCity || '';
+        const placeholder = citySelect.options[0]?.textContent || (isArabic ? 'اختر المدينة...' : 'Select City...');
+
+        function populateCities(govId, selectedCityId) {
+            const cities = citiesMap[String(govId)] || [];
+            citySelect.innerHTML = '';
+            const defaultOpt = document.createElement('option');
+            defaultOpt.value = '';
+            defaultOpt.textContent = placeholder;
+            citySelect.appendChild(defaultOpt);
+
+            cities.forEach(function (city) {
+                const opt = document.createElement('option');
+                opt.value = String(city.id);
+                opt.textContent = city.name;
+                if (String(city.id) === String(selectedCityId)) {
+                    opt.selected = true;
+                }
+                citySelect.appendChild(opt);
+            });
+        }
+
+        if (govSelect.value) {
+            populateCities(govSelect.value, initialCity);
+        }
+
+        govSelect.addEventListener('change', function () {
+            populateCities(govSelect.value, '');
+            const parentForm = govSelect.closest('form');
+            if (parentForm) {
+                parentForm.querySelectorAll('input[type="radio"][name="address_id"]').forEach(function (r) {
+                    r.checked = false;
+                });
+            }
+        });
+    });
+
+    // 4. Multi-Store Checkout Live Address Toggle & Shipping Quote Sync
+    const checkoutForm = document.getElementById('checkout-form');
+    if (checkoutForm) {
+        const quoteUrl = checkoutForm.dataset.quoteUrl;
+        const newAddressPanel = document.getElementById('new-address-panel');
+        const newAddressInputs = newAddressPanel ? newAddressPanel.querySelectorAll('input, select, textarea') : [];
+        const useNewAddressToggle = document.getElementById('use-new-address-radio');
+        const addressRadios = checkoutForm.querySelectorAll('input[name="address_id"]');
+
+        function syncNewAddressMode() {
+            const hasCheckedSaved = Array.from(addressRadios).some(function (r) {
+                return r.checked && r.value !== '';
+            });
+            const showNew = !hasCheckedSaved;
+
+            if (newAddressPanel) {
+                newAddressPanel.classList.toggle('hidden', !showNew);
+            }
+            newAddressInputs.forEach(function (el) {
+                el.disabled = !showNew;
+            });
+        }
+
+        addressRadios.forEach(function (radio) {
+            radio.addEventListener('change', function () {
+                if (useNewAddressToggle && radio.value !== '') {
+                    useNewAddressToggle.checked = false;
+                }
+                syncNewAddressMode();
+                refreshCheckoutQuote();
+            });
+        });
+
+        useNewAddressToggle?.addEventListener('change', function () {
+            if (useNewAddressToggle.checked) {
+                addressRadios.forEach(function (r) { r.checked = false; });
+            }
+            syncNewAddressMode();
+            refreshCheckoutQuote();
+        });
+
+        checkoutForm.querySelectorAll('.checkout-store-fulfillment').forEach(function (radio) {
+            radio.addEventListener('change', refreshCheckoutQuote);
+        });
+
+        async function refreshCheckoutQuote() {
+            if (!quoteUrl) {
+                return;
+            }
+
+            const selectedAddress = Array.from(addressRadios).find(function (r) { return r.checked && r.value !== ''; })?.value || null;
+            const fulfillments = {};
+            checkoutForm.querySelectorAll('.checkout-store-fulfillment:checked').forEach(function (r) {
+                const storeId = r.dataset.storeId;
+                if (storeId) {
+                    fulfillments[storeId] = r.value;
+                }
+            });
+
+            try {
+                const res = await fetch(quoteUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': csrfToken,
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                    body: JSON.stringify({
+                        address_id: selectedAddress ? Number(selectedAddress) : null,
+                        fulfillments: fulfillments,
+                    }),
+                });
+
+                const payload = await res.json().catch(function () { return null; });
+                if (!res.ok || !payload || !payload.data) {
+                    return;
+                }
+
+                const q = payload.data;
+                const formatCurrency = function (v) {
+                    return (isArabic ? 'ج.م ' : 'EGP ') + Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                };
+
+                const subtotalEl = document.getElementById('checkout-subtotal');
+                const shippingEl = document.getElementById('checkout-shipping');
+                const totalEl = document.getElementById('checkout-total');
+                if (subtotalEl) { subtotalEl.textContent = formatCurrency(q.subtotal); }
+                if (shippingEl) { shippingEl.textContent = Number(q.shipping_fee) === 0 ? (isArabic ? 'مجاني (استلام من المتجر)' : 'FREE (Store Pickup)') : formatCurrency(q.shipping_fee); }
+                if (totalEl) { totalEl.textContent = formatCurrency(q.total_amount); }
+
+                (q.stores || []).forEach(function (s) {
+                    const shipEl = document.querySelector('[data-store-shipping="' + s.store_id + '"]');
+                    if (shipEl) {
+                        if (s.fulfillment_type === 'store_pickup') {
+                            shipEl.textContent = isArabic ? 'مجاني (استلام من المتجر)' : 'FREE (Store Pickup)';
+                        } else {
+                            const dist = s.distance_km ? ' (' + Number(s.distance_km).toFixed(1) + ' km)' : '';
+                            shipEl.textContent = formatCurrency(s.shipping_fee) + dist;
+                        }
+                    }
+                });
+
+                const cashInStoreInput = checkoutForm.querySelector('input[name="payment_method"][value="cash_in_store"]');
+                const cashOnDeliveryInput = checkoutForm.querySelector('input[name="payment_method"][value="cash_on_delivery"]');
+                const allowed = (q.allowed_payment_methods || []).map(function (m) { return m.value; });
+
+                if (cashInStoreInput) {
+                    const canCashInStore = allowed.includes('cash_in_store');
+                    cashInStoreInput.disabled = !canCashInStore;
+                    const card = cashInStoreInput.closest('label');
+                    if (card) {
+                        card.classList.toggle('opacity-50', !canCashInStore);
+                        card.classList.toggle('cursor-not-allowed', !canCashInStore);
+                    }
+                    if (!canCashInStore && cashInStoreInput.checked && cashOnDeliveryInput) {
+                        cashOnDeliveryInput.checked = true;
+                    }
+                }
+            } catch (e) {
+                // Keep server-rendered initial quote on transient error
+            }
+        }
+
+        syncNewAddressMode();
+    }
+});

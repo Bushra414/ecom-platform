@@ -61,6 +61,8 @@ class OrderFulfillmentService
                 $this->recordPlatformCommission($suborder);
             }
 
+            $suborder->order?->recalculateStatusFromSuborders();
+
             return $suborder->fresh(['statusHistory', 'financialLedgers', 'store', 'order']);
         });
     }
@@ -230,8 +232,8 @@ class OrderFulfillmentService
 
         $paymentMethod = $suborder->order?->payment_method ?? 'cash_on_delivery';
 
-        if ($paymentMethod === 'cash_on_delivery') {
-            // Reversing COD: Reduce merchant's COD debt to platform
+        if (in_array($paymentMethod, ['cash_on_delivery', 'cash_in_store'], true)) {
+            // Reversing cash collection order: reduce merchant's cash commission debt to platform.
             $newRunningCodDebt = max(0, $currentRunningCodDebt - $commissionReversed);
 
             MerchantFinancialLedger::create([

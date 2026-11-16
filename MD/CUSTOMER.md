@@ -183,3 +183,24 @@ The Customer Experience is discovery-led, modern, and transparent. It connects o
 - **Pages:** About Shopping Streets Egypt, How Commercial Districts Work, Terms of Service, Privacy Policy, 14-Day Return & Refund Policy, Nationwide Delivery Coverage, Contact Us.
 - **Contents:** Accurate bilingual legal terms reflecting actual operations in Egypt.
 
+
+
+---
+
+## Implementation Reality & Route Mapping (As of Nov 2026 · Commit `6fba5cc`)
+
+> Authenticated customer portal routes live under **`/customer/*`** (`16` EN+AR routes), NOT `/account/*`. Public browsing routes are served by `StorefrontController`, `MarketController`, and `CheckoutController`.
+
+### What Is Live & DB-Backed vs Static Prototype
+
+| Flow / Route | Controller / Service | Current Status |
+|---|---|---|
+| **Sliding Auth (`/login`, `/register`)** | `AuthController` (`showLogin`, `showRegister`, `login`, `register`) | **Implemented & Tested** (bilingual sliding panel UI) |
+| **District Discovery (`/markets`, `/markets/{slug}`)** | `MarketController` | **Implemented & DB-Backed** |
+| **Store & Product Detail (`/stores/{slug}`, `/products/{slug}`)** | `StorefrontController` | **Implemented & DB-Backed** (active offers, variants, store info) |
+| **Homepage & Categories (`/`, `/store`, `/categories*`)** | `StorefrontController` + `StoreCatalogService` | **Hybrid (Curated Demo Catalog + Live DB Attributes)** — homepage sections (`store/sections/*`) & `/categories*` grids render curated arrays in `StoreCatalogService` enriched with live DB `CategoryAttribute` filter definitions; homepage `Add to Cart` buttons are static UI buttons (`type="button"`). |
+| **Cart, Checkout & Confirmation (`/cart`, `/checkout`, `/checkout/confirmation/{order}`)** | `CheckoutController` | **Static UI Prototype** — renders hardcoded sample cart/checkout HTML (`ORD-SHB-9841`, `PK-8402`); no DB cart persistence, stock reservation, delivery fee quote wiring, or payment gateway integration yet. |
+| **Customer Hub (`/customer/dashboard`)** | `Customer\DashboardController` | **Implemented** (real `Order` & `CustomerAddress` queries; `walletBalance = 250.00` is currently hardcoded in controller). |
+| **Customer Orders (`/customer/orders`, `/customer/orders/{order}`)** | `Customer\CustomerOrderController` | **Implemented & DB-Backed** |
+| **Customer Settings (`/customer/settings`)** | `Customer\CustomerSettingsController` | **Implemented (Streamlined to 3 Cards)** — Profile Update (`/profile`), Security/Password (`/security`), and Delete Account (`/delete-account`). Commercial preferences, notification toggles, and GDPR export sections were intentionally removed (`CustomerSettingsTest`). |
+| **Spec-Only (Not Built Yet)** | `/saved`, `/explore`, `/search`, `/offers/{id}`, `/account/returns` submission form, customer reviews UI, saved wallet/cards management | **Not Implemented** |

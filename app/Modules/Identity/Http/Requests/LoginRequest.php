@@ -12,6 +12,26 @@ class LoginRequest extends FormRequest
     }
 
     /**
+     * Normalize HTML checkbox boolean inputs such as "on" and "off".
+     */
+    protected function prepareForValidation(): void
+    {
+        if (! $this->has('remember')) {
+            return;
+        }
+
+        $remember = $this->input('remember');
+
+        if (is_string($remember)) {
+            $normalized = filter_var(trim($remember), FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+
+            if ($normalized !== null) {
+                $this->merge(['remember' => $normalized]);
+            }
+        }
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function rules(): array

@@ -298,3 +298,19 @@ All merchant capabilities are exposed as clean REST endpoints under `/api/v1`:
 - [x] **Rate Limiting:** OTP requests and authentication attempts are throttled to prevent brute-force attacks.
 - [x] **Cross-Tenant Protection:** Sanctum token requests are verified against merchant ownership policies. Attempting to modify another merchant's store yields a `403 Forbidden`.
 
+
+
+---
+
+## Recent Merchant Platform Capabilities Update (As of Nov 2026 · Commit `6fba5cc`)
+
+The following web workspace capabilities are live in `/merchant`:
+
+1. **Multi-Store Branch Management & Switcher:** Merchants operating multiple branches can create/edit branches under `/merchant/stores` and switch active store scope across Dashboard, Products, and Orders (`POST /merchant/stores/{store}/switch`).
+2. **Dual Catalog Creation & Copy-on-Write Protection:**
+   - **Method A (Create & Propose):** Propose new product specs + commercial offer (`POST /merchant/products/create`).
+   - **Method B (Claim Canonical):** Attach an offer directly to an approved shared catalog item (`POST /merchant/products/claim`).
+   - **Copy-on-Write Isolation:** Editing core product/variant attributes on a shared canonical product safely clones into a merchant-scoped record without mutating other merchants' listings.
+3. **Duplicate Offer Workflow:** Any existing listing can be cloned via `GET /merchant/products/{listing}/duplicate`, pre-filling the offer creation screen so the merchant can quickly adjust specs, color, or pricing for a variant listing.
+4. **Bilingual Color Engine & Dynamic Category Attributes:** Listings support Arabic/English color swatch presets (`colors` JSON + hex codes) and category-specific dynamic attributes loaded via `/merchant/products/category-attributes/{category}`.
+5. **6-Digit Delivery OTP & COD vs Online Financial Ledger:** Store order preparation and handoff verify the customer's 6-digit OTP (`POST /merchant/orders/{suborder}/verify-delivery-otp`), support dispute responses, and record immutable commission debt (`COD`) vs order credits (`Online`) in `MerchantFinancialLedger` (`/merchant/finance`).

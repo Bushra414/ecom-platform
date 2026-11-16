@@ -10,7 +10,7 @@ trait HasActiveStore
 {
     protected function getMerchant(Request $request): ?Merchant
     {
-        return $request->user()?->merchantMemberships()->with('merchant.stores')->first()?->merchant;
+        return $request->user()?->activeMerchant();
     }
 
     protected function getActiveStore(Request $request, ?Merchant $merchant = null): ?Store

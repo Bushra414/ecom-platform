@@ -236,9 +236,7 @@ class ProductController extends Controller
             abort(404, 'Product listing not found.');
         }
 
-        $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
-
-        return redirect()->route($lp.'merchant.products.create', ['duplicate' => $listing->public_id]);
+        return localized_redirect('merchant.products.create', ['duplicate' => $listing->public_id]);
     }
 
     /**
@@ -251,10 +249,9 @@ class ProductController extends Controller
     ): RedirectResponse {
         $merchant = $this->getMerchant($request);
         $activeStore = $this->getActiveStore($request, $merchant);
-        $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
 
         if (! $activeStore) {
-            return redirect()->route($lp.'merchant.stores.index')
+            return localized_redirect('merchant.stores.index')
                 ->with('error', __('يرجى تحديد أو إنشاء متجر أولاً.'));
         }
 
@@ -348,7 +345,7 @@ class ProductController extends Controller
 
         $createListingAction->execute($activeStore, $request->user(), $listingData);
 
-        return redirect()->route($lp.'merchant.products.index')
+        return localized_redirect('merchant.products.index')
             ->with('success', __('تم إنشاء المنتج بنجاح وإرساله للمراجعة والاعتماد في الكتالوج!'));
     }
 
@@ -359,14 +356,13 @@ class ProductController extends Controller
     {
         $merchant = $this->getMerchant($request);
         $activeStore = $this->getActiveStore($request, $merchant);
-        $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
 
         if (! $activeStore) {
             if ($request->expectsJson()) {
                 return response()->json(['success' => false, 'message' => __('يرجى تحديد أو إنشاء متجر أولاً.')], 403);
             }
 
-            return redirect()->route($lp.'merchant.stores.index')
+            return localized_redirect('merchant.stores.index')
                 ->with('error', __('يرجى تحديد أو إنشاء متجر أولاً.'));
         }
 
@@ -421,11 +417,11 @@ class ProductController extends Controller
                 'success' => true,
                 'message' => $successMsg,
                 'listing_id' => $listing->id,
-                'edit_url' => route($lp.'merchant.products.edit', $listing),
+                'edit_url' => localized_route('merchant.products.edit', $listing),
             ]);
         }
 
-        return redirect()->route($lp.'merchant.products.index')
+        return localized_redirect('merchant.products.index')
             ->with('success', $successMsg);
     }
 
@@ -644,7 +640,6 @@ class ProductController extends Controller
     public function update(Request $request, Listing $listing): RedirectResponse
     {
         $merchant = $this->getMerchant($request);
-        $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
 
         if (! $merchant || $listing->merchant_id !== $merchant->id || $listing->status === ListingStatus::Rejected) {
             abort(404, 'Product listing not found.');
@@ -808,7 +803,7 @@ class ProductController extends Controller
             ]);
         });
 
-        return redirect()->route($lp.'merchant.products.index')
+        return localized_redirect('merchant.products.index')
             ->with('success', __('تم تحديث تفاصيل المنتج وعرض السعر بنجاح دون أي تعارض مع المتاجر الأخرى.'));
     }
 

@@ -136,3 +136,31 @@ The Admin Console unifies day-to-day marketplace operations (queues, moderation,
   - *System Health:* Laravel queues, failed jobs table, Redis cache, Meilisearch index sync, database connection pool.
 - **Actions:** Update system configuration with audit log, test integration connectivity, retry failed queue jobs, revoke operator sessions.
 
+
+
+---
+
+## Implementation Reality & Route Mapping (As of Nov 2026 · Commit `6fba5cc`)
+
+> All `/admin/*` web routes are wrapped in `auth` + `EnsureAdminAccess` (returning HTTP `404` for non-admin sessions) and localized across `/` (EN) and `/ar/*` (AR), totaling **`176` registered admin routes**.
+
+### Implemented vs Incomplete Admin Modules
+
+| Module / Screen | Implemented Routes & Controller | Status & Notes |
+|---|---|---|
+| **Auth** | `GET/POST /admin/login`, `POST /admin/logout` (`AdminAuthController`) | **Implemented** |
+| **Executive Dashboard** | `GET /admin/dashboard` (`DashboardController@index`) | **Implemented** (DB KPI metrics) |
+| **Operations Work Queue** | `GET /admin/work-queue` (`WorkQueueController@index`) | **Implemented** (tabs: `all`, `kyc`, `listings`, `proposals`, `refunds`) |
+| **Merchant KYC Verification** | `GET /admin/merchants/verification`, `/verification/{merchant}`, `POST .../decide`, private doc `preview`/`download` (`MerchantVerificationController`, `MerchantDocumentAccessController`) | **Implemented** *(Note: route uses `/admin/merchants/verification`, not `/admin/merchant-verification`)* |
+| **Product Offer Moderation** | `GET /admin/products/approval`, `/approval/{listing}`, `POST .../decide` (`ProductApprovalController`), `GET /admin/products` | **Implemented** *(Note: route uses `/admin/products/approval`, not `/admin/listings`)* |
+| **Catalog Proposals Queue** | `GET /admin/catalog-proposals` (`CatalogProposalController@index`) | **Index-Only UI** — lists DB proposals; `Approve as Canonical` and `Merge Duplicate` buttons in view are currently `type="button"` placeholders without backend endpoints |
+| **Centralized Taxonomy Hub** | `/admin/taxonomy`, `/admin/taxonomy/store-types/*`, `/admin/taxonomy/categories/*`, `/admin/taxonomy/attributes/*` (`TaxonomyController`) | **Implemented** (full CRUD across store types, categories, and dynamic filter attributes) |
+| **Commercial Districts (Phase 1)** | `/admin/markets/*` CRUD + `toggle-status`, `/admin/markets/requests/*` (`index`, `show`, `approve`, `reject`) (`MarketDistrictController`) | **Implemented** — decoupled from delivery eligibility; `CreateMarketFromRequest` converts requests |
+| **Open Delivery Overview (Phases 2–3)** | `GET /admin/delivery` (`DeliveryOverviewController@index`) | **Implemented** |
+| **Drivers & Vehicles (Phase 2)** | `/admin/drivers/*` CRUD + `verify`, `reject`, `suspend`, `reactivate`, `POST /admin/drivers/{driver}/vehicles`, `/admin/driver-vehicles/{vehicle}/*` (`show`, `verify`, `reject`, `suspend`) (`DriverController`, `DriverVehicleController`) | **Implemented** |
+| **Vehicle Types (Phase 2)** | `/admin/vehicle-types/*` (`index`, `create`, `store`, `show`, `edit`, `update`, `toggle-active`) (`VehicleTypeController`) | **Implemented** *(note `show()` controller method exists, while Blade views exist for `index`, `create`, `edit`)* |
+| **Delivery Pricing & Simulator (Phase 3)** | `/admin/delivery/pricing/*` CRUD + `set-active` + `GET /admin/delivery/pricing/preview` (`DeliveryPricingController`) | **Implemented** (`PricingCalculatorService` breakdown & clamping) |
+| **Proximity Matching & Simulator (Phase 3)** | `/admin/delivery/matching/*` CRUD + `set-active` + `GET /admin/delivery/matching/preview` (`DeliveryMatchingController`) | **Implemented** (`ProximityMatchingService`; uses synthetic/override driver coordinates until mobile GPS telemetry exists) |
+| **Orders, Refunds, Settlements** | `GET /admin/orders` (`AdminOrderController`), `GET /admin/refunds` (`AdminRefundController`), `GET /admin/settlements` (`AdminSettlementController`) | **Index-Only UI** — paginated DB lists & status tabs only; no detail/action workflows wired yet |
+| **Platform Settings** | `GET /admin/settings` (`AdminSettingsController@index`) | **Static Display UI** — renders hardcoded values (`14 days`, `20%`, `50 EGP`) with non-submitting button |
+| **Spec-Only Screens (Not Built)** | Full Merchant list (`ADM-05`), Stores list (`ADM-07`), Payments (`ADM-14`), Ledger (`ADM-16`), Customers (`ADM-17`), Reviews (`ADM-18`), Support (`ADM-19`), Driver Wallets/Payouts | **Not Implemented** |

@@ -3,13 +3,19 @@
 namespace App\Http\Controllers\Customer;
 
 use App\Http\Controllers\Controller;
-use App\Modules\Orders\Models\CustomerAddress;
+use App\Modules\Catalog\Models\ProductReview;
+use App\Modules\Catalog\Models\Wishlist;
 use App\Modules\Orders\Models\Order;
+use App\Modules\Orders\Services\CustomerAddressService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
+    public function __construct(
+        private readonly CustomerAddressService $addressService,
+    ) {}
+
     /**
      * Display the customer account hub (C-17).
      */
@@ -17,19 +23,36 @@ class DashboardController extends Controller
     {
         $user = $request->user();
 
-        $orders = Order::where('customer_id', $user->id)
-            ->with(['suborders.store'])
-            ->latest()
+        $orders = Order::query()
+            ->ownedBy($user)
+            ->with(['suborders.store.market', 'items'])
+            ->latest('id')
             ->take(5)
             ->get();
 
-        $addresses = CustomerAddress::where('user_id', $user->id)->get();
+        $addresses = $this->addressService->listForUser($user);
+
+        $ordersCount = Order::query()->ownedBy($user)->count();
+        $activeOrdersCount = Order::query()
+            ->ownedBy($user)
+            ->whereNotIn('status', ['completed', 'cancelled'])
+            ->count();
+        $totalSpent = round((float) Order::query()
+            ->ownedBy($user)
+            ->where('status', '!=', 'cancelled')
+            ->sum('total_amount'), 2);
+        $wishlistCount = Wishlist::query()->ownedBy($user)->count();
+        $reviewsCount = ProductReview::query()->ownedBy($user)->count();
 
         return view('customer.dashboard', [
             'user' => $user,
             'orders' => $orders,
             'addresses' => $addresses,
-            'walletBalance' => 250.00,
+            'ordersCount' => $ordersCount,
+            'activeOrdersCount' => $activeOrdersCount,
+            'totalSpent' => $totalSpent,
+            'wishlistCount' => $wishlistCount,
+            'reviewsCount' => $reviewsCount,
         ]);
     }
 }

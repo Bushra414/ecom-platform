@@ -101,6 +101,9 @@ class MultiStoreManagementTest extends TestCase
             'name_ar' => 'فرع مدينة نصر',
             'name_en' => 'Nasr City Branch',
             'address_text' => 'شارع مكرم عبيد',
+            'plus_code' => '8G4P2QC9+XX',
+            'latitude' => 30.0552,
+            'longitude' => 31.3321,
         ]);
 
         $postResponse->assertRedirect('/merchant/stores');
@@ -108,6 +111,10 @@ class MultiStoreManagementTest extends TestCase
 
         $this->assertEquals(2, $merchant->stores()->count());
         $store2 = Store::where('name_ar', 'فرع مدينة نصر')->firstOrFail();
+        $this->assertDatabaseHas('store_locations', [
+            'store_id' => $store2->id,
+            'plus_code' => '8G4P2QC9+XX',
+        ]);
 
         // 3. Switch back to Store 1
         $switchResponse = $this->actingAs($user)->post("/merchant/stores/{$store1->public_id}/switch");
@@ -149,6 +156,7 @@ class MultiStoreManagementTest extends TestCase
             'market_id' => $market->id,
             'district' => 'الموسكي',
             'address_text' => '٢٥ شارع عبد العزيز التجاري، الدور الأرضي',
+            'plus_code' => '8G4P3RD8+YY',
             'latitude' => 30.051234,
             'longitude' => 31.249876,
             'contact_phone' => '+201099887766',
@@ -171,6 +179,7 @@ class MultiStoreManagementTest extends TestCase
         $this->assertDatabaseHas('store_locations', [
             'store_id' => $store->id,
             'address_text' => '٢٥ شارع عبد العزيز التجاري، الدور الأرضي',
+            'plus_code' => '8G4P3RD8+YY',
             'latitude' => 30.051234,
             'longitude' => 31.249876,
         ]);

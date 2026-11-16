@@ -11,7 +11,7 @@
     $user = auth()->user();
 @endphp
 
-<div class="bg-[#0E1B2E] min-h-[calc(100vh-140px)] py-6 sm:py-8 text-[#F0F4F1] antialiased">
+<div class="bg-[#0E1B2E] min-h-[calc(100vh-140px)] py-6 text-[#F0F4F1] antialiased">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         <!-- Mobile Header Bar & Drawer Trigger -->
@@ -37,26 +37,6 @@
             </button>
         </div>
 
-        <!-- Mobile Horizontal Quick Bar -->
-        <div class="lg:hidden flex items-center gap-2 overflow-x-auto pb-3 mb-6 scrollbar-none text-xs">
-            <a href="{{ route($lp.'customer.dashboard') }}"
-                class="px-3.5 py-1.5 rounded-xl whitespace-nowrap font-medium transition-colors {{ request()->routeIs('*customer.dashboard*') ? 'bg-[#E89725] text-[#0E1B2E] font-bold' : 'bg-[#132238] text-[#8B9EB7] border border-[#1e3557]' }}">
-                {{ __('customer.nav.dashboard') }}
-            </a>
-            <a href="{{ route($lp.'customer.orders.index') }}"
-                class="px-3.5 py-1.5 rounded-xl whitespace-nowrap font-medium transition-colors {{ request()->routeIs('*customer.orders*') ? 'bg-[#E89725] text-[#0E1B2E] font-bold' : 'bg-[#132238] text-[#8B9EB7] border border-[#1e3557]' }}">
-                {{ __('customer.nav.orders') }}
-            </a>
-            <a href="{{ route($lp.'customer.settings.index') }}"
-                class="px-3.5 py-1.5 rounded-xl whitespace-nowrap font-medium transition-colors {{ request()->routeIs('*customer.settings*') ? 'bg-[#E89725] text-[#0E1B2E] font-bold' : 'bg-[#132238] text-[#8B9EB7] border border-[#1e3557]' }}">
-                {{ __('customer.nav.settings') }}
-            </a>
-            <a href="{{ route($lp.'store.index') }}"
-                class="px-3.5 py-1.5 rounded-xl whitespace-nowrap font-medium bg-[#132238] text-[#8B9EB7] border border-[#1e3557] hover:text-white">
-                {{ __('customer.nav.browse_store') }}
-            </a>
-        </div>
-
         <!-- Mobile Drawer Backdrop -->
         <div id="customer-drawer-backdrop" class="fixed inset-0 bg-black/70 z-40 hidden backdrop-blur-sm transition-opacity"></div>
 
@@ -75,7 +55,7 @@
         </div>
 
         <!-- Desktop Two-Column Layout -->
-        <div class="flex flex-col lg:flex-row gap-8 items-start">
+        <div class="flex flex-col lg:flex-row gap-6 items-start">
             <!-- Desktop Sidebar -->
             <aside class="hidden lg:block w-72 lg:w-80 shrink-0 sticky top-28 self-start">
                 @include('customer.components.sidebar')
@@ -85,22 +65,22 @@
             <main class="flex-1 min-w-0 w-full space-y-6">
                 <!-- Flash Messages -->
                 @if(session('success'))
-                    <div class="p-4 rounded-2xl bg-emerald-950/60 border border-emerald-500/40 text-emerald-200 text-xs flex items-center justify-between gap-3 shadow-lg">
+                    <div class="pl-4 pr-3 py-3 rounded-xl bg-emerald-950/40 border border-emerald-500/20 border-l-2 border-l-emerald-500 text-emerald-200 text-xs flex items-center justify-between gap-3">
                         <div class="flex items-center gap-2.5">
-                            <svg class="w-5 h-5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                 <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
                                 <polyline points="22 4 12 14.01 9 11.01"></polyline>
                             </svg>
                             <span class="font-medium">{{ session('success') }}</span>
                         </div>
-                        <button type="button" onclick="this.parentElement.remove()" class="text-emerald-400 hover:text-white">✕</button>
+                        <button type="button" onclick="this.parentElement.remove()" class="text-emerald-400 hover:text-white transition-colors">✕</button>
                     </div>
                 @endif
 
                 @if(session('error') || $errors->any())
-                    <div class="p-4 rounded-2xl bg-red-950/60 border border-red-500/40 text-red-200 text-xs space-y-1 shadow-lg">
+                    <div class="pl-4 pr-3 py-3 rounded-xl bg-red-950/40 border border-red-500/20 border-l-2 border-l-red-500 text-red-200 text-xs space-y-1">
                         <div class="flex items-center gap-2.5 font-bold">
-                            <svg class="w-5 h-5 text-red-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <svg class="w-4 h-4 text-red-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                 <circle cx="12" cy="12" r="10"></circle>
                                 <line x1="12" y1="8" x2="12" y2="12"></line>
                                 <line x1="12" y1="16" x2="12.01" y2="16"></line>

@@ -146,3 +146,30 @@ Amounts are **snapshotted** at order placement, including applied tax rules, mer
 - Total refunds never exceed captured amount; double-entry postings always balance.
 - Settlement allocation cannot pay the same liability twice; late refund creates adjustment.
 - Catalog merges preserve listing ownership and order snapshots.
+
+
+---
+
+## Implementation Reality & Migration Reconciliation (As of Nov 2026)
+
+> The schema below documents what is **actually migrated** across all **`17` consolidated migration files (`68` tables)** in `database/migrations/`, and how it compares to the early design blueprint above.
+
+### Active Database Tables by Domain (`68` Tables)
+
+| Domain | Implemented Tables | Notes / Divergences from Blueprint |
+|---|---|---|
+| **Laravel Core, Auth, OTP & RBAC (16)** | `users`, `password_reset_tokens`, `sessions`, `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs`, `notifications`, `personal_access_tokens`, `permissions`, `roles`, `model_has_permissions`, `model_has_roles`, `role_has_permissions`, `otp_challenges` | `users` includes `google_id`, `avatar`, and `preferences` directly in `0001_01_01_000000_create_users_table`; OTP and notifications grouped in `2026_10_29_000001_create_otp_challenges_and_notifications_tables`. |
+| **Geography & Commercial Districts (5)** | `governorates`, `cities`, `markets`, `market_categories`, `market_addition_requests` | Blueprint `market_boundaries` not created separately; `markets` includes coordinates, `boundary_coordinates` JSON, banner/hours fields, and `market_categories` inside `2026_10_29_000004_create_markets_tables`. |
+| **Taxonomy & Canonical Catalog (9)** | `categories`, `brands`, `store_types`, `store_type_categories`, `category_attributes`, `products`, `product_categories`, `product_variants`, `product_attribute_values` | `store_types`, `store_type_categories`, and `category_attributes` run in `2026_10_29_000003_create_categories_brands_and_store_types_tables` before `stores`; `products.colors`, variant color/hex, and `product_attribute_values` live in `2026_10_29_000007_create_products_and_variants_tables`. |
+| **Merchants & Onboarding (6)** | `merchants`, `merchant_members`, `merchant_categories`, `merchant_documents`, `merchant_verification_reviews`, `onboarding_progress` | Consolidated into `2026_10_29_000005_create_merchants_and_onboarding_tables`. |
+| **Stores (6)** | `stores`, `store_locations`, `store_hours`, `store_categories`, `store_media`, `store_verification_reviews` | `stores` includes `store_type_id`, geography FKs, verification status, media/license keys, and `store_verification_reviews` inline in `2026_10_29_000006_create_stores_tables`. |
+| **Listings, Proposals & Inventory (7)** | `listings`, `listing_media`, `listing_warranties`, `listing_status_history`, `product_match_requests`, `catalog_proposals`, `inventory_movements` | Consolidated into `2026_10_29_000008_create_listings_and_inventory_tables`; stock is held on `listings.stock_quantity` with immutable `inventory_movements` log. |
+| **Open Delivery Operations (6)** | `drivers`, `vehicle_types`, `driver_vehicles`, `delivery_pricing_configs`, `delivery_matching_configs`, `delivery_price_estimates` | Supersedes blueprint static `delivery_zones` / `store_delivery_zones`; consolidated into `2026_10_29_000009_create_delivery_and_drivers_tables` before orders so `suborders` can reference `delivery_price_estimates` inline. |
+| **Orders, Fraud/OTP & Ledger (9)** | `customer_addresses`, `orders`, `suborders`, `suborder_status_history`, `order_items`, `refund_requests`, `settlements`, `platform_commission_configs`, `merchant_financial_ledgers` | Blueprint `user_addresses` -> **`customer_addresses`**; `merchant_orders` -> **`suborders`**. `2026_10_29_000010_create_orders_and_checkout_tables` includes `delivery_otp`, cancellation fields, `delivery_price_estimate_id`, and `suborder_status_history`; `2026_10_29_000011_create_finance_and_ledger_tables` includes merchant dispute fields, settlements, and ledgers. |
+| **Customer Engagement (4)** | `carts`, `cart_items`, `wishlists`, `product_reviews` | Consolidated into `2026_10_29_000012_create_customer_engagement_tables`. |
+
+### Schema Areas Not Yet Migrated
+- Atomic checkout stock reservation tables (`inventory_reservations`)
+- Online payment gateway transactions & webhook idempotency logs
+- Driver wallets, cash collection reconciliation, & live GPS location stream tables (deferred until Driver Mobile App phase)
+- Product Q&A and support ticket tables

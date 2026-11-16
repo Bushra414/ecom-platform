@@ -145,3 +145,19 @@ Define a single deployment migration protocol, zero-downtime compatible schema c
 ## 12. Architecture decision records to create
 
 `ADR-001` modular monolith; `ADR-002` shared canonical catalog + provisional products; `ADR-003` shared-schema tenant isolation; `ADR-004` payment provider and merchant-of-record model; `ADR-005` one-merchant vs multi-merchant checkout activation; `ADR-006` inventory reservation TTL; `ADR-007` commission/tax/fee allocation; `ADR-008` returns/settlement holdback.
+
+
+---
+
+## Implemented Module Reality (As of Nov 2026 · Commit `6fba5cc`)
+
+The active codebase implements **8 domain modules** under `app/Modules/` alongside portal web controllers (`app/Http/Controllers/{Admin,Merchant,Customer,Store}`), domain services (`app/Services/{Delivery,Store}`), and middleware (`EnsureAdminAccess`, `RedirectIfMerchantVerified`, `SetAppLocale`):
+
+- `App\Modules\Identity` — Web/API auth, Sanctum tokens, E.164 OTP verification (`OtpService` + `LogSmsProvider` stub)
+- `App\Modules\Merchants` — Merchant profiles, multi-member roles, KYC onboarding milestones & eligibility gates
+- `App\Modules\Stores` — Store branches, locations, hours, categories, verification reviews, StoreTypes, Commercial Districts (`Market`, `MarketAdditionRequest`)
+- `App\Modules\Catalog` — Hierarchical `Category`, `Brand`, `CategoryAttribute`, `Product`, `ProductVariant`, `CatalogProposal`
+- `App\Modules\Listings` — Store `Listing` offers, `ListingMedia`, warranties, status history, `InventoryMovement`
+- `App\Modules\Moderation` — Transactional admin KYC & listing approval/rejection actions and events
+- `App\Modules\Orders` — `CustomerAddress`, `Order`, `Suborder`, `OrderItem`, `RefundRequest`, `Settlement`, `PlatformCommissionConfig`, `MerchantFinancialLedger`, `OrderFulfillmentService` (6-digit Delivery OTP & ledger entries)
+- `App\Modules\Delivery` — Open Delivery Operations (`Driver`, `VehicleType`, `DriverVehicle`, `DeliveryPricingConfig`, `DeliveryMatchingConfig`, `DeliveryPriceEstimate`) paired with `App\Services\Delivery\{RouteDistanceService,PricingCalculatorService,ProximityMatchingService}`

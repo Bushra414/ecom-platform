@@ -160,3 +160,36 @@ The Merchant Portal is an approachable operational workspace designed for physic
 - **Contents:** Personal name, Mobile phone, Email, Password update, Two-factor authentication (SMS OTP), Active login sessions.
 - **Actions:** Update contact info, enable 2FA, terminate other active sessions.
 
+
+
+---
+
+## Implementation Reality & Feature Status (As of Nov 2026 · Commit `6fba5cc`)
+
+> The `/merchant/*` portal currently registers **`72` routes** (EN default + `/ar/*` localized mirrors), gated by `auth` (and `RedirectIfMerchantVerified` on `/merchant/onboarding/*`).
+
+### Implemented Merchant Features (`routes/merchant.php`)
+
+1. **Onboarding Hub (`OnboardingWebController`):**
+   - `/merchant/onboarding`, `/business`, `/store`, `/listing`, `/verification`.
+2. **Operational Dashboard (`DashboardController`):**
+   - `/merchant/dashboard` — KPIs scoped to active store (`HasActiveStore` concern) plus `MerchantFinancialLedger` revenue & COD debt metrics.
+3. **Multi-Store Branch Management (`StoreController`):**
+   - `/merchant/stores` (`index`, `create`, `store`, `edit`, `update`, `POST /merchant/stores/{store}/switch`) supporting multiple branches & session active store switching.
+4. **Full Product & Offer Engine (`ProductController`):**
+   - `/merchant/products`, `/create` (`storeNewProduct`), `/claim`, `/{listing}/edit`, `PUT /{listing}`, **`/{listing}/duplicate` (Offer Duplication)**, `catalog-search`, `subcategories/{category}`, `category-attributes/{category}`.
+   - Supports **Method A (Create New & Propose)** and **Method B (Claim Canonical Catalog)**, **Copy-on-Write product isolation** (mutating product/variant details on a shared canonical item clones into a merchant-owned record), **bilingual Color Swatch Engine** (`colors` JSON + variant `color`/`hex`), and **dynamic Category Attributes**.
+5. **Inventory Audit Views (`InventoryController`):**
+   - `/merchant/inventory` (`index`) and `/merchant/inventory/{listing}/history` (`history`) — read-only stock listing & `InventoryMovement` history (quantities are updated through `/merchant/products/{listing}/edit` or API).
+6. **Orders, 6-Digit Delivery OTP & Disputes (`OrderController` + `OrderFulfillmentService`):**
+   - `/merchant/orders` (`index`, `show`), `POST /{suborder}/status`, `POST /{suborder}/verify-delivery-otp` (verifies hashed 6-digit customer OTP), `POST /disputes/{refundRequest}/respond`.
+7. **Financial Ledger (`FinanceController`):**
+   - `/merchant/finance` — displays immutable `MerchantFinancialLedger` entries tracking **COD Commission Debt** (`CommissionObligation`) vs **Online Order Credits** (`OrderCredit`) under hierarchical `PlatformCommissionConfig` (`5%` default).
+
+### Planned / Not Yet Implemented in `/merchant`
+- Promotions & flash sales UI (`M-11`)
+- Customer Q&A UI (`M-14`)
+- Merchant Analytics (`M-19`)
+- Team Members / Staff permissions web UI (`M-20`)
+- Bulk CSV/Excel import wizard (`MW-09`)
+- Notifications center (`M-22`) & Merchant Support tickets (`M-23`)

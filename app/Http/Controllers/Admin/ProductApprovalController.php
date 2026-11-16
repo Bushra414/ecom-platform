@@ -123,10 +123,7 @@ class ProductApprovalController extends Controller
             Notification::send($owners, new ListingModerationDecided($listing, $reviewer, $decision, $reason));
         }
 
-        $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
-
-        return redirect()
-            ->route($lp.'admin.products.approval.show', $listing)
+        return localized_redirect('admin.products.approval.show', $listing)
             ->with('success', $flashMessage);
     }
 }

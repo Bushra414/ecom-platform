@@ -10,6 +10,7 @@ class StoreLocation extends Model
     protected $fillable = [
         'store_id',
         'address_text',
+        'plus_code',
         'latitude',
         'longitude',
         'place_id',

@@ -18,6 +18,13 @@ class SetAppLocale
 
         if ($segment && LaravelLocalization::checkLocaleInSupportedLocales($segment)) {
             $locale = $segment;
+        } elseif ($request->header('X-Locale') && LaravelLocalization::checkLocaleInSupportedLocales((string) $request->header('X-Locale'))) {
+            $locale = (string) $request->header('X-Locale');
+        } elseif ($request->hasHeader('Accept-Language')) {
+            $headerLocale = strtolower(substr((string) $request->header('Accept-Language'), 0, 2));
+            $locale = LaravelLocalization::checkLocaleInSupportedLocales($headerLocale)
+                ? $headerLocale
+                : LaravelLocalization::getDefaultLocale();
         } else {
             $locale = LaravelLocalization::getDefaultLocale();
         }

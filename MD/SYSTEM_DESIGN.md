@@ -119,3 +119,15 @@ Payment-provider merchant-of-record and split/payout capability; Egyptian legal/
 ## 11. Implementation sequencing
 
 Foundation → markets/merchant/store → shared catalog/listings → inventory/search → checkout/order reservation → gateway/webhooks → fulfillment → ledger/refunds/settlement → apps and operational hardening. **Checkout and payment must be end-to-end production-tested before accepting live orders.**
+
+
+---
+
+## Implementation Reality & Architecture Alignment (As of Nov 2026 · Commit `6fba5cc`)
+
+- **Web Frontend Stack Reality:** The platform is built as a bilingual server-rendered Laravel application using **Blade + Tailwind CSS `^4.0` + Vite `^8.0` + Alpine / Vanilla JS** rather than Vue/Inertia.js.
+- **Modular Monolith Boundaries:** Domain logic is cleanly organized under `app/Modules/` (`Identity`, `Merchants`, `Stores`, `Catalog`, `Listings`, `Moderation`, `Orders`, `Delivery`) with portal web controllers under `app/Http/Controllers/{Admin,Merchant,Customer,Store}` and domain calculation services under `app/Services/{Delivery,Store}`.
+- **Delivery Model Pivot:** Static merchant-managed delivery zones (`delivery_zones`) were replaced by **two separated capabilities**:
+  1. **Commercial Districts (`markets`):** Purely digital marketplace & store discovery (decoupled from delivery eligibility).
+  2. **Open Delivery Operations (`App\Modules\Delivery` + `App\Services\Delivery`):** Vehicle cost profiles, dynamic EGP pricing estimation (`PricingCalculatorService`), and proximity-based driver matching (`ProximityMatchingService`). Live GPS streaming, driver wallets, and push dispatch remain deferred until a mobile driver app is built.
+- **Pending Production Integrations:** Real SMS gateway adapter (replacing `LogSmsProvider`), database-backed Cart/Inventory Reservations, and Egyptian Payment Gateway adapters/webhooks (Paymob/Fawry/Vodafone Cash — `/cart` & `/checkout` are currently static UI prototypes).

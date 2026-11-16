@@ -51,10 +51,9 @@ class StoreController extends Controller
     public function create(Request $request): View|RedirectResponse
     {
         $merchant = $this->getMerchant($request);
-        $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
 
         if (! $merchant || ! $merchant->canCreateAdditionalStore()) {
-            return redirect()->route($lp.'merchant.stores.index')
+            return localized_redirect('merchant.stores.index')
                 ->with('error', __('لا يمكنك إضافة متجر جديد قبل توثيق واعتماد متجرك الأول بنجاح من قِبل الإدارة.'));
         }
 
@@ -75,10 +74,9 @@ class StoreController extends Controller
     public function store(Request $request, CreateStore $createStoreAction): RedirectResponse
     {
         $merchant = $this->getMerchant($request);
-        $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
 
         if (! $merchant || ! $merchant->canCreateAdditionalStore()) {
-            return redirect()->route($lp.'merchant.stores.index')
+            return localized_redirect('merchant.stores.index')
                 ->with('error', __('لا يمكنك إضافة متجر جديد قبل توثيق واعتماد متجرك الأول بنجاح من قِبل الإدارة.'));
         }
 
@@ -94,6 +92,7 @@ class StoreController extends Controller
             'contact_phone' => ['nullable', 'string', 'max:20'],
             'whatsapp_phone' => ['nullable', 'string', 'max:20'],
             'address_text' => ['required', 'string', 'min:5', 'max:500'],
+            'plus_code' => ['nullable', 'string', 'max:64'],
             'latitude' => ['nullable', 'numeric'],
             'longitude' => ['nullable', 'numeric'],
             'logo_file' => ['nullable', 'image', 'max:5120'],
@@ -134,6 +133,7 @@ class StoreController extends Controller
             contactPhone: $request->input('contact_phone'),
             whatsappPhone: $request->input('whatsapp_phone'),
             addressText: $request->input('address_text'),
+            plusCode: $request->filled('plus_code') ? trim((string) $request->input('plus_code')) : null,
             latitude: $request->filled('latitude') ? (float) $request->input('latitude') : null,
             longitude: $request->filled('longitude') ? (float) $request->input('longitude') : null,
             logoKey: $logoKey,
@@ -152,7 +152,7 @@ class StoreController extends Controller
 
         session(['active_store_id' => $newStore->id]);
 
-        return redirect()->route($lp.'merchant.stores.index')
+        return localized_redirect('merchant.stores.index')
             ->with('success', __('تم إنشاء المتجر الإضافي بنجاح! تم تعيينه كمتجرك النشط حالياً.'));
     }
 
@@ -173,7 +173,6 @@ class StoreController extends Controller
     public function update(Request $request, Store $store): RedirectResponse
     {
         $merchant = $this->getMerchant($request);
-        $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
 
         if (! $merchant || $store->merchant_id !== $merchant->id) {
             abort(403, 'Unauthorized store access.');
@@ -187,6 +186,7 @@ class StoreController extends Controller
             'city_id' => ['nullable', 'integer', 'exists:cities,id'],
             'district' => ['nullable', 'string', 'max:100'],
             'address_text' => ['required', 'string', 'min:5', 'max:500'],
+            'plus_code' => ['nullable', 'string', 'max:64'],
             'latitude' => ['nullable', 'numeric'],
             'longitude' => ['nullable', 'numeric'],
             'contact_phone' => ['nullable', 'string', 'max:20'],
@@ -228,24 +228,23 @@ class StoreController extends Controller
 
         $store->update($updates);
 
-        // Update or create store location
         $store->location()->updateOrCreate(
             ['store_id' => $store->id],
             [
                 'address_text' => $request->input('address_text'),
+                'plus_code' => $request->filled('plus_code') ? trim((string) $request->input('plus_code')) : null,
                 'latitude' => $request->filled('latitude') ? (float) $request->input('latitude') : null,
                 'longitude' => $request->filled('longitude') ? (float) $request->input('longitude') : null,
             ]
         );
 
-        return redirect()->route($lp.'merchant.stores.index')
+        return localized_redirect('merchant.stores.index')
             ->with('success', __('تم تحديث بيانات وموقع المتجر بنجاح!'));
     }
 
     public function switch(Request $request, Store $store): RedirectResponse
     {
         $merchant = $this->getMerchant($request);
-        $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
 
         if (! $merchant || $store->merchant_id !== $merchant->id) {
             abort(403, 'Unauthorized store access.');

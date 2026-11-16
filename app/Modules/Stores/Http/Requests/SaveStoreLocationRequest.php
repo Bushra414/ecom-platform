@@ -18,6 +18,7 @@ class SaveStoreLocationRequest extends FormRequest
     {
         return [
             'address_text' => ['required', 'string', 'min:5', 'max:500'],
+            'plus_code' => ['nullable', 'string', 'max:64'],
             'latitude' => ['nullable', 'numeric', 'between:-90,90'],
             'longitude' => ['nullable', 'numeric', 'between:-180,180'],
             'place_id' => ['nullable', 'string', 'max:255'],

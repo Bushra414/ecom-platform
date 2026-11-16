@@ -5,8 +5,8 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Modules\Delivery\Models\DeliveryPricingConfig;
 use App\Modules\Delivery\Models\VehicleType;
-use App\Services\Delivery\PricingCalculatorService;
-use App\Services\Delivery\RouteDistanceService;
+use App\Modules\Delivery\Services\DeliveryPricingService;
+use App\Modules\Delivery\Services\RouteDistanceService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -50,10 +50,7 @@ class DeliveryPricingController extends Controller
             $config->markAsActive();
         }
 
-        $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
-
-        return redirect()
-            ->route($lp.'admin.delivery.pricing.index')
+        return localized_redirect('admin.delivery.pricing.index')
             ->with('success', app()->getLocale() === 'ar' ? 'تمت إضافة إعدادات التسعير بنجاح.' : 'Pricing configuration created successfully.');
     }
 
@@ -86,10 +83,7 @@ class DeliveryPricingController extends Controller
             $pricing->markAsActive();
         }
 
-        $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
-
-        return redirect()
-            ->route($lp.'admin.delivery.pricing.index')
+        return localized_redirect('admin.delivery.pricing.index')
             ->with('success', app()->getLocale() === 'ar' ? 'تم تحديث إعدادات التسعير بنجاح.' : 'Pricing configuration updated successfully.');
     }
 
@@ -102,7 +96,7 @@ class DeliveryPricingController extends Controller
             : 'Pricing configuration set as active.');
     }
 
-    public function preview(Request $request, PricingCalculatorService $calculator, RouteDistanceService $distanceService): View
+    public function preview(Request $request, DeliveryPricingService $calculator, RouteDistanceService $distanceService): View
     {
         $configs = DeliveryPricingConfig::where('is_active', true)->get();
         if ($configs->isEmpty()) {
@@ -142,4 +136,3 @@ class DeliveryPricingController extends Controller
         ));
     }
 }
-

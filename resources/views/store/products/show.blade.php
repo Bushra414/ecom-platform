@@ -95,21 +95,66 @@
                         </div>
                     </div>
 
-                    <div class="pt-2">
-                        <a href="{{ url((app()->getLocale() === 'ar' ? 'ar/' : '') . 'cart') }}"
-                           class="w-full py-3.5 px-6 rounded-2xl font-bold text-sm bg-[#E89725] hover:bg-[#f5a438] text-[#0E1B2E] transition shadow-md flex items-center justify-center gap-2">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
-                                <circle cx="9" cy="21" r="1"></circle>
-                                <circle cx="20" cy="21" r="1"></circle>
-                                <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
-                            </svg>
-                            <span>{{ app()->getLocale() === 'ar' ? 'إضافة إلى سلة الشراء' : 'Add to Cart' }}</span>
-                        </a>
+                    @php $lpRoute = app()->getLocale() === 'ar' ? 'ar.' : ''; @endphp
+                    <div class="pt-2 space-y-3">
+                        <form method="POST" action="{{ route($lpRoute.'cart.items.store') }}" data-ajax-cart-form class="space-y-3">
+                            @csrf
+                            <input type="hidden" name="listing_id" value="{{ $bestOffer->public_id }}">
+                            <div class="flex items-center gap-3">
+                                <label for="best-offer-qty" class="text-xs font-bold text-gray-500 dark:text-[#8B9EB7]">
+                                    {{ app()->getLocale() === 'ar' ? 'الكمية:' : 'Qty:' }}
+                                </label>
+                                <input id="best-offer-qty" type="number" name="quantity" value="1" min="1" max="{{ max(1, $bestOffer->stock_quantity) }}"
+                                       class="w-20 rounded-xl border-gray-200 dark:border-[#1e3557] dark:bg-[#0a1424] text-center text-sm font-bold text-gray-900 dark:text-white focus:ring-[#E89725] focus:border-[#E89725]">
+                                <button type="submit"
+                                        class="flex-1 py-3.5 px-6 rounded-2xl font-bold text-sm bg-[#E89725] hover:bg-[#f5a438] text-[#0E1B2E] transition shadow-md flex items-center justify-center gap-2 cursor-pointer">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+                                        <circle cx="9" cy="21" r="1"></circle>
+                                        <circle cx="20" cy="21" r="1"></circle>
+                                        <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+                                    </svg>
+                                    <span>{{ app()->getLocale() === 'ar' ? 'إضافة إلى سلة الشراء' : 'Add to Cart' }}</span>
+                                </button>
+                            </div>
+                        </form>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <form method="POST" action="{{ route($lpRoute.'cart.items.store') }}" data-redirect-on-buy-now="true">
+                                @csrf
+                                <input type="hidden" name="listing_id" value="{{ $bestOffer->public_id }}">
+                                <input type="hidden" name="quantity" value="1">
+                                <input type="hidden" name="redirect_to_checkout" value="1">
+                                <button type="submit" class="w-full py-3 px-4 rounded-2xl font-bold text-xs bg-[#0E1B2E] hover:bg-[#1a2e4c] text-white transition shadow-sm cursor-pointer">
+                                    {{ app()->getLocale() === 'ar' ? 'اشتري الآن' : 'Buy Now' }}
+                                </button>
+                            </form>
+
+                            <form method="POST" action="{{ route($lpRoute.'customer.wishlist.toggle') }}" data-ajax-wishlist-form data-login-url="{{ route($lpRoute.'login') }}">
+                                @csrf
+                                <input type="hidden" name="product_id" value="{{ $product->public_id }}">
+                                <input type="hidden" name="listing_id" value="{{ $bestOffer->public_id }}">
+                                <button type="submit" aria-pressed="{{ !empty($isWishlisted) ? 'true' : 'false' }}"
+                                        class="w-full py-3 px-4 rounded-2xl font-bold text-xs border border-gray-200 dark:border-[#1e3557] {{ !empty($isWishlisted) ? 'text-rose-500 border-rose-300' : 'text-gray-700 dark:text-gray-200 hover:border-[#E89725]' }} transition flex items-center justify-center gap-1.5 cursor-pointer">
+                                    <span class="material-symbols-outlined text-base" style="{{ !empty($isWishlisted) ? "font-variation-settings: 'FILL' 1;" : '' }}">favorite</span>
+                                    <span>{{ app()->getLocale() === 'ar' ? (!empty($isWishlisted) ? 'في المفضلة' : 'حفظ للمفضلة') : (!empty($isWishlisted) ? 'Saved' : 'Save to Wishlist') }}</span>
+                                </button>
+                            </form>
+                        </div>
                     </div>
                 </div>
             @else
-                <div class="p-8 text-center space-y-3">
+                @php $lpRoute = app()->getLocale() === 'ar' ? 'ar.' : ''; @endphp
+                <div class="p-8 text-center space-y-4">
                     <p class="text-sm text-gray-500 dark:text-[#8B9EB7]">{{ app()->getLocale() === 'ar' ? 'لا توجد عروض أسعار نشطة حالياً لهذا المنتج.' : 'No active store offers currently available for this product.' }}</p>
+                    <form method="POST" action="{{ route($lpRoute.'customer.wishlist.toggle') }}" data-ajax-wishlist-form data-login-url="{{ route($lpRoute.'login') }}" class="inline-block">
+                        @csrf
+                        <input type="hidden" name="product_id" value="{{ $product->public_id }}">
+                        <button type="submit" aria-pressed="{{ !empty($isWishlisted) ? 'true' : 'false' }}"
+                                class="px-5 py-2.5 rounded-2xl font-bold text-xs border border-gray-200 dark:border-[#1e3557] {{ !empty($isWishlisted) ? 'text-rose-500 border-rose-300' : 'text-gray-700 dark:text-gray-200 hover:border-[#E89725]' }} transition inline-flex items-center gap-1.5 cursor-pointer">
+                            <span class="material-symbols-outlined text-base" style="{{ !empty($isWishlisted) ? "font-variation-settings: 'FILL' 1;" : '' }}">favorite</span>
+                            <span>{{ app()->getLocale() === 'ar' ? 'متابعة في المفضلة' : 'Save to Wishlist' }}</span>
+                        </button>
+                    </form>
                 </div>
             @endif
         </div>
@@ -176,10 +221,16 @@
                                 {{ number_format($offer->price, 2) }} {{ $offer->currency }}
                             </td>
                             <td class="px-6 py-4 text-right">
-                                <a href="{{ url((app()->getLocale() === 'ar' ? 'ar/' : '') . 'cart') }}"
-                                   class="px-4 py-2 rounded-xl text-xs font-bold bg-[#E89725] hover:bg-[#f5a438] text-[#0E1B2E] transition shadow-sm inline-block">
-                                    {{ app()->getLocale() === 'ar' ? 'شراء من هذا المحل' : 'Buy from Store' }}
-                                </a>
+                                @php $lpOfferRoute = app()->getLocale() === 'ar' ? 'ar.' : ''; @endphp
+                                <form method="POST" action="{{ route($lpOfferRoute.'cart.items.store') }}" data-ajax-cart-form class="inline-block">
+                                    @csrf
+                                    <input type="hidden" name="listing_id" value="{{ $offer->public_id }}">
+                                    <input type="hidden" name="quantity" value="1">
+                                    <button type="submit"
+                                            class="px-4 py-2 rounded-xl text-xs font-bold bg-[#E89725] hover:bg-[#f5a438] text-[#0E1B2E] transition shadow-sm inline-flex items-center gap-1 cursor-pointer">
+                                        <span>{{ app()->getLocale() === 'ar' ? 'شراء من هذا المحل' : 'Buy from Store' }}</span>
+                                    </button>
+                                </form>
                             </td>
                         </tr>
                     @empty
@@ -191,6 +242,114 @@
                     @endforelse
                 </tbody>
             </table>
+        </div>
+    </div>
+
+    <!-- Verified Customer Reviews Section -->
+    <div id="customer-reviews" class="space-y-6 pt-4 border-t border-gray-100 dark:border-[#1e3557]">
+        @php
+            $isArReviews = app()->getLocale() === 'ar';
+            $lpReview = $isArReviews ? 'ar.' : '';
+            $reviewsPaginator = $reviewSummary['reviews'];
+            $totalReviewsCount = (int) ($reviewSummary['total_reviews'] ?? 0);
+            $averageRating = (float) ($reviewSummary['average_rating'] ?? 0.0);
+            $distribution = $reviewSummary['distribution'] ?? [5 => 0, 4 => 0, 3 => 0, 2 => 0, 1 => 0];
+        @endphp
+
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+                <h2 class="text-2xl font-bold text-gray-900 dark:text-white">
+                    {{ $isArReviews ? 'تقييمات المشترين الموثقة' : 'Verified Customer Reviews' }}
+                </h2>
+                <p class="text-xs text-gray-500 dark:text-[#8B9EB7] mt-0.5">
+                    {{ $isArReviews ? 'تقييمات حقيقية من عملاء استلموا هذا المنتج من متاجر شعبياتي.' : 'Published only from confirmed, delivered purchases on Shaabyati.' }}
+                </p>
+            </div>
+            <a href="{{ auth()->check() ? route($lpReview.'customer.reviews.index') : route($lpReview.'login') }}"
+               class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold border border-[#E89725]/40 text-[#E89725] hover:bg-[#E89725] hover:text-[#0E1B2E] transition self-start sm:self-auto">
+                <span class="material-symbols-outlined text-base">rate_review</span>
+                <span>{{ $isArReviews ? 'اكتب تقييمك من مشترياتك' : 'Review from My Orders' }}</span>
+            </a>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div class="lg:col-span-4 p-6 rounded-3xl bg-white dark:bg-[#132238] border border-gray-100 dark:border-[#1e3557] space-y-4 shadow-sm">
+                <div class="flex items-center gap-4">
+                    <div class="text-4xl font-black text-[#E89725]">{{ number_format($averageRating, 1) }}</div>
+                    <div>
+                        <div class="flex items-center gap-0.5 text-[#E89725]">
+                            @for($star = 1; $star <= 5; $star++)
+                                <span class="material-symbols-outlined text-base" style="{{ $star <= round($averageRating) ? "font-variation-settings: 'FILL' 1;" : '' }}">star</span>
+                            @endfor
+                        </div>
+                        <p class="text-xs text-gray-500 dark:text-[#8B9EB7] mt-1">
+                            {{ $totalReviewsCount }} {{ $isArReviews ? 'تقييم موثق' : Str::plural('verified review', $totalReviewsCount) }}
+                        </p>
+                    </div>
+                </div>
+
+                <div class="space-y-2 pt-2 border-t border-gray-100 dark:border-[#1e3557]">
+                    @for($star = 5; $star >= 1; $star--)
+                        @php
+                            $countForStar = (int) ($distribution[$star] ?? 0);
+                            $pct = $totalReviewsCount > 0 ? round(($countForStar / $totalReviewsCount) * 100) : 0;
+                        @endphp
+                        <div class="flex items-center gap-2 text-xs">
+                            <span class="w-8 font-bold text-gray-700 dark:text-gray-200">{{ $star }} ★</span>
+                            <div class="flex-1 h-2 rounded-full bg-gray-100 dark:bg-[#0a1424] overflow-hidden">
+                                <div class="h-full bg-[#E89725] rounded-full" style="width: {{ $pct }}%"></div>
+                            </div>
+                            <span class="w-8 text-end text-gray-400 dark:text-[#8B9EB7]">{{ $countForStar }}</span>
+                        </div>
+                    @endfor
+                </div>
+            </div>
+
+            <div class="lg:col-span-8 space-y-4">
+                @forelse($reviewsPaginator as $review)
+                    <div class="p-6 rounded-3xl bg-white dark:bg-[#132238] border border-gray-100 dark:border-[#1e3557] shadow-sm space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <div class="flex items-center text-[#E89725]">
+                                    @for($s = 1; $s <= 5; $s++)
+                                        <span class="material-symbols-outlined text-base" style="{{ $s <= $review->rating ? "font-variation-settings: 'FILL' 1;" : '' }}">star</span>
+                                    @endfor
+                                </div>
+                                @if($review->title)
+                                    <h3 class="font-bold text-sm text-gray-900 dark:text-white">{{ $review->title }}</h3>
+                                @endif
+                            </div>
+                            @if($review->is_verified_purchase)
+                                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
+                                    {{ $isArReviews ? 'شراء موثق' : 'Verified Purchase' }}
+                                </span>
+                            @endif
+                        </div>
+
+                        @if($review->comment)
+                            <p class="text-sm text-gray-600 dark:text-gray-300 leading-relaxed">{{ $review->comment }}</p>
+                        @endif
+
+                        <div class="text-[11px] text-gray-400 dark:text-[#8B9EB7] flex flex-wrap items-center gap-2 pt-1">
+                            <span class="font-semibold text-gray-700 dark:text-gray-200">{{ $review->user?->name ?? ($isArReviews ? 'عميل شعبياتي' : 'Shaabyati Shopper') }}</span>
+                            @if($review->store)
+                                <span>·</span>
+                                <span>{{ $isArReviews ? ($review->store->name_ar ?? $review->store->name_en) : ($review->store->name_en ?? $review->store->name_ar) }}</span>
+                            @endif
+                            <span>·</span>
+                            <span>{{ $review->created_at?->format('M d, Y') }}</span>
+                        </div>
+                    </div>
+                @empty
+                    <div class="p-8 rounded-3xl bg-white dark:bg-[#132238] border border-gray-100 dark:border-[#1e3557] text-center text-sm text-gray-400 dark:text-[#8B9EB7]">
+                        {{ $isArReviews ? 'لا توجد تقييمات لهذا المنتج حتى الآن.' : 'No verified customer reviews yet for this product.' }}
+                    </div>
+                @endforelse
+
+                @if($reviewsPaginator->hasPages())
+                    <div class="pt-2">{{ $reviewsPaginator->links() }}</div>
+                @endif
+            </div>
         </div>
     </div>
 </div>

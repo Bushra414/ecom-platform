@@ -27,6 +27,10 @@ return Application::configure(basePath: dirname(__DIR__))
             SetAppLocale::class,
         ]);
 
+        $middleware->api(append: [
+            SetAppLocale::class,
+        ]);
+
         $middleware->alias([
             'role' => RoleMiddleware::class,
             'permission' => PermissionMiddleware::class,

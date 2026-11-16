@@ -1,8 +1,11 @@
 <?php
 
+use App\Http\Controllers\Customer\AddressController;
 use App\Http\Controllers\Customer\CustomerOrderController;
 use App\Http\Controllers\Customer\CustomerSettingsController;
 use App\Http\Controllers\Customer\DashboardController;
+use App\Http\Controllers\Customer\ReviewController;
+use App\Http\Controllers\Customer\WishlistController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -14,9 +17,7 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::get('/', function () {
-    $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
-
-    return redirect()->route($lp.'customer.dashboard');
+    return localized_redirect('customer.dashboard');
 });
 
 Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
@@ -25,6 +26,32 @@ Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard
 Route::prefix('orders')->name('orders.')->group(function (): void {
     Route::get('/', [CustomerOrderController::class, 'index'])->name('index');
     Route::get('/{order}', [CustomerOrderController::class, 'show'])->name('show');
+    Route::post('/{order}/suborders/{suborder}/cancel', [CustomerOrderController::class, 'cancelSuborder'])->name('suborders.cancel');
+    Route::post('/{order}/suborders/{suborder}/refunds', [CustomerOrderController::class, 'storeRefund'])->name('suborders.refunds.store');
+});
+
+// Customer Delivery Address Book
+Route::prefix('addresses')->name('addresses.')->group(function (): void {
+    Route::get('/', [AddressController::class, 'index'])->name('index');
+    Route::post('/', [AddressController::class, 'store'])->name('store');
+    Route::patch('/{address}', [AddressController::class, 'update'])->name('update');
+    Route::patch('/{address}/default', [AddressController::class, 'setDefault'])->name('default');
+    Route::delete('/{address}', [AddressController::class, 'destroy'])->name('destroy');
+});
+Route::get('/governorates/{governorate}/cities', [AddressController::class, 'citiesForGovernorate'])->name('governorates.cities');
+
+// Customer Wishlist
+Route::prefix('wishlist')->name('wishlist.')->group(function (): void {
+    Route::get('/', [WishlistController::class, 'index'])->name('index');
+    Route::post('/toggle', [WishlistController::class, 'toggle'])->name('toggle');
+    Route::delete('/{wishlist}', [WishlistController::class, 'destroy'])->name('destroy');
+});
+
+// Customer Verified Reviews
+Route::prefix('reviews')->name('reviews.')->group(function (): void {
+    Route::get('/', [ReviewController::class, 'index'])->name('index');
+    Route::post('/', [ReviewController::class, 'store'])->name('store');
+    Route::delete('/{review}', [ReviewController::class, 'destroy'])->name('destroy');
 });
 
 // Customer Account Settings (C-21)

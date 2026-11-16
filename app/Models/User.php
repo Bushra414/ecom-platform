@@ -2,12 +2,19 @@
 
 namespace App\Models;
 
+use App\Modules\Catalog\Models\ProductReview;
+use App\Modules\Catalog\Models\Wishlist;
+use App\Modules\Merchants\Models\Merchant;
 use App\Modules\Merchants\Models\MerchantMember;
+use App\Modules\Orders\Models\Cart;
+use App\Modules\Orders\Models\CustomerAddress;
+use App\Modules\Orders\Models\Order;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Hash;
@@ -24,6 +31,8 @@ class User extends Authenticatable implements MustVerifyEmail
         'name',
         'email',
         'phone',
+        'google_id',
+        'avatar',
         'password',
         'password_hash',
         'locale',
@@ -96,6 +105,46 @@ class User extends Authenticatable implements MustVerifyEmail
     public function merchantMemberships(): HasMany
     {
         return $this->hasMany(MerchantMember::class);
+    }
+
+    public function activeMerchant(): ?Merchant
+    {
+        return $this->merchantMemberships()
+            ->where('status', 'active')
+            ->with([
+                'merchant.stores.location',
+                'merchant.stores.market',
+                'merchant.onboarding',
+                'merchant.documents',
+                'merchant.categories',
+            ])
+            ->first()
+            ?->merchant;
+    }
+
+    public function addresses(): HasMany
+    {
+        return $this->hasMany(CustomerAddress::class)->orderByDesc('is_default')->latest('id');
+    }
+
+    public function orders(): HasMany
+    {
+        return $this->hasMany(Order::class, 'customer_id');
+    }
+
+    public function cart(): HasOne
+    {
+        return $this->hasOne(Cart::class);
+    }
+
+    public function wishlists(): HasMany
+    {
+        return $this->hasMany(Wishlist::class);
+    }
+
+    public function productReviews(): HasMany
+    {
+        return $this->hasMany(ProductReview::class);
     }
 
     public function getPreference(string $key, mixed $default = null): mixed

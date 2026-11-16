@@ -64,27 +64,27 @@ class OnboardingProgressResource extends JsonResource
         $nextAction = match (true) {
             ! $storeCreated => [
                 'key' => 'create_store',
-                'label' => 'إنشاء متجرك الأول (Add Store)',
+                'label' => __('merchant.onboarding.hub.action_create_store'),
                 'route' => 'merchant.onboarding.store',
             ],
             ! $storeProfileComplete => [
                 'key' => 'complete_store_profile',
-                'label' => 'إكمال بيانات المتجر والموقع (Complete Store Profile)',
+                'label' => __('merchant.onboarding.hub.action_complete_store_profile'),
                 'route' => 'merchant.onboarding.store',
             ],
             ! $verSubmitted => [
                 'key' => 'submit_verification',
-                'label' => 'رفع مستند السجل التجاري لتوثيق المتجر (Submit Commercial Register)',
+                'label' => __('merchant.onboarding.hub.action_submit_verification'),
                 'route' => 'merchant.onboarding.verification',
             ],
             ! $verApproved => [
                 'key' => 'await_verification_approval',
-                'label' => 'مستنداتك قيد المراجعة والتدقيق (Verification Under Review)',
+                'label' => __('merchant.onboarding.hub.action_await_verification'),
                 'route' => 'merchant.onboarding.verification',
             ],
             default => [
                 'key' => 'view_dashboard',
-                'label' => 'لوحة تحكم المتجر (Merchant Hub)',
+                'label' => __('merchant.onboarding.hub.action_view_dashboard'),
                 'route' => 'merchant.dashboard',
             ],
         };
@@ -95,32 +95,32 @@ class OnboardingProgressResource extends JsonResource
             'verification_status' => $this->verification_status?->value,
             'milestones' => [
                 'registration' => [
-                    'label' => 'تسجيل التاجر (Merchant Registration)',
+                    'label' => __('merchant.onboarding.hub.m1_label'),
                     'status' => $regStatus,
                     'steps' => [
-                        ['key' => 'phone_verified', 'label' => 'التحقق من الهاتف', 'done' => $phoneVerified, 'required' => false],
-                        ['key' => 'business_created', 'label' => 'إنشاء النشاط التجاري', 'done' => $businessCreated, 'required' => true],
-                        ['key' => 'store_created', 'label' => 'إنشاء متجر في السوق', 'done' => $storeCreated, 'required' => true],
+                        ['key' => 'phone_verified', 'label' => __('merchant.onboarding.hub.step_phone_verified'), 'done' => $phoneVerified, 'required' => false],
+                        ['key' => 'business_created', 'label' => __('merchant.onboarding.hub.step_business_created'), 'done' => $businessCreated, 'required' => true],
+                        ['key' => 'store_created', 'label' => __('merchant.onboarding.hub.step_store_created'), 'done' => $storeCreated, 'required' => true],
                     ],
                 ],
                 'store_publication' => [
-                    'label' => 'نشر المتجر (Store Publication)',
+                    'label' => __('merchant.onboarding.hub.m2_label'),
                     'status' => $pubStatus,
                     'blockers' => $pubBlockers,
                     'steps' => [
-                        ['key' => 'store_profile_complete', 'label' => 'اكتمال بيانات وموقع المتجر', 'done' => $storeProfileComplete, 'required' => true],
-                        ['key' => 'store_published', 'label' => 'نشر المتجر للعملاء', 'done' => (bool) $storePublished, 'required' => true],
+                        ['key' => 'store_profile_complete', 'label' => __('merchant.onboarding.hub.step_store_profile_complete'), 'done' => $storeProfileComplete, 'required' => true],
+                        ['key' => 'store_published', 'label' => __('merchant.onboarding.hub.step_store_published'), 'done' => (bool) $storePublished, 'required' => true],
                     ],
                 ],
                 'online_selling' => [
-                    'label' => 'تفعيل البيع والمدفوعات الإلكترونية (Online Selling Activation)',
+                    'label' => __('merchant.onboarding.hub.m3_label'),
                     'status' => $sellStatus,
                     'blockers' => $sellBlockers,
                     'steps' => [
-                        ['key' => 'verification_submitted', 'label' => 'تقديم أوراق التوثيق', 'done' => $verSubmitted, 'required' => true],
-                        ['key' => 'verification_approved', 'label' => 'اعتماد توثيق التاجر', 'done' => $verApproved, 'required' => true],
-                        ['key' => 'payment_activated', 'label' => 'ربط بوابة الدفع الإلكتروني', 'done' => $paymentActivated, 'required' => true],
-                        ['key' => 'selling_eligible', 'label' => 'جاهزية قبول الطلبات أونلاين', 'done' => $sellingEligible, 'required' => true],
+                        ['key' => 'verification_submitted', 'label' => __('merchant.onboarding.hub.step_verification_submitted'), 'done' => $verSubmitted, 'required' => true],
+                        ['key' => 'verification_approved', 'label' => __('merchant.onboarding.hub.step_verification_approved'), 'done' => $verApproved, 'required' => true],
+                        ['key' => 'payment_activated', 'label' => __('merchant.onboarding.hub.step_payment_activated'), 'done' => $paymentActivated, 'required' => true],
+                        ['key' => 'selling_eligible', 'label' => __('merchant.onboarding.hub.step_selling_eligible'), 'done' => $sellingEligible, 'required' => true],
                     ],
                 ],
             ],

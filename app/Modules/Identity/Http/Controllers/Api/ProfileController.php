@@ -34,6 +34,7 @@ class ProfileController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
+        $hasPassword = ! empty($user->getAuthPassword());
 
         $validated = $request->validate([
             'name' => ['sometimes', 'required', 'string', 'max:255'],
@@ -52,12 +53,12 @@ class ProfileController extends Controller
                 'max:20',
                 Rule::unique('users', 'phone')->ignore($user->id),
             ],
-            'current_password' => ['required_with:new_password', 'string'],
+            'current_password' => [$hasPassword ? 'required_with:new_password' : 'nullable', 'string'],
             'new_password' => ['sometimes', 'string', 'min:8', 'confirmed'],
         ]);
 
         if (isset($validated['new_password'])) {
-            if (! Hash::check($validated['current_password'], (string) $user->getAuthPassword())) {
+            if ($hasPassword && ! Hash::check($validated['current_password'], (string) $user->getAuthPassword())) {
                 throw ValidationException::withMessages([
                     'current_password' => ['The provided current password does not match our records.'],
                 ]);

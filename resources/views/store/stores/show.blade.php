@@ -69,12 +69,45 @@
                         <div class="text-xs text-emerald-500 font-semibold">{{ $listing->stock_quantity }} {{ app()->getLocale() === 'ar' ? 'قطعة بالفرع' : 'in stock' }}</div>
                     </div>
 
-                    <div class="mt-5 pt-3 border-t border-gray-100 dark:border-[#1e3557] flex items-center justify-between">
-                        <div class="text-lg font-black text-[#E89725]">{{ number_format($listing->price, 2) }} {{ $listing->currency }}</div>
-                        <a href="{{ url((app()->getLocale() === 'ar' ? 'ar/' : '') . 'products/' . $listing->variant?->product?->public_id) }}"
-                           class="px-3 py-1.5 rounded-xl text-xs font-bold bg-[#E89725] text-[#0E1B2E] hover:bg-[#f5a438] transition">
-                            {{ app()->getLocale() === 'ar' ? 'تفاصيل' : 'View' }}
-                        </a>
+                    <div class="mt-5 pt-3 border-t border-gray-100 dark:border-[#1e3557] space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="text-lg font-black text-[#E89725]">{{ number_format($listing->price, 2) }} {{ $listing->currency }}</div>
+                            @if($listing->variant?->product)
+                                @php
+                                    $lpRoute = app()->getLocale() === 'ar' ? 'ar.' : '';
+                                    $isWished = in_array($listing->variant->product->id, $wishlistedProductIds ?? [], true);
+                                @endphp
+                                <form method="POST" action="{{ route($lpRoute.'customer.wishlist.toggle') }}" data-ajax-wishlist-form data-login-url="{{ route($lpRoute.'login') }}">
+                                    @csrf
+                                    <input type="hidden" name="product_id" value="{{ $listing->variant->product->public_id }}">
+                                    <input type="hidden" name="listing_id" value="{{ $listing->public_id }}">
+                                    <button type="submit" aria-pressed="{{ $isWished ? 'true' : 'false' }}"
+                                            class="p-1.5 rounded-lg border border-gray-200 dark:border-[#1e3557] {{ $isWished ? 'text-rose-500' : 'text-gray-400 hover:text-rose-500' }} transition cursor-pointer"
+                                            title="{{ app()->getLocale() === 'ar' ? 'حفظ في المفضلة' : 'Save to Wishlist' }}">
+                                        <span class="material-symbols-outlined text-lg" style="{{ $isWished ? "font-variation-settings: 'FILL' 1;" : '' }}">favorite</span>
+                                    </button>
+                                </form>
+                            @endif
+                        </div>
+                        <div class="flex items-center gap-2">
+                            @php $lpRoute = app()->getLocale() === 'ar' ? 'ar.' : ''; @endphp
+                            <form method="POST" action="{{ route($lpRoute.'cart.items.store') }}" data-ajax-cart-form class="flex-1">
+                                @csrf
+                                <input type="hidden" name="listing_id" value="{{ $listing->public_id }}">
+                                <input type="hidden" name="quantity" value="1">
+                                <button type="submit"
+                                        class="w-full px-3 py-2 rounded-xl text-xs font-bold bg-[#E89725] text-[#0E1B2E] hover:bg-[#f5a438] transition flex items-center justify-center gap-1 cursor-pointer">
+                                    <span class="material-symbols-outlined text-sm">add_shopping_cart</span>
+                                    <span>{{ app()->getLocale() === 'ar' ? 'أضف للسلة' : 'Add to Cart' }}</span>
+                                </button>
+                            </form>
+                            @if($listing->variant?->product)
+                                <a href="{{ route($lpRoute.'products.show', $listing->variant->product->public_id) }}"
+                                   class="px-3 py-2 rounded-xl text-xs font-bold border border-gray-200 dark:border-[#1e3557] text-gray-700 dark:text-gray-200 hover:border-[#E89725] transition">
+                                    {{ app()->getLocale() === 'ar' ? 'تفاصيل' : 'View' }}
+                                </a>
+                            @endif
+                        </div>
                     </div>
                 </div>
             @empty

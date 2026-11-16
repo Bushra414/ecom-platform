@@ -304,4 +304,135 @@ class AuthWebTest extends TestCase
         $response->assertViewIs('customer.dashboard');
         $response->assertSee($user->name);
     }
+
+    public function test_login_page_displays_error_banner_for_invalid_credentials(): void
+    {
+        User::factory()->create([
+            'email' => 'badlogin@shoppingstreets.eg',
+            'password_hash' => Hash::make('CorrectPass123!'),
+        ]);
+
+        $response = $this->from('/login')->followingRedirects()->post('/login', [
+            'identifier' => 'badlogin@shoppingstreets.eg',
+            'password' => 'WrongPassword',
+        ]);
+
+        $response->assertOk();
+        $response->assertSee('id="signin-error-alert"', false);
+        $response->assertSee('These credentials do not match our records.');
+        $response->assertDontSee('id="register-error-alert"', false);
+        $this->assertGuest();
+    }
+
+    public function test_login_page_displays_arabic_error_banner_for_invalid_credentials(): void
+    {
+        User::factory()->create([
+            'email' => 'arbadlogin@shoppingstreets.eg',
+            'password_hash' => Hash::make('CorrectPass123!'),
+        ]);
+
+        $response = $this->from('/ar/login')->followingRedirects()->post('/ar/login', [
+            'identifier' => 'arbadlogin@shoppingstreets.eg',
+            'password' => 'WrongPassword',
+        ]);
+
+        $response->assertOk();
+        $response->assertSee('id="signin-error-alert"', false);
+        $response->assertSee('بيانات الاعتماد هذه غير متطابقة مع سجلاتنا.');
+        $this->assertGuest();
+    }
+
+    public function test_login_page_displays_error_banner_for_suspended_account(): void
+    {
+        User::factory()->create([
+            'email' => 'suspended@shoppingstreets.eg',
+            'password_hash' => Hash::make('CorrectPass123!'),
+            'status' => 'suspended',
+        ]);
+
+        $response = $this->from('/login')->followingRedirects()->post('/login', [
+            'identifier' => 'suspended@shoppingstreets.eg',
+            'password' => 'CorrectPass123!',
+        ]);
+
+        $response->assertOk();
+        $response->assertSee('id="signin-error-alert"', false);
+        $response->assertSee('This account is currently suspended or inactive.');
+        $this->assertGuest();
+    }
+
+    public function test_login_page_displays_escaped_session_error_message(): void
+    {
+        $response = $this->withSession([
+            'error' => '<script>alert("xss")</script> Session expired',
+        ])->get('/login');
+
+        $response->assertOk();
+        $response->assertSee('id="signin-error-alert"', false);
+        $response->assertSee('&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt; Session expired', false);
+        $response->assertDontSee('<script>alert("xss")</script>', false);
+        $response->assertDontSee('id="register-error-alert"', false);
+    }
+
+    public function test_login_page_displays_error_summary_list_when_multiple_validation_errors_occur(): void
+    {
+        $response = $this->from('/login')->followingRedirects()->post('/login', []);
+
+        $response->assertOk();
+        $response->assertSee('id="signin-error-alert"', false);
+        $response->assertSee('Please fix the following errors:');
+        $this->assertGuest();
+    }
+
+    public function test_register_validation_error_displays_in_register_panel_without_signin_alert(): void
+    {
+        $response = $this->from('/register')->followingRedirects()->post('/register', [
+            '_panel' => 'register',
+            'name' => 'Test User',
+            'email' => 'not-an-email',
+            'password' => 'short',
+        ]);
+
+        $response->assertOk();
+        $response->assertSee('id="register-error-alert"', false);
+        $response->assertDontSee('id="signin-error-alert"', false);
+        $this->assertGuest();
+    }
+
+    public function test_user_can_login_with_remember_checkbox_on_string(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'remember.on@shoppingstreets.eg',
+            'password_hash' => Hash::make('RememberPass123!'),
+            'remember_token' => null,
+        ]);
+
+        $response = $this->post('/login', [
+            'identifier' => 'remember.on@shoppingstreets.eg',
+            'password' => 'RememberPass123!',
+            'remember' => 'on',
+        ]);
+
+        $response->assertRedirect('/customer/dashboard');
+        $this->assertAuthenticatedAs($user);
+        $this->assertNotNull($user->fresh()->remember_token);
+    }
+
+    public function test_login_rejects_non_boolean_remember_value(): void
+    {
+        User::factory()->create([
+            'email' => 'remember.bad@shoppingstreets.eg',
+            'password_hash' => Hash::make('RememberPass123!'),
+        ]);
+
+        $response = $this->from('/login')->post('/login', [
+            'identifier' => 'remember.bad@shoppingstreets.eg',
+            'password' => 'RememberPass123!',
+            'remember' => 'not-a-boolean',
+        ]);
+
+        $response->assertRedirect('/login');
+        $response->assertSessionHasErrors('remember');
+        $this->assertGuest();
+    }
 }

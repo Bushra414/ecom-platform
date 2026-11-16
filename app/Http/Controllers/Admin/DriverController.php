@@ -132,10 +132,7 @@ class DriverController extends Controller
             ]);
         }
 
-        $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
-
-        return redirect()
-            ->route($lp.'admin.drivers.show', $driver)
+        return localized_redirect('admin.drivers.show', $driver)
             ->with('success', app()->getLocale() === 'ar' ? 'تم تسجيل المندوب بنجاح.' : 'Driver registered successfully.');
     }
 
@@ -199,10 +196,7 @@ class DriverController extends Controller
 
         $driver->update($data);
 
-        $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
-
-        return redirect()
-            ->route($lp.'admin.drivers.show', $driver)
+        return localized_redirect('admin.drivers.show', $driver)
             ->with('success', app()->getLocale() === 'ar' ? 'تم تحديث بيانات المندوب بنجاح.' : 'Driver details updated successfully.');
     }
 
@@ -263,4 +257,3 @@ class DriverController extends Controller
             : 'Driver account reactivated.');
     }
 }
-

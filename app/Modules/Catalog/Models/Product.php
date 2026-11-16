@@ -104,6 +104,16 @@ class Product extends Model
         return $this->hasMany(ProductMatchRequest::class, 'source_product_id');
     }
 
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(ProductReview::class)->published()->latest();
+    }
+
+    public function wishlists(): HasMany
+    {
+        return $this->hasMany(Wishlist::class);
+    }
+
     public function isProvisional(): bool
     {
         return $this->catalog_status === CatalogStatus::Provisional;

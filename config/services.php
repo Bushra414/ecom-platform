@@ -35,4 +35,12 @@ return [
         ],
     ],
 
+    'google' => [
+        'client_id' => trim((string) env('GOOGLE_CLIENT_ID')) ?: null,
+        'client_secret' => trim((string) env('GOOGLE_CLIENT_SECRET')) ?: null,
+        'redirect' => trim((string) env('GOOGLE_REDIRECT_URI')) ?: '/auth/google/callback',
+        'maps_api_key' => trim((string) env('GOOGLE_MAPS_API_KEY')) ?: null,
+        'maps_map_id' => trim((string) env('GOOGLE_MAPS_MAP_ID')) ?: 'DEMO_MAP_ID',
+    ],
+
 ];

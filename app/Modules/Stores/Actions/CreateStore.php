@@ -58,6 +58,7 @@ class CreateStore
                 StoreLocation::create([
                     'store_id' => $store->id,
                     'address_text' => $data->addressText,
+                    'plus_code' => $data->plusCode,
                     'latitude' => $data->latitude,
                     'longitude' => $data->longitude,
                 ]);

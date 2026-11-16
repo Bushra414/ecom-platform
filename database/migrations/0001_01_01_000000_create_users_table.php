@@ -17,9 +17,12 @@ return new class extends Migration
             $table->string('name');
             $table->string('email')->nullable()->unique();
             $table->string('phone', 20)->nullable()->unique();
+            $table->string('google_id')->nullable()->unique();
+            $table->string('avatar')->nullable();
             $table->string('password_hash')->nullable();
             $table->string('locale', 5)->default('ar');
             $table->string('status', 32)->default('active');
+            $table->json('preferences')->nullable();
             $table->timestamp('email_verified_at')->nullable();
             $table->timestamp('phone_verified_at')->nullable();
             $table->rememberToken();

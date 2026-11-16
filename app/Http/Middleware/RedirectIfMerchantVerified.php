@@ -20,18 +20,10 @@ class RedirectIfMerchantVerified
         $user = $request->user();
 
         if ($user) {
-            $merchant = Merchant::query()
-                ->whereHas('members', function ($q) use ($user): void {
-                    $q->where('user_id', $user->id)
-                        ->where('status', 'active');
-                })
-                ->first();
+            $merchant = $user->activeMerchant();
 
             if ($merchant && $merchant->verification_status?->isApproved()) {
-                $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
-
-                return redirect()
-                    ->route($lp.'merchant.dashboard')
+                return localized_redirect('merchant.dashboard')
                     ->with('info', 'Your business is fully verified! Welcome to your merchant management panel.');
             }
         }

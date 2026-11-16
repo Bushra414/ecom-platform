@@ -94,7 +94,6 @@ class OrderController extends Controller
     public function updateStatus(Request $request, Suborder $suborder): RedirectResponse
     {
         $merchant = $this->getMerchant($request);
-        $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
 
         if (! $merchant || $suborder->merchant_id !== $merchant->id) {
             abort(403);
@@ -121,7 +120,6 @@ class OrderController extends Controller
     public function verifyDeliveryOtp(Request $request, Suborder $suborder): RedirectResponse
     {
         $merchant = $this->getMerchant($request);
-        $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
 
         if (! $merchant || $suborder->merchant_id !== $merchant->id) {
             abort(403);

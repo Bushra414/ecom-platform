@@ -35,8 +35,9 @@ final class AuthenticateUser
 
         /** @var User|null $user */
         $user = $query->first();
+        $passwordHash = $user?->getAuthPassword();
 
-        if (! $user || ! Hash::check($data->password, (string) $user->getAuthPassword())) {
+        if (! $user || empty($passwordHash) || ! Hash::check($data->password, $passwordHash)) {
             throw ValidationException::withMessages([
                 'identifier' => [__('auth.failed')],
             ]);

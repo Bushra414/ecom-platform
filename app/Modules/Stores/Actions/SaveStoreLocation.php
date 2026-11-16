@@ -12,12 +12,14 @@ class SaveStoreLocation
         string $addressText,
         ?float $latitude = null,
         ?float $longitude = null,
-        ?string $placeId = null
+        ?string $placeId = null,
+        ?string $plusCode = null
     ): StoreLocation {
         return StoreLocation::updateOrCreate(
             ['store_id' => $store->id],
             [
                 'address_text' => trim($addressText),
+                'plus_code' => $plusCode ? trim($plusCode) : null,
                 'latitude' => $latitude,
                 'longitude' => $longitude,
                 'place_id' => $placeId,

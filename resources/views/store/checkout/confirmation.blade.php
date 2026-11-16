@@ -3,57 +3,98 @@
 @section('title', app()->getLocale() === 'ar' ? 'تم استلام طلبك بنجاح — شعبياتي' : 'Order Confirmed — Shaabyati')
 
 @section('content')
-<div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8 text-center">
-    <!-- Success Icon & Header -->
-    <div class="space-y-4">
-        <div class="w-20 h-20 mx-auto rounded-full bg-emerald-500/10 text-emerald-500 flex items-center justify-center border-2 border-emerald-500/30">
-            <svg class="w-10 h-10" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" viewBox="0 0 24 24">
-                <polyline points="20 6 9 17 4 12"></polyline>
-            </svg>
-        </div>
-        <h1 class="text-3xl sm:text-4xl font-extrabold text-gray-900 dark:text-white">
-            {{ app()->getLocale() === 'ar' ? 'تم تأكيد طلبك بنجاح! (C-16)' : 'Order Received & Confirmed! (C-16)' }}
-        </h1>
-        <p class="text-sm text-gray-500 dark:text-[#8B9EB7] max-w-lg mx-auto">
-            {{ app()->getLocale() === 'ar' ? 'تم توجيه شحنتك إلى المحل في شارع عبد العزيز لبدء التجهيز الفوري، وتم إرسال تفاصيل الإيصال لهاتفك.' : 'Your suborder has been routed to the store on Abdel Aziz Street for preparation.' }}
-        </p>
-    </div>
+@php
+    $isAr = app()->getLocale() === 'ar';
+    $lp = $isAr ? 'ar.' : '';
+@endphp
 
-    <!-- Receipt Card -->
-    <div class="p-8 rounded-3xl bg-white dark:bg-[#132238] border border-gray-100 dark:border-[#1e3557] space-y-6 text-left shadow-sm">
-        <div class="flex items-center justify-between pb-4 border-b border-gray-100 dark:border-[#1e3557]">
-            <div>
-                <span class="text-xs text-gray-400 dark:text-[#8B9EB7]">{{ app()->getLocale() === 'ar' ? 'رقم الطلب المرجعي:' : 'Order Number:' }}</span>
-                <div class="text-lg font-black text-[#E89725] font-mono">{{ $orderNumber ?? 'ORD-SHB-9841' }}</div>
-            </div>
-            <span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400">
-                {{ app()->getLocale() === 'ar' ? 'بانتظار تجهيز المحل' : 'Awaiting Preparation' }}
+<div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+    <div class="bg-surface-container-lowest border border-outline-variant/30 rounded-3xl p-8 text-center shadow-sm space-y-4">
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600">
+            <span class="material-symbols-outlined text-4xl">check_circle</span>
+        </div>
+
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-[#0E1B2E]">
+            {{ $isAr ? 'تم استلام طلبك بنجاح!' : 'Thank you! Your order has been confirmed.' }}
+        </h1>
+
+        <p class="text-sm text-on-surface-variant">
+            {{ $isAr ? 'رقم الطلب المرجعي:' : 'Reference Order Number:' }}
+            <span class="font-mono font-bold text-[#0E1B2E] ms-1">{{ $order->order_number }}</span>
+        </p>
+
+        <div class="flex flex-wrap items-center justify-center gap-4 text-xs text-on-surface-variant pt-2">
+            <span class="px-3 py-1.5 rounded-full bg-surface-container-low font-semibold text-[#0E1B2E]">
+                {{ $order->paymentMethodLabel() }}
+            </span>
+            <span class="px-3 py-1.5 rounded-full bg-[#E89725]/15 font-extrabold text-[#0E1B2E]">
+                {{ $order->currency ?? 'EGP' }} {{ number_format((float) $order->total_amount, 2) }}
             </span>
         </div>
+    </div>
 
-        <!-- Store Suborder Box -->
-        <div class="p-5 rounded-2xl bg-gray-50 dark:bg-[#0a1424] border border-gray-100 dark:border-[#1e3557] space-y-3">
-            <div class="flex items-center justify-between text-xs">
-                <strong class="text-gray-900 dark:text-white">{{ app()->getLocale() === 'ar' ? 'فرع المحل:' : 'Store Branch:' }} الأهرام للإلكترونيات</strong>
-                <span class="text-[#E89725] font-semibold">{{ app()->getLocale() === 'ar' ? 'شارع عبد العزيز' : 'Abdel Aziz St' }}</span>
+    <!-- Store Shipments Breakdown -->
+    <div class="space-y-4">
+        <h2 class="text-lg font-extrabold text-[#0E1B2E]">
+            {{ $isAr ? 'تفاصيل الشحنات حسب المتجر' : 'Store Shipment Breakdown' }}
+        </h2>
+
+        @foreach($order->suborders as $suborder)
+            <div class="bg-surface-container-lowest border border-outline-variant/30 rounded-3xl p-6 shadow-sm space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-outline-variant/20">
+                    <div>
+                        <p class="font-bold text-sm text-[#0E1B2E]">
+                            {{ $isAr ? ($suborder->store?->name_ar ?? 'متجر') : ($suborder->store?->name_en ?? $suborder->store?->name_ar ?? 'Store') }}
+                        </p>
+                        <p class="text-xs text-on-surface-variant font-mono">{{ $suborder->suborder_number }}</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 text-xs">
+                        @if($suborder->fulfillment_type === 'store_pickup')
+                            <span class="px-3 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-bold">
+                                {{ $isAr ? 'استلام من المتجر' : 'Store Pickup' }}
+                                @if($suborder->pickup_code)
+                                    · {{ $isAr ? 'كود:' : 'Code:' }} <span class="font-mono">{{ $suborder->pickup_code }}</span>
+                                @endif
+                            </span>
+                        @else
+                            <span class="px-3 py-1 rounded-full bg-blue-50 text-blue-800 border border-blue-200 font-bold">
+                                {{ $isAr ? 'توصيل بالمندوب' : 'Courier Delivery' }}
+                            </span>
+                        @endif
+                        <span class="font-extrabold text-[#0E1B2E]">
+                            {{ $order->currency ?? 'EGP' }} {{ number_format((float) $suborder->total_amount, 2) }}
+                        </span>
+                    </div>
+                </div>
+
+                <ul class="space-y-2 text-xs text-on-surface-variant">
+                    @foreach($suborder->items as $item)
+                        <li class="flex items-center justify-between">
+                            <span>{{ $item->quantity }}x {{ $isAr ? ($item->product_name_ar ?: $item->product_name_en) : ($item->product_name_en ?: $item->product_name_ar) }}</span>
+                            <span class="font-semibold text-[#0E1B2E]">{{ $order->currency ?? 'EGP' }} {{ number_format((float) $item->total_price, 2) }}</span>
+                        </li>
+                    @endforeach
+                </ul>
+
+                <p class="text-xs text-on-surface-variant bg-surface-container-low/60 rounded-xl px-3.5 py-2.5 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-base text-[#E89725]">verified_user</span>
+                    <span>
+                        {{ $isAr
+                            ? 'سيظهر رمز التحقق OTP لتسليم الشحنة تلقائياً داخل صفحة تتبع الطلب بمجرد تجهيز الشحنة.'
+                            : 'Your 6-digit Handover OTP will appear in your Order Tracking page as soon as the store prepares this shipment.' }}
+                    </span>
+                </p>
             </div>
-            <div class="text-xs text-gray-500 dark:text-[#8B9EB7]">
-                {{ app()->getLocale() === 'ar' ? 'كود الاستلام السريع عند المحل:' : 'Counter Pickup Code:' }}
-                <strong class="font-mono text-white bg-[#132238] px-2 py-0.5 rounded border border-[#1e3557] text-sm">PK-8402</strong>
-            </div>
-        </div>
+        @endforeach
+    </div>
 
-        <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2">
-            <a href="{{ url((app()->getLocale() === 'ar' ? 'ar/' : '') . 'customer/orders') }}"
-               class="w-full sm:w-auto px-6 py-3 rounded-xl font-bold text-xs bg-[#E89725] text-[#0E1B2E] hover:bg-[#f5a438] transition text-center shadow-sm">
-                {{ app()->getLocale() === 'ar' ? 'تتبع مسار شحنتك لحظياً (C-18)' : 'Track Order Status (C-18)' }}
-            </a>
-
-            <a href="{{ url('/') }}" class="text-xs font-bold text-gray-500 dark:text-[#8B9EB7] hover:text-white transition">
-                {{ app()->getLocale() === 'ar' ? 'العودة للتسوق في الشوارع التجارية ←' : 'Continue Shopping →' }}
-            </a>
-        </div>
+    <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+        <a href="{{ route($lp.'customer.orders.show', $order->public_id) }}" class="px-6 py-3 rounded-2xl font-bold text-sm bg-[#0E1B2E] text-white hover:bg-[#1a2e4c] transition shadow-sm">
+            {{ $isAr ? 'متابعة حالة الطلب' : 'Track Order Status' }}
+        </a>
+        <a href="{{ route($lp.'store.index') }}" class="px-6 py-3 rounded-2xl font-bold text-sm bg-[#E89725] hover:bg-[#f5a438] text-[#0E1B2E] transition shadow-sm">
+            {{ $isAr ? 'مواصلة التسوق' : 'Continue Shopping' }}
+        </a>
     </div>
 </div>
 @endsection
-

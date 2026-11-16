@@ -107,10 +107,7 @@ class MerchantVerificationController extends Controller
             Notification::send($owners, new MerchantVerificationDecided($merchant, $reviewer, $decision, $notes));
         }
 
-        $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
-
-        return redirect()
-            ->route($lp.'admin.merchants.verification.show', $merchant)
+        return localized_redirect('admin.merchants.verification.show', $merchant)
             ->with('success', $flashMessage);
     }
 }

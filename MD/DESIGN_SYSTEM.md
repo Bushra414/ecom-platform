@@ -81,3 +81,12 @@ Every screen, table transition, filter submission, and asynchronous action utili
    - `Success State`: Inline toast notification or clear visual badge update.
 3. **Financial Truthfulness:** Monetary numbers originate strictly from server-side price snapshots. Never show client-calculated fees or fabricated sales counts.
 
+
+
+---
+
+## Implementation Alignment Status (As of Nov 2026)
+
+- **Active Visual System:** The **Midnight Navy (`#0E1B2E`) & Shaabi Orange (`#E89725`)** dark surface palette documented above is the active design language implemented across **Admin Console (`/admin`)**, **Merchant Workspace (`/merchant`)**, **Customer Account (`/customer`)**, and the **Sliding Auth experience (`/login`, `/register`, `/merchant/register`)**.
+- **Design Doc Precedence:** This file (`DESIGN_SYSTEM.md`) visually supersedes the earlier "Electric Lime Design System" specification in `UI.md` for all authenticated portals.
+- **Public Storefront Theme:** Public retail browsing pages (`resources/views/store/*`) use high-contrast light retail merchandising cards paired with Shaabyati typography (`Plus Jakarta Sans`) and dark header/footer framing.

@@ -165,3 +165,28 @@ Content-Type: application/json
 - Test backwards-compatible additive changes; introduce `/api/v2` for breaking contracts.
 - Contract-test Arabic/English, nullability, money precision and pagination.
 - Client retries only safe reads and explicitly idempotent writes; network timeouts trigger status lookup rather than blind duplicate payment attempts.
+
+
+---
+
+## Implementation Reality & Endpoint Inventory (As of Nov 2026 · Commit `6fba5cc`)
+
+> There are **`37` active routes** registered under `/api/v1/*` (`routes/api.php`). All protected endpoints use **Laravel Sanctum** (`auth:sanctum`).
+
+### Implemented `/api/v1/*` Endpoints
+
+| Group | Method & URI | Controller Action |
+|---|---|---|
+| **Auth** | `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, `POST /api/v1/auth/logout` | `Identity\Api\AuthController` |
+| **Profile** | `GET /api/v1/me`, `PATCH /api/v1/me` | `Identity\Api\ProfileController` |
+| **Public Catalog & Markets** | `GET /api/v1/markets`, `GET /api/v1/markets/{market}`, `GET /api/v1/categories`, `GET /api/v1/brands`, `GET /api/v1/catalog/search` | `Stores\Api\MarketController`, `Catalog\Api\CatalogController` |
+| **Merchant Business & KYC** | `GET/POST /api/v1/merchant/businesses`, `GET/PATCH /api/v1/merchant/businesses/{merchant}`, `GET .../onboarding-progress`, `GET .../selling-eligibility`, `GET .../verification`, `POST .../verification-documents` | `Merchants\Api\MerchantBusinessController`, `MerchantOnboardingController`, `MerchantVerificationController` |
+| **Merchant Catalog & Markets** | `POST /api/v1/merchant/businesses/{merchant}/catalog/proposals`, `POST /api/v1/merchant/market-requests` | `Catalog\Api\CatalogController`, `Stores\Api\MarketController` |
+| **Merchant Stores** | `GET/POST /api/v1/merchant/businesses/{merchant}/stores`, `GET/PATCH /api/v1/merchant/stores/{store}`, `POST .../hours`, `POST .../location`, `GET .../publication-eligibility` | `Stores\Api\StoreController` |
+| **Merchant Listings** | `GET/POST /api/v1/merchant/stores/{store}/listings`, `GET/PATCH /api/v1/merchant/listings/{listing}`, `POST .../publish`, `GET .../status-history` | `Listings\Api\ListingController` |
+| **Admin Moderation (`role:admin\|super_admin`)** | `GET /api/v1/admin/merchants-verification`, `POST .../decisions`, `GET /api/v1/admin/listings-moderation`, `POST .../decisions` | `Moderation\Api\VerificationDecisionController`, `ListingModerationController` |
+
+### Spec-Only API Domains (Not Implemented Yet)
+- Customer Cart, Address Book CRUD, Checkout, & Payment Webhook APIs
+- Order Tracking & Return/Dispute APIs
+- Taxonomy, Storefront Cart Quotes, & Delivery Operations / Driver Mobile App APIs

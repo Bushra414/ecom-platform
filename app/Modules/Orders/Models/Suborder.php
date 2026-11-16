@@ -3,6 +3,7 @@
 namespace App\Modules\Orders\Models;
 
 use App\Models\User;
+use App\Modules\Delivery\Models\DeliveryPriceEstimate;
 use App\Modules\Merchants\Models\Merchant;
 use App\Modules\Stores\Models\Store;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -29,6 +30,7 @@ class Suborder extends Model
         'delivery_proof_media',
         'subtotal',
         'shipping_fee',
+        'delivery_price_estimate_id',
         'total_amount',
         'tracking_number',
         'notes',
@@ -103,6 +105,28 @@ class Suborder extends Model
     public function cancelledBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'cancelled_by');
+    }
+
+    public function deliveryPriceEstimate(): BelongsTo
+    {
+        return $this->belongsTo(DeliveryPriceEstimate::class, 'delivery_price_estimate_id');
+    }
+
+    public function canBeCancelledByCustomer(): bool
+    {
+        return $this->status === 'pending';
+    }
+
+    public function canRequestReturn(): bool
+    {
+        if (! $this->isDelivered()) {
+            return false;
+        }
+
+        $windowDays = (int) config('storefront.return_window_days', 14);
+        $referenceDate = $this->delivery_otp_verified_at ?? $this->updated_at ?? $this->created_at;
+
+        return $referenceDate !== null && $referenceDate->copy()->addDays($windowDays)->isFuture();
     }
 
     public function generateDeliveryOtp(): string

@@ -10,6 +10,7 @@ use App\Modules\Identity\Data\LoginData;
 use App\Modules\Identity\Data\RegisterUserData;
 use App\Modules\Identity\Http\Requests\LoginRequest;
 use App\Modules\Identity\Http\Requests\RegisterRequest;
+use App\Modules\Orders\Services\CartService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,25 +31,27 @@ class AuthController extends Controller
     /**
      * Handle web login submission.
      */
-    public function login(LoginRequest $request, AuthenticateUser $action): RedirectResponse
+    public function login(LoginRequest $request, AuthenticateUser $action, CartService $cartService): RedirectResponse
     {
+        $guestToken = $request->session()->get(CartService::SESSION_TOKEN_KEY);
+
         $user = $action->execute(LoginData::fromRequest($request));
 
         Auth::guard('web')->login($user, $request->boolean('remember'));
 
         $request->session()->regenerate();
 
-        $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
+        $cartService->mergeGuestCartIntoUser($user, is_string($guestToken) ? $guestToken : null);
 
         if ($user->hasRole(['admin', 'super_admin'])) {
-            return redirect()->intended(route($lp.'admin.dashboard'));
+            return redirect()->intended(localized_route('admin.dashboard'));
         }
 
         if ($user->hasRole('merchant')) {
-            return redirect()->intended(route($lp.'merchant.dashboard'));
+            return redirect()->intended(localized_route('merchant.dashboard'));
         }
 
-        return redirect()->intended(route($lp.'customer.dashboard'));
+        return redirect()->intended(localized_route('customer.dashboard'));
     }
 
     /**
@@ -73,21 +76,23 @@ class AuthController extends Controller
     /**
      * Handle web registration submission.
      */
-    public function register(RegisterRequest $request, RegisterUser $action): RedirectResponse
+    public function register(RegisterRequest $request, RegisterUser $action, CartService $cartService): RedirectResponse
     {
+        $guestToken = $request->session()->get(CartService::SESSION_TOKEN_KEY);
+
         $user = $action->execute(RegisterUserData::fromRequest($request));
 
         Auth::guard('web')->login($user);
 
         $request->session()->regenerate();
 
-        $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
+        $cartService->mergeGuestCartIntoUser($user, is_string($guestToken) ? $guestToken : null);
 
         if ($user->hasRole('merchant')) {
-            return redirect()->route($lp.'merchant.onboarding');
+            return localized_redirect('merchant.onboarding');
         }
 
-        return redirect()->route($lp.'customer.dashboard');
+        return redirect()->intended(localized_route('customer.dashboard'));
     }
 
     /**
@@ -97,9 +102,7 @@ class AuthController extends Controller
     {
         $action->execute($request);
 
-        $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
-
-        return redirect()->route($lp.'login');
+        return localized_redirect('login');
     }
 
     /**
@@ -108,16 +111,15 @@ class AuthController extends Controller
     public function dashboard(Request $request): RedirectResponse
     {
         $user = $request->user();
-        $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
 
         if ($user->hasRole(['admin', 'super_admin'])) {
-            return redirect()->route($lp.'admin.dashboard');
+            return localized_redirect('admin.dashboard');
         }
 
         if ($user->hasRole('merchant')) {
-            return redirect()->route($lp.'merchant.onboarding');
+            return localized_redirect('merchant.onboarding');
         }
 
-        return redirect()->route($lp.'customer.dashboard');
+        return localized_redirect('customer.dashboard');
     }
 }

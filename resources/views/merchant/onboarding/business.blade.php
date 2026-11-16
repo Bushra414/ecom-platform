@@ -1,127 +1,309 @@
 @extends('merchant.layout.onboarding')
 
-@section('title', __('Register Merchant Business'))
+@section('title', __('merchant.onboarding.business.meta_title'))
 
 @section('content')
 @php
     $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
+    $currentType = old('business_type', $merchant->business_type?->value ?? 'retail');
 @endphp
 
-<div class="max-w-2xl mx-auto space-y-6">
-    <!-- Header -->
-    <div class="space-y-1">
-        <div class="flex items-center gap-2 text-xs text-amber-500 font-bold uppercase tracking-wider">
-            <span>{{ __('Stage 2 of 6') }}</span>
-            <span>·</span>
-            <span>{{ __('Business Entity') }}</span>
+<!-- Main 2-Column Grid: 68% Main Stage Wizard + 32% Live Preview Sidebar -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+    <!-- Column 1: Main Stage Wizard Form (8 cols / 67%) -->
+    <div class="lg:col-span-8 space-y-6">
+
+        <!-- Stepper Header -->
+        <div class="space-y-1.5">
+            <div class="flex items-center gap-2 text-xs text-[#FEA619] font-bold uppercase tracking-wider">
+                <span class="px-2 py-0.5 rounded bg-[#FEA619]/10 border border-[#FEA619]/20">{{ __('merchant.onboarding.business.stepper_stage') }}</span>
+                <span class="text-slate-500">·</span>
+                <span class="text-slate-300">{{ __('merchant.onboarding.business.stepper_title') }}</span>
+            </div>
+            <h1 class="text-xl sm:text-2xl font-bold text-white tracking-tight">
+                {{ __('merchant.onboarding.business.heading') }}
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-2xl">
+                {{ __('merchant.onboarding.business.desc') }}
+            </p>
         </div>
-        <h1 class="text-2xl font-extrabold text-white">{{ __('Register Your Merchant Business') }}</h1>
-        <p class="text-xs text-slate-400">
-            {{ __('Provide your business commercial details. You will become the owner of this merchant account and can manage multiple physical stores.') }}
-        </p>
+
+        <!-- Form Card -->
+        <div class="bg-[#081628] border border-[#1A304E] rounded-2xl p-6 sm:p-7 shadow-sm">
+            <form action="{{ route($lp.'merchant.onboarding.business.save') }}" method="POST" id="business-form" class="space-y-6">
+                @csrf
+
+                <!-- Display Name -->
+                <div class="space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <label for="display_name" class="block text-xs font-bold text-slate-200">
+                            {{ __('merchant.onboarding.business.display_name_label') }} <span class="text-rose-500">*</span>
+                        </label>
+                        <span class="text-[11px] text-slate-400">{{ __('merchant.onboarding.business.display_name_hint') }}</span>
+                    </div>
+                    <input type="text"
+                           name="display_name"
+                           id="display_name"
+                           value="{{ old('display_name', $merchant->display_name ?? '') }}"
+                           required
+                           placeholder="{{ __('merchant.onboarding.business.display_name_placeholder') }}"
+                           oninput="updateLivePreview()"
+                           class="w-full bg-[#0B1B30] border border-[#1A304E] focus:border-[#FEA619] rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none transition-colors">
+                </div>
+
+                <!-- Legal Name -->
+                <div class="space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <label for="legal_name" class="block text-xs font-bold text-slate-200">
+                            {{ __('merchant.onboarding.business.legal_name_label') }}
+                        </label>
+                        <span class="text-[11px] text-slate-500">{{ __('merchant.onboarding.business.legal_name_hint') }}</span>
+                    </div>
+                    <input type="text"
+                           name="legal_name"
+                           id="legal_name"
+                           value="{{ old('legal_name', $merchant->legal_name ?? '') }}"
+                           placeholder="{{ __('merchant.onboarding.business.legal_name_placeholder') }}"
+                           oninput="updateLivePreview()"
+                           class="w-full bg-[#0B1B30] border border-[#1A304E] focus:border-[#FEA619] rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none transition-colors">
+                </div>
+
+                <!-- Business Model Bento Cards -->
+                <div class="space-y-2">
+                    <label class="block text-xs font-bold text-slate-200">
+                        {{ __('merchant.onboarding.business.business_type_label') }} <span class="text-rose-500">*</span>
+                    </label>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <!-- Retail -->
+                        <label class="relative flex flex-col p-4 rounded-xl border border-[#1A304E] bg-[#0B1B30] hover:border-[#FEA619]/50 cursor-pointer transition-all has-[:checked]:border-[#FEA619] has-[:checked]:bg-[#10243E]">
+                            <div class="flex items-center justify-between mb-2">
+                                <div class="w-8 h-8 rounded-lg bg-[#081628] flex items-center justify-center text-[#FEA619]">
+                                    <span class="material-symbols-outlined text-lg">shopping_basket</span>
+                                </div>
+                                <input type="radio" name="business_type" value="retail" {{ $currentType === 'retail' ? 'checked' : '' }} onchange="updateLivePreview()" class="accent-[#FEA619] w-4 h-4">
+                            </div>
+                            <span class="text-xs font-bold text-white">{{ __('merchant.onboarding.business.type_retail') }}</span>
+                            <span class="text-[11px] text-slate-400 mt-0.5 leading-snug">{{ __('merchant.onboarding.business.type_retail_desc') }}</span>
+                        </label>
+
+                        <!-- Wholesale -->
+                        <label class="relative flex flex-col p-4 rounded-xl border border-[#1A304E] bg-[#0B1B30] hover:border-[#FEA619]/50 cursor-pointer transition-all has-[:checked]:border-[#FEA619] has-[:checked]:bg-[#10243E]">
+                            <div class="flex items-center justify-between mb-2">
+                                <div class="w-8 h-8 rounded-lg bg-[#081628] flex items-center justify-center text-[#FEA619]">
+                                    <span class="material-symbols-outlined text-lg">inventory_2</span>
+                                </div>
+                                <input type="radio" name="business_type" value="wholesale" {{ $currentType === 'wholesale' ? 'checked' : '' }} onchange="updateLivePreview()" class="accent-[#FEA619] w-4 h-4">
+                            </div>
+                            <span class="text-xs font-bold text-white">{{ __('merchant.onboarding.business.type_wholesale') }}</span>
+                            <span class="text-[11px] text-slate-400 mt-0.5 leading-snug">{{ __('merchant.onboarding.business.type_wholesale_desc') }}</span>
+                        </label>
+
+                        <!-- Both -->
+                        <label class="relative flex flex-col p-4 rounded-xl border border-[#1A304E] bg-[#0B1B30] hover:border-[#FEA619]/50 cursor-pointer transition-all has-[:checked]:border-[#FEA619] has-[:checked]:bg-[#10243E]">
+                            <div class="flex items-center justify-between mb-2">
+                                <div class="w-8 h-8 rounded-lg bg-[#081628] flex items-center justify-center text-[#FEA619]">
+                                    <span class="material-symbols-outlined text-lg">storefront</span>
+                                </div>
+                                <input type="radio" name="business_type" value="both" {{ $currentType === 'both' ? 'checked' : '' }} onchange="updateLivePreview()" class="accent-[#FEA619] w-4 h-4">
+                            </div>
+                            <span class="text-xs font-bold text-white">{{ __('merchant.onboarding.business.type_both') }}</span>
+                            <span class="text-[11px] text-slate-400 mt-0.5 leading-snug">{{ __('merchant.onboarding.business.type_both_desc') }}</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Primary Business Category -->
+                <div class="space-y-1.5">
+                    <label for="primary_category_id" class="block text-xs font-bold text-slate-200">
+                        {{ __('merchant.onboarding.business.category_label') }} <span class="text-rose-500">*</span>
+                    </label>
+                    <select name="primary_category_id"
+                            id="primary_category_id"
+                            required
+                            onchange="updateLivePreview()"
+                            class="w-full bg-[#0B1B30] border border-[#1A304E] focus:border-[#FEA619] rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none transition-colors">
+                        <option value="">{{ __('merchant.onboarding.business.category_placeholder') }}</option>
+                        @foreach($categories as $category)
+                            <option value="{{ $category->id }}" {{ old('primary_category_id') == $category->id ? 'selected' : '' }}>
+                                {{ app()->getLocale() === 'en' && !empty($category->name_en) ? $category->name_en : $category->name_ar }}
+                            </option>
+                            @foreach($category->children as $child)
+                                <option value="{{ $child->id }}" {{ old('primary_category_id') == $child->id ? 'selected' : '' }}>
+                                    &nbsp;&nbsp;— {{ app()->getLocale() === 'en' && !empty($child->name_en) ? $child->name_en : $child->name_ar }}
+                                </option>
+                            @endforeach
+                        @endforeach
+                    </select>
+                </div>
+
+                <!-- Description -->
+                <div class="space-y-1.5">
+                    <label for="description" class="block text-xs font-bold text-slate-200">
+                        {{ __('merchant.onboarding.business.description_label') }}
+                    </label>
+                    <textarea name="description"
+                              id="description"
+                              rows="3"
+                              placeholder="{{ __('merchant.onboarding.business.description_placeholder') }}"
+                              class="w-full bg-[#0B1B30] border border-[#1A304E] focus:border-[#FEA619] rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none transition-colors">{{ old('description', $merchant->description ?? '') }}</textarea>
+                </div>
+
+                <!-- Submit Action Buttons -->
+                <div class="pt-4 flex items-center justify-between border-t border-[#1A304E]">
+                    <a href="{{ route($lp.'merchant.onboarding') }}" class="text-xs text-slate-400 hover:text-white transition-colors flex items-center gap-1">
+                        <span class="material-symbols-outlined text-sm rtl:rotate-180">arrow_back</span>
+                        <span>{{ __('merchant.onboarding.common.back_to_hub') }}</span>
+                    </a>
+                    <button type="submit"
+                            class="px-6 py-2.5 rounded-xl bg-[#FEA619] hover:bg-[#e59514] text-[#051424] font-bold text-sm transition-all shadow-md flex items-center gap-2">
+                        <span>{{ __('merchant.onboarding.business.submit_btn') }}</span>
+                        <span class="material-symbols-outlined text-base rtl:rotate-180">arrow_forward</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+
     </div>
 
-    <!-- Form Card -->
-    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
-        <form action="{{ route($lp.'merchant.onboarding.business.save') }}" method="POST" class="space-y-5">
-            @csrf
+    <!-- Column 2: Sticky Live Storefront Readiness Preview Sidebar (4 cols / 33%) -->
+    <div class="lg:col-span-4 space-y-6 lg:sticky lg:top-20">
 
-            <!-- Display Name -->
-            <div class="space-y-1.5">
-                <label for="display_name" class="block text-xs font-bold text-slate-300">
-                    {{ __('Business Display Name (Commercial Name)') }} <span class="text-rose-500">*</span>
-                </label>
-                <input type="text"
-                       name="display_name"
-                       id="display_name"
-                       value="{{ old('display_name', $merchant->display_name ?? '') }}"
-                       required
-                       placeholder="{{ __('e.g., Al-Basha Electronics & Appliances') }}"
-                       class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-colors">
+        <!-- Live Storefront Card Preview -->
+        <div class="bg-[#081628] rounded-2xl border border-[#1A304E] overflow-hidden shadow-sm flex flex-col">
+            <!-- Header -->
+            <div class="p-3.5 bg-[#0B1B30] border-b border-[#1A304E] flex items-center justify-between">
+                <div class="flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                    <span class="text-xs font-bold text-white">{{ __('merchant.onboarding.business.preview_title') }}</span>
+                </div>
+                <span class="text-[10px] text-slate-400 font-latin uppercase">{{ __('Live Update') }}</span>
             </div>
 
-            <!-- Legal Name -->
-            <div class="space-y-1.5">
-                <label for="legal_name" class="block text-xs font-bold text-slate-300">
-                    {{ __('Legal Business Name (from Commercial Register, if available)') }}
-                </label>
-                <input type="text"
-                       name="legal_name"
-                       id="legal_name"
-                       value="{{ old('legal_name', $merchant->legal_name ?? '') }}"
-                       placeholder="{{ __('e.g., Al-Basha Trading & Import LLC') }}"
-                       class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-colors">
-            </div>
+            <!-- Simulated Card Body -->
+            <div class="p-4 bg-[#051424] space-y-3.5">
+                <!-- Cover Image & Badge -->
+                <div class="relative w-full h-36 rounded-xl overflow-hidden bg-[#0B1B30] border border-[#1A304E] flex items-center justify-center">
+                    <div class="w-full h-full bg-[#081628] flex flex-col items-center justify-center p-4 text-center">
+                        <span class="material-symbols-outlined text-3xl text-slate-500 mb-1">storefront</span>
+                        <span class="text-xs text-slate-400 font-medium">{{ __('merchant.onboarding.common.abdel_aziz_street') }}</span>
+                    </div>
 
-            <!-- Business Model -->
-            <div class="space-y-1.5">
-                <label class="block text-xs font-bold text-slate-300">
-                    {{ __('Business Model') }} <span class="text-rose-500">*</span>
-                </label>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <label class="relative flex items-center gap-3 p-3 rounded-xl border border-slate-700 bg-slate-800/60 cursor-pointer hover:border-slate-600 transition-colors">
-                        <input type="radio" name="business_type" value="retail" {{ old('business_type', $merchant->business_type?->value ?? 'retail') === 'retail' ? 'checked' : '' }} class="accent-amber-500">
-                        <span class="text-xs font-semibold text-slate-200">{{ __('Retail (قطاعي)') }}</span>
-                    </label>
-                    <label class="relative flex items-center gap-3 p-3 rounded-xl border border-slate-700 bg-slate-800/60 cursor-pointer hover:border-slate-600 transition-colors">
-                        <input type="radio" name="business_type" value="wholesale" {{ old('business_type', $merchant->business_type?->value ?? '') === 'wholesale' ? 'checked' : '' }} class="accent-amber-500">
-                        <span class="text-xs font-semibold text-slate-200">{{ __('Wholesale (جملة)') }}</span>
-                    </label>
-                    <label class="relative flex items-center gap-3 p-3 rounded-xl border border-slate-700 bg-slate-800/60 cursor-pointer hover:border-slate-600 transition-colors">
-                        <input type="radio" name="business_type" value="both" {{ old('business_type', $merchant->business_type?->value ?? '') === 'both' ? 'checked' : '' }} class="accent-amber-500">
-                        <span class="text-xs font-semibold text-slate-200">{{ __('Both (جملة وقطاعي)') }}</span>
-                    </label>
+                    <div class="absolute inset-0 bg-gradient-to-t from-[#051424] via-transparent to-transparent opacity-80"></div>
+
+                    <!-- Verified Merchant Seal -->
+                    <div class="absolute top-2.5 right-2.5 rtl:right-2.5 ltr:left-2.5 flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#051424]/90 backdrop-blur-sm border border-[#1A304E] text-emerald-400 text-[10px] font-bold">
+                        <span class="material-symbols-outlined text-xs">verified</span>
+                        <span>{{ __('merchant.onboarding.business.preview_badge_verified') }}</span>
+                    </div>
+
+                    <!-- Store Logo & Live Names on Cover Bottom -->
+                    <div class="absolute bottom-2.5 right-2.5 rtl:right-2.5 ltr:left-2.5 flex items-center gap-2">
+                        <div class="w-9 h-9 rounded-lg bg-[#0B1B30] border border-[#1A304E] p-1 flex items-center justify-center shadow">
+                            <span id="preview-logo-initial" class="font-bold text-xs text-[#FEA619]">
+                                {{ mb_substr(old('display_name', $merchant->display_name ?? 'م'), 0, 1) }}
+                            </span>
+                        </div>
+                        <div class="text-right rtl:text-right ltr:text-left">
+                            <h5 id="preview-name-ar" class="text-xs font-bold text-white leading-tight drop-shadow truncate max-w-[170px]">
+                                {{ old('display_name', $merchant->display_name ?? __('merchant.onboarding.business.preview_default_name')) }}
+                            </h5>
+                            <span id="preview-name-en" class="text-[10px] text-[#FEA619] font-medium leading-tight block truncate max-w-[170px]">
+                                {{ old('legal_name', $merchant->legal_name ?? 'Shaabyati Merchant') }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Location & Logistics -->
+                <div class="space-y-1 text-xs text-slate-300">
+                    <div class="flex items-center gap-1.5 text-slate-300">
+                        <span class="material-symbols-outlined text-sm text-[#FEA619] flex-shrink-0">location_on</span>
+                        <span>{{ __('merchant.onboarding.business.preview_default_address') }}</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 text-slate-400 text-[11px]">
+                        <span class="material-symbols-outlined text-sm text-slate-500 flex-shrink-0">local_shipping</span>
+                        <span>{{ __('merchant.onboarding.hub.preview_logistics') }}</span>
+                    </div>
+                </div>
+
+                <!-- Badges -->
+                <div class="flex flex-wrap gap-1.5 pt-1 border-t border-[#1A304E]">
+                    <span class="px-2 py-0.5 rounded-md bg-[#10243E] text-slate-300 text-[10px] font-medium border border-[#1A304E]">
+                        {{ __('merchant.onboarding.common.abdel_aziz_street') }}
+                    </span>
+                    <span id="preview-business-type" class="px-2 py-0.5 rounded-md bg-[#10243E] text-slate-300 text-[10px] font-medium border border-[#1A304E]">
+                        {{ match($currentType) {
+                            'wholesale' => __('merchant.onboarding.business.type_wholesale'),
+                            'both' => __('merchant.onboarding.business.type_both'),
+                            default => __('merchant.onboarding.business.type_retail'),
+                        } }}
+                    </span>
+                    <span class="px-2 py-0.5 rounded-md bg-[#10243E] text-[#FEA619] text-[10px] font-medium border border-[#1A304E]">
+                        {{ __('merchant.onboarding.business.preview_badge_warranty') }}
+                    </span>
                 </div>
             </div>
 
-            <!-- Primary Business Category -->
-            <div class="space-y-1.5">
-                <label for="primary_category_id" class="block text-xs font-bold text-slate-300">
-                    {{ __('Primary Business Category') }} <span class="text-rose-500">*</span>
-                </label>
-                <select name="primary_category_id"
-                        id="primary_category_id"
-                        required
-                        class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-colors">
-                    <option value="">{{ __('Select main business specialization') }}</option>
-                    @foreach($categories as $category)
-                        <option value="{{ $category->id }}" {{ old('primary_category_id') == $category->id ? 'selected' : '' }}>
-                            {{ $category->name_ar }} ({{ $category->name_en }})
-                        </option>
-                        @foreach($category->children as $child)
-                            <option value="{{ $child->id }}" {{ old('primary_category_id') == $child->id ? 'selected' : '' }}>
-                                &nbsp;&nbsp;— {{ $child->name_ar }}
-                            </option>
-                        @endforeach
-                    @endforeach
-                </select>
+            <!-- Guidance Note -->
+            <div class="p-4 bg-[#081628] border-t border-[#1A304E] space-y-2">
+                <div class="flex items-center gap-2 text-xs font-bold text-slate-200">
+                    <span class="material-symbols-outlined text-sm text-[#FEA619]">shield</span>
+                    <span>{{ __('merchant.onboarding.business.protection_title') }}</span>
+                </div>
+                <p class="text-[11px] text-slate-400 leading-relaxed">
+                    {{ __('merchant.onboarding.business.protection_desc') }}
+                </p>
             </div>
+        </div>
 
-            <!-- Business Description -->
-            <div class="space-y-1.5">
-                <label for="description" class="block text-xs font-bold text-slate-300">
-                    {{ __('Business Description (Optional)') }}
-                </label>
-                <textarea name="description"
-                          id="description"
-                          rows="3"
-                          placeholder="{{ __('Briefly introduce your business, experience, and key offerings...') }}"
-                          class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-colors">{{ old('description', $merchant->description ?? '') }}</textarea>
-            </div>
-
-            <!-- Submit Action -->
-            <div class="pt-4 flex items-center justify-between border-t border-slate-800">
-                <a href="{{ route($lp.'merchant.onboarding') }}" class="text-xs text-slate-400 hover:text-white transition-colors">
-                    {{ __('Back to Overview') }}
-                </a>
-                <button type="submit"
-                        class="px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm transition-all shadow-md flex items-center gap-2">
-                    <span>{{ __('Save & Proceed to Store Setup') }}</span>
-                    <span class="material-symbols-outlined text-base rtl:rotate-180">arrow_forward</span>
-                </button>
-            </div>
-        </form>
     </div>
-</div>
-@endsection
 
+</div>
+
+@push('scripts')
+<script>
+    function updateLivePreview() {
+        const displayInput = document.getElementById('display_name');
+        const legalInput = document.getElementById('legal_name');
+        const typeRadios = document.querySelectorAll('input[name="business_type"]');
+
+        const previewNameAr = document.getElementById('preview-name-ar');
+        const previewNameEn = document.getElementById('preview-name-en');
+        const previewLogo = document.getElementById('preview-logo-initial');
+        const previewType = document.getElementById('preview-business-type');
+
+        if (displayInput && displayInput.value.trim()) {
+            previewNameAr.textContent = displayInput.value.trim();
+            previewLogo.textContent = displayInput.value.trim().charAt(0);
+        } else {
+            previewNameAr.textContent = '{{ __("merchant.onboarding.business.preview_default_name") }}';
+            previewLogo.textContent = '{{ app()->getLocale() === "ar" ? "م" : "M" }}';
+        }
+
+        if (legalInput && legalInput.value.trim()) {
+            previewNameEn.textContent = legalInput.value.trim();
+        } else {
+            previewNameEn.textContent = 'Shaabyati Certified Merchant';
+        }
+
+        let selectedType = 'retail';
+        typeRadios.forEach(radio => {
+            if (radio.checked) {
+                selectedType = radio.value;
+            }
+        });
+
+        if (previewType) {
+            if (selectedType === 'wholesale') {
+                previewType.textContent = '{{ __("merchant.onboarding.business.type_wholesale") }}';
+            } else if (selectedType === 'both') {
+                previewType.textContent = '{{ __("merchant.onboarding.business.type_both") }}';
+            } else {
+                previewType.textContent = '{{ __("merchant.onboarding.business.type_retail") }}';
+            }
+        }
+    }
+</script>
+@endpush
+@endsection
