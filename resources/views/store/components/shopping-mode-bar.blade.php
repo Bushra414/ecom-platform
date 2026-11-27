@@ -1,0 +1,1 @@
+{{-- Deprecated: Shopping mode switcher has been organically integrated into the navigation, search scope, and location modal --}}

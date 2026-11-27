@@ -7,6 +7,7 @@ use App\Modules\Orders\Models\CustomerAddress;
 use App\Modules\Orders\Services\CustomerAddressService;
 use App\Modules\Stores\Models\City;
 use App\Modules\Stores\Models\Governorate;
+use App\Modules\Stores\Services\ShoppingModeService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,6 +17,7 @@ class DeliveryLocationController extends Controller
 {
     public function __construct(
         private readonly CustomerAddressService $addressService,
+        private readonly ShoppingModeService $shoppingModeService,
     ) {}
 
     public function update(Request $request): RedirectResponse|JsonResponse
@@ -77,6 +79,17 @@ class DeliveryLocationController extends Controller
         }
 
         $request->session()->put('delivery_location', $location);
+
+        // Derive matching commercial district from customer's chosen delivery address
+        $derivedDistrict = $this->shoppingModeService->deriveDistrictFromCustomerLocation($request);
+        if ($derivedDistrict !== null) {
+            $request->session()->put(ShoppingModeService::SESSION_DISTRICT_SLUG, $derivedDistrict->slug);
+            $location['derived_district'] = [
+                'name_ar' => $derivedDistrict->name_ar,
+                'name_en' => $derivedDistrict->name_en,
+                'slug' => $derivedDistrict->slug,
+            ];
+        }
 
         $message = app()->getLocale() === 'ar'
             ? 'تم تحديث منطقة التوصيل بنجاح.'

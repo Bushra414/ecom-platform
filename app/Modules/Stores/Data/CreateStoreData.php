@@ -19,7 +19,6 @@ readonly class CreateStoreData
         public ?string $district = null,
         public ?string $description = null,
         public ?string $contactPhone = null,
-        public ?string $whatsappPhone = null,
         public ?string $addressText = null,
         public ?string $plusCode = null,
         public ?float $latitude = null,
@@ -30,6 +29,7 @@ readonly class CreateStoreData
         public ?string $licenseDocumentKey = null,
         public array $categoryIds = [],
         public ?int $primaryCategoryId = null,
+        public string $categoryScope = 'preset',
     ) {}
 
     public static function fromRequest(Request $request): self
@@ -44,7 +44,6 @@ readonly class CreateStoreData
             district: $request->input('district'),
             description: $request->input('description'),
             contactPhone: $request->input('contact_phone'),
-            whatsappPhone: $request->input('whatsapp_phone'),
             addressText: $request->input('address_text'),
             plusCode: $request->filled('plus_code') ? trim((string) $request->input('plus_code')) : null,
             latitude: $request->filled('latitude') ? (float) $request->input('latitude') : null,
@@ -55,6 +54,7 @@ readonly class CreateStoreData
             licenseDocumentKey: $request->input('license_document_key'),
             categoryIds: (array) $request->input('category_ids', []),
             primaryCategoryId: $request->filled('primary_category_id') ? (int) $request->input('primary_category_id') : null,
+            categoryScope: $request->input('category_scope', 'preset'),
         );
     }
 }

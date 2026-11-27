@@ -25,7 +25,6 @@ return new class extends Migration
             $table->string('slug');
             $table->text('description')->nullable();
             $table->string('contact_phone', 20)->nullable();
-            $table->string('whatsapp_phone', 20)->nullable();
             $table->string('logo_key')->nullable();
             $table->string('storefront_photo_key')->nullable();
             $table->string('interior_photo_key')->nullable();
@@ -34,12 +33,14 @@ return new class extends Migration
             $table->string('status', 32)->default('draft'); // draft|pending_review|active|suspended
             $table->string('verification_status', 32)->default('draft'); // draft|pending_verification|under_review|verified|rejected|suspended
             $table->string('visibility', 32)->default('hidden'); // hidden|public
+            $table->string('category_scope', 32)->default('preset'); // preset|custom
             $table->timestamps();
             $table->softDeletes();
 
             $table->unique(['merchant_id', 'slug']);
             $table->index(['market_id', 'status', 'visibility']);
             $table->index(['store_type_id', 'verification_status']);
+            $table->index(['store_type_id', 'category_scope']);
             $table->index('verification_status');
         });
 
@@ -47,6 +48,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('store_id')->unique()->constrained('stores')->cascadeOnDelete();
             $table->text('address_text');
+            $table->string('plus_code', 64)->nullable();
             $table->decimal('latitude', 10, 7)->nullable();
             $table->decimal('longitude', 10, 7)->nullable();
             $table->string('place_id')->nullable();

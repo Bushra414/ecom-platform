@@ -17,9 +17,14 @@ class CategoryAttribute extends Model
         'code',
         'name_ar',
         'name_en',
+        'spec_group_en',
+        'spec_group_ar',
+        'spec_group_order',
         'type',
         'unit',
+        'is_active',
         'is_required',
+        'requirement_level',
         'is_variant_option',
         'is_filter',
         'filter_type',
@@ -28,6 +33,8 @@ class CategoryAttribute extends Model
         'is_displayable',
         'is_merchant_editable',
         'default_value',
+        'help_text_en',
+        'help_text_ar',
         'validation_rules',
         'options_json',
         'sort_order',
@@ -35,6 +42,7 @@ class CategoryAttribute extends Model
 
     protected $casts = [
         'type' => AttributeInputType::class,
+        'is_active' => 'boolean',
         'is_required' => 'boolean',
         'is_variant_option' => 'boolean',
         'is_filter' => 'boolean',
@@ -44,11 +52,38 @@ class CategoryAttribute extends Model
         'is_merchant_editable' => 'boolean',
         'options_json' => 'array',
         'sort_order' => 'integer',
+        'spec_group_order' => 'integer',
     ];
 
     public function getNameAttribute(): string
     {
         return app()->getLocale() === 'ar' ? ($this->name_ar ?: ($this->name_en ?? '')) : ($this->name_en ?: ($this->name_ar ?? ''));
+    }
+
+    public function getSpecGroupAttribute(): string
+    {
+        $isArabic = app()->getLocale() === 'ar';
+        $group = $isArabic
+            ? ($this->spec_group_ar ?: $this->spec_group_en)
+            : ($this->spec_group_en ?: $this->spec_group_ar);
+
+        return $group ?: ($isArabic ? 'المواصفات العامة' : 'General Specifications');
+    }
+
+    public function getHelpTextAttribute(): ?string
+    {
+        return app()->getLocale() === 'ar'
+            ? ($this->help_text_ar ?: $this->help_text_en)
+            : ($this->help_text_en ?: $this->help_text_ar);
+    }
+
+    public function getEffectiveRequirementLevelAttribute(): string
+    {
+        if ($this->is_required || $this->requirement_level === 'required') {
+            return 'required';
+        }
+
+        return $this->requirement_level === 'recommended' ? 'recommended' : 'optional';
     }
 
     public function category(): BelongsTo
@@ -77,11 +112,40 @@ class CategoryAttribute extends Model
             'value_date' => null,
         ];
 
+        if ($value === null || $value === '') {
+            return $payload;
+        }
+
         if (is_bool($value) || $this->type === AttributeInputType::Boolean) {
             $boolVal = filter_var($value, FILTER_VALIDATE_BOOLEAN);
             $payload['value_boolean'] = $boolVal;
             $payload['value_text_ar'] = $boolVal ? 'نعم' : 'لا';
             $payload['value_text_en'] = $boolVal ? 'Yes' : 'No';
+
+            return $payload;
+        }
+
+        if ($this->type === AttributeInputType::Select) {
+            $valStr = (string) $value;
+            $matchedLabelAr = $valStr;
+            $matchedLabelEn = $valStr;
+
+            if (! empty($this->options_json) && is_array($this->options_json)) {
+                foreach ($this->options_json as $opt) {
+                    $optVal = is_array($opt) ? ($opt['value'] ?? '') : (string) $opt;
+                    if ((string) $optVal === $valStr) {
+                        $matchedLabelAr = is_array($opt) ? ($opt['label_ar'] ?? $optVal) : $optVal;
+                        $matchedLabelEn = is_array($opt) ? ($opt['label_en'] ?? $optVal) : $optVal;
+                        break;
+                    }
+                }
+            }
+
+            $payload['value_text_ar'] = $matchedLabelAr;
+            $payload['value_text_en'] = $matchedLabelEn;
+            if (is_numeric($value)) {
+                $payload['value_number'] = (float) $value;
+            }
 
             return $payload;
         }

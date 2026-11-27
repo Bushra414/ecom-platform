@@ -24,6 +24,7 @@
     colors: {{ old('colors') ? json_encode(is_string(old('colors')) ? json_decode(old('colors'), true) : old('colors')) : (!empty($duplicateColors) ? json_encode($duplicateColors) : '[]') }},
     newColorName: '',
     newColorHex: '#1E293B',
+    newColorStock: 1,
     colorSource: 'default',
     colorStatusLabel: '',
     colorError: '',
@@ -46,13 +47,33 @@
     ],
 
     // Categories & Dynamic specifications
-    selectedCategoryId: '{{ old('root_category_id', $duplicateRootCategoryId ?? '') }}',
-    selectedSubcategoryId: '{{ old('primary_category_id', $duplicateSubcategoryId ?? '') }}',
+    selectedCategoryId: '{{ old('primary_category_id', $duplicateSubcategoryId ?? ($defaultCategoryId ?? '')) }}',
+    selectedSubcategoryId: '{{ old('primary_category_id', $duplicateSubcategoryId ?? ($defaultCategoryId ?? '')) }}',
     subcategories: {{ json_encode($initialSubcategories ?? []) }},
     selectedCategoryAttrs: {{ json_encode($initialCategoryAttrs ?? []) }},
     savedAttributes: {{ json_encode(old('attributes', $savedAttributes ?? [])) }},
     loadingSubcategories: false,
     loadingAttributes: false,
+
+    onCategorySelected(catId) {
+        this.selectedCategoryId = catId;
+        this.selectedSubcategoryId = catId;
+        if (catId) {
+            this.fetchCategoryAttributes(catId);
+        } else {
+            this.selectedCategoryAttrs = [];
+        }
+    },
+
+    // Brand Management
+    selectedBrandId: '{{ old('brand_id', $duplicateProduct?->brand_id ?? '') }}',
+
+    init() {
+        const catId = this.selectedSubcategoryId || this.selectedCategoryId;
+        if (catId && (!this.selectedCategoryAttrs || this.selectedCategoryAttrs.length === 0)) {
+            this.fetchCategoryAttributes(catId);
+        }
+    },
 
     searchTimeout: null,
     onSearchInput(val) {
@@ -183,6 +204,7 @@
         this.colorError = '';
         const hex = (this.newColorHex || '').trim().toUpperCase();
         const name = (this.newColorName || '').trim();
+        const stock = Math.max(0, parseInt(this.newColorStock) || 0);
         if (!name) {
             this.colorError = '{{ $locale === 'ar' ? 'يرجى إدخال اسم اللون' : 'Please enter color name' }}';
             return;
@@ -196,8 +218,9 @@
             this.colorError = '{{ $locale === 'ar' ? 'هذا اللون مضاف بالفعل' : 'This color is already added' }}';
             return;
         }
-        this.colors.push({ name: name, hex: hex });
+        this.colors.push({ name: name, hex: hex, stock: stock });
         this.newColorName = '';
+        this.newColorStock = 1;
         this.colorStatusLabel = '';
         this.colorSource = 'default';
     },
@@ -430,7 +453,7 @@
                         <div class="p-4 rounded-xl bg-[#0a1424] border border-[#1e3557] hover:border-[#E89725]/50 transition flex flex-col justify-between gap-3 group">
                             <div class="space-y-1.5">
                                 <div class="flex items-center justify-between gap-2">
-                                    <span class="text-[10px] font-semibold text-[#8B9EB7] bg-[#132238] px-2 py-0.5 rounded border border-[#1e3557]" x-text="prod.category || 'General'"></span>
+                                    <span class="text-[10px] font-semibold text-[#8B9EB7] bg-[#132238] px-2 py-0.5 rounded border border-[#1e3557]" x-text="prod.breadcrumb_text || prod.category || 'General'"></span>
                                     <span class="text-[10px] font-bold text-[#E89725]" x-text="prod.brand || ''"></span>
                                 </div>
                                 <h3 class="font-bold text-white text-xs group-hover:text-[#E89725] transition line-clamp-1" x-text="prod.name"></h3>
@@ -577,76 +600,53 @@
             <!-- Hidden colors JSON input -->
             <input type="hidden" name="colors" :value="JSON.stringify(colors)">
 
-            <!-- 1. Category & Subcategory -->
-            <div class="p-6 rounded-2xl bg-[#132238] border border-[#1e3557] space-y-4">
-                <div class="border-b border-[#1e3557] pb-3">
-                    <h2 class="text-sm font-bold text-white flex items-center gap-2">
-                        <svg class="w-4 h-4 text-[#E89725]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <rect x="3" y="3" width="7" height="7"></rect>
-                            <rect x="14" y="3" width="7" height="7"></rect>
-                            <rect x="14" y="14" width="7" height="7"></rect>
-                            <rect x="3" y="14" width="7" height="7"></rect>
-                        </svg>
-                        <span>{{ $locale === 'ar' ? '1. التصنيف والعلامة التجارية' : '1. Category & Brand' }}</span>
-                    </h2>
-                </div>
+            <!-- Auto-assigned Brand Hidden Input -->
+            <input type="hidden" name="brand_id" :value="selectedBrandId">
 
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-                    <!-- Root Category -->
-                    <div>
-                        <label class="block font-semibold text-[#8B9EB7] mb-1.5">{{ $locale === 'ar' ? 'القسم الأساسي *' : 'Primary Category *' }}</label>
-                        <select @change="onCategoryChange($event.target.value)" required
-                                class="w-full px-3 py-2.5 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white focus:outline-none focus:border-[#E89725]">
-                            <option value="">{{ $locale === 'ar' ? '-- اختر القسم المناسب لنشاطك --' : '-- Select Category --' }}</option>
-                            @foreach($categories as $cat)
-                                <option value="{{ $cat->id }}" :selected="selectedCategoryId == '{{ $cat->id }}'" {{ old('root_category_id', $duplicateRootCategoryId ?? '') == $cat->id ? 'selected' : '' }}>
-                                    {{ $cat->name }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-
-                    <!-- Subcategory (Cascading) -->
-                    <div x-show="subcategories.length > 0" x-cloak>
-                        <label class="block font-semibold text-[#8B9EB7] mb-1.5">
-                            {{ $locale === 'ar' ? 'القسم الفرعي المحدد' : 'Subcategory' }}
-                            <span x-show="loadingSubcategories" class="text-[10px] text-[#E89725] ms-1">({{ $locale === 'ar' ? 'جاري التحميل...' : 'Loading...' }})</span>
-                        </label>
-                        <select @change="onSubcategoryChange($event.target.value)"
-                                class="w-full px-3 py-2.5 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white focus:outline-none focus:border-[#E89725]">
-                            <option value="">{{ $locale === 'ar' ? '-- اختر القسم الفرعي الدقيق --' : '-- Select Subcategory --' }}</option>
-                            <template x-for="sub in subcategories" :key="sub.id">
-                                <option :value="sub.id" x-text="sub.name" :selected="selectedSubcategoryId == sub.id"></option>
-                            </template>
-                        </select>
-                    </div>
-
-                    <!-- Submitted primary_category_id -->
-                    <input type="hidden" name="primary_category_id" :value="selectedSubcategoryId || selectedCategoryId">
-
-                    <div>
-                        <label class="block font-semibold text-[#8B9EB7] mb-1.5">{{ $locale === 'ar' ? 'العلامة التجارية (Brand)' : 'Brand / Manufacturer' }}</label>
-                        <select name="brand_id" class="w-full px-3 py-2.5 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white focus:outline-none focus:border-[#E89725]">
-                            <option value="">{{ $locale === 'ar' ? '-- بدون ماركة أو غير مدرجة --' : '-- Generic / Unlisted --' }}</option>
-                            @foreach($brands as $b)
-                                <option value="{{ $b->id }}" {{ (string) old('brand_id', $duplicateProduct?->brand_id ?? '') === (string) $b->id ? 'selected' : '' }}>
-                                    {{ $b->name }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 2. Product Canonical Details -->
+            <!-- 1. Product Canonical Details -->
             <div class="p-6 rounded-2xl bg-[#132238] border border-[#1e3557] space-y-4">
                 <div class="border-b border-[#1e3557] pb-3">
                     <h2 class="text-sm font-bold text-white flex items-center gap-2">
                         <svg class="w-4 h-4 text-[#E89725]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
                         </svg>
-                        <span>{{ $locale === 'ar' ? '2. بيانات ومواصفات المنتج الأساسية' : '2. Core Product Details' }}</span>
+                        <span>{{ $locale === 'ar' ? '1. بيانات ومواصفات المنتج الأساسية' : '1. Core Product Details' }}</span>
                     </h2>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                    <!-- Product Category Selector -->
+                    <div class="sm:col-span-2">
+                        <label class="block font-semibold text-[#8B9EB7] mb-1.5 flex items-center justify-between">
+                            <span>{{ $locale === 'ar' ? 'تصنيف وقسم المنتج في السوق *' : 'Product Category Classification *' }}</span>
+                            <span class="text-[10px] text-[#FEA619] bg-[#FEA619]/10 px-2 py-0.5 rounded border border-[#FEA619]/20 font-bold">
+                                {{ $locale === 'ar' ? 'محدد حسب نوع المتجر' : 'Filtered by Store Type' }}
+                            </span>
+                        </label>
+                        <select name="primary_category_id"
+                                required
+                                @change="onCategorySelected($event.target.value)"
+                                class="w-full px-3.5 py-2.5 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white text-xs focus:border-[#E89725] focus:outline-none">
+                            <option value="">{{ $locale === 'ar' ? '-- اختر القسم المناسب للمنتج --' : '-- Select Product Category --' }}</option>
+                            @if(isset($selectorCategories))
+                                @foreach($selectorCategories as $catItem)
+                                    <option value="{{ $catItem['id'] }}"
+                                            {{ (string)old('primary_category_id', $duplicateSubcategoryId ?? ($defaultCategoryId ?? '')) === (string)$catItem['id'] ? 'selected' : '' }}
+                                            {{ !$catItem['is_assignable'] ? 'disabled class=text-slate-500 font-bold bg-[#070e1a]' : 'class=text-white' }}>
+                                        {!! str_repeat('&nbsp;&nbsp;&nbsp;&nbsp;', $catItem['depth'] ?? 0) !!}
+                                        @if(($catItem['depth'] ?? 0) > 0) ↳ @endif
+                                        {{ $locale === 'ar' ? $catItem['name_ar'] : ($catItem['name_en'] ?: $catItem['name_ar']) }}
+                                        @if(!$catItem['is_assignable'])
+                                            ({{ $locale === 'ar' ? 'قسم رئيسي للتنظيم' : 'Parent Category' }})
+                                        @endif
+                                    </option>
+                                @endforeach
+                            @endif
+                        </select>
+                        @error('primary_category_id')
+                            <p class="text-rose-400 text-[11px] mt-1">{{ $message }}</p>
+                        @enderror
+                    </div>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
@@ -690,7 +690,7 @@
                 </div>
             </div>
 
-            <!-- 3. Functional Product Colors Management -->
+            <!-- 2. Functional Product Colors Management -->
             <div class="p-6 rounded-2xl bg-[#132238] border border-[#1e3557] space-y-4">
                 <div class="border-b border-[#1e3557] pb-3 flex items-center justify-between">
                     <div>
@@ -702,7 +702,7 @@
                                 <circle cx="8" cy="10" r="1.5" fill="currentColor"></circle>
                                 <circle cx="10" cy="15" r="1.5" fill="currentColor"></circle>
                             </svg>
-                            <span>{{ $locale === 'ar' ? '3. ألوان المنتج وعينات الـ HEX' : '3. Product Colors & Swatches' }}</span>
+                            <span>{{ $locale === 'ar' ? '2. ألوان المنتج وعينات الـ HEX' : '2. Product Colors & Swatches' }}</span>
                         </h2>
                         <p class="text-[11px] text-[#8B9EB7] mt-0.5">
                             {{ $locale === 'ar' ? 'عيّن ألوان المنتج بالاسم أو كود HEX الدقيق، وتظهر كعينات تفاعلية في المتجر.' : 'Assign available color options with verified names and HEX values.' }}
@@ -719,6 +719,10 @@
                             <span class="w-3.5 h-3.5 rounded-full border border-white/20 shrink-0" :style="{ backgroundColor: col.hex }"></span>
                             <span class="font-medium" x-text="col.name"></span>
                             <span class="text-[10px] text-[#8B9EB7] font-mono" x-text="col.hex"></span>
+                            <div class="flex items-center gap-1 ms-1 px-1.5 py-0.5 rounded bg-[#0a1424] border border-[#1e3557]">
+                                <span class="text-[10px] text-[#8B9EB7]">{{ $locale === 'ar' ? 'المخزون:' : 'Stock:' }}</span>
+                                <input type="number" min="0" x-model.number="col.stock" class="w-12 text-center text-xs font-bold text-[#E89725] bg-transparent focus:outline-none">
+                            </div>
                             <button type="button" @click="removeColor(idx)" class="text-[#8B9EB7] hover:text-rose-400 ms-0.5 transition" title="{{ $locale === 'ar' ? 'حذف' : 'Remove' }}">
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                     <line x1="18" y1="6" x2="6" y2="18"></line>
@@ -736,8 +740,8 @@
                 <!-- 2. Unified Input Bar (12-Column Grid, all h-10) -->
                 <div class="space-y-3">
                     <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
-                        <!-- Color Name Input (6 cols) -->
-                        <div class="sm:col-span-6">
+                        <!-- Color Name Input (5 cols) -->
+                        <div class="sm:col-span-5">
                             <div class="flex items-center justify-between mb-1.5">
                                 <label class="text-xs font-medium text-[#8B9EB7]">{{ $locale === 'ar' ? 'اسم اللون' : 'Color Name' }}</label>
                                 <span x-show="colorStatusLabel" x-cloak
@@ -784,16 +788,25 @@
                             </div>
                         </div>
 
-                        <!-- Add Button (3 cols) -->
-                        <div class="sm:col-span-3">
+                        <!-- Initial Stock Input (2 cols) -->
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-medium text-[#8B9EB7] mb-1.5">{{ $locale === 'ar' ? 'الكمية' : 'Stock' }}</label>
+                            <input type="number"
+                                   min="0"
+                                   x-model.number="newColorStock"
+                                   class="w-full h-10 px-3 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white text-xs text-center font-bold focus:border-[#E89725] focus:outline-none transition">
+                        </div>
+
+                        <!-- Add Button (2 cols) -->
+                        <div class="sm:col-span-2">
                             <button type="button"
                                     @click="addColor()"
-                                    class="w-full h-10 px-4 rounded-xl font-semibold bg-[#E89725] hover:bg-[#d48518] text-[#0E1B2E] text-xs transition flex items-center justify-center gap-1.5">
+                                    class="w-full h-10 px-3 rounded-xl font-semibold bg-[#E89725] hover:bg-[#d48518] text-[#0E1B2E] text-xs transition flex items-center justify-center gap-1.5">
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                     <line x1="12" y1="5" x2="12" y2="19"></line>
                                     <line x1="5" y1="12" x2="19" y2="12"></line>
                                 </svg>
-                                <span>{{ $locale === 'ar' ? 'إضافة اللون' : 'Add Color' }}</span>
+                                <span>{{ $locale === 'ar' ? 'إضافة' : 'Add' }}</span>
                             </button>
                         </div>
                     </div>
@@ -845,7 +858,7 @@
                 </div>
             </div>
 
-            <!-- 4. Dynamic Category Specifications -->
+            <!-- 3. Dynamic Category Specifications -->
             <div class="p-6 rounded-2xl bg-[#132238] border border-[#1e3557] space-y-4">
                 <div class="border-b border-[#1e3557] pb-3">
                     <h2 class="text-sm font-bold text-white flex items-center gap-2">
@@ -860,7 +873,7 @@
                             <line x1="9" y1="8" x2="15" y2="8"></line>
                             <line x1="17" y1="16" x2="23" y2="16"></line>
                         </svg>
-                        <span>{{ $locale === 'ar' ? '4. الخصائص الفنية للقسم (Dynamic Category Specifications)' : '4. Dynamic Category Specifications' }}</span>
+                        <span>{{ $locale === 'ar' ? '3. الخصائص الفنية للقسم (Dynamic Category Specifications)' : '3. Dynamic Category Specifications' }}</span>
                     </h2>
                     <p class="text-[11px] text-[#8B9EB7] mt-0.5">
                         {{ $locale === 'ar' ? 'حقول مواصفات محددة مركزياً للقسم لتغذية فلاتر البحث في السوق تلقائياً.' : 'Standardized category attributes powering marketplace filters.' }}
@@ -872,97 +885,237 @@
                     {{ $locale === 'ar' ? 'يرجى اختيار القسم الأساسي أعلاه لتحميل المواصفات الفنية المعتمدة لهذا التصنيف.' : 'Please select a category above to load its technical specification fields.' }}
                 </div>
 
-                <!-- Attributes Render Grid -->
-                <div x-show="selectedCategoryId && selectedCategoryAttrs.length > 0" x-cloak class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 pt-1">
-                    <template x-for="attr in selectedCategoryAttrs" :key="attr.id">
-                        <div class="text-xs">
-                            <label class="block font-semibold text-[#8B9EB7] mb-1.5">
-                                <span x-text="attr.name"></span>
-                                <span x-show="attr.unit" class="text-[#E89725] font-mono" x-text="'(' + attr.unit + ')'"></span>
-                                <span x-show="attr.is_required" class="text-rose-400">*</span>
-                            </label>
-                            
-                            <!-- Select Type -->
-                            <template x-if="attr.type === 'select'">
-                                <select :name="'attributes[' + attr.id + ']'" :required="attr.is_required"
-                                        class="w-full px-3 py-2 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white outline-none focus:border-[#E89725]">
-                                    <option value="">{{ $locale === 'ar' ? '-- اختر خياراً --' : '-- Select --' }}</option>
-                                    <template x-for="opt in attr.options" :key="opt.value || opt">
-                                        <option :value="opt.value || opt"
-                                                x-text="opt.label_ar || opt.value || opt"
-                                                :selected="savedAttributes[attr.id] == (opt.value || opt)"></option>
+                <!-- Attributes Render Grid (Grouped by Mandatory & Optional) -->
+                <div x-show="selectedCategoryId && selectedCategoryAttrs.length > 0" x-cloak class="space-y-6 pt-1">
+                    
+                    <!-- 1. Mandatory Specifications -->
+                    <div x-show="selectedCategoryAttrs.filter(a => a.is_required).length > 0" class="space-y-3">
+                        <div class="flex items-center gap-2 pb-2 border-b border-[#1e3557]/60">
+                            <span class="w-2 h-2 rounded-full bg-rose-400"></span>
+                            <h3 class="text-xs font-bold text-white">
+                                {{ $locale === 'ar' ? 'المواصفات الفنية الإلزامية *' : 'Mandatory Technical Specifications *' }}
+                            </h3>
+                            <span class="text-[10px] text-rose-400 bg-rose-500/10 px-2 py-0.5 rounded border border-rose-500/20 font-bold">
+                                {{ $locale === 'ar' ? 'مطلوبة للمراجعة والاعتماد' : 'Required for Review' }}
+                            </span>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                            <template x-for="attr in selectedCategoryAttrs.filter(a => a.is_required)" :key="'req_' + attr.id">
+                                <div class="text-xs">
+                                    <label class="block font-semibold text-[#8B9EB7] mb-1.5 flex items-center justify-between">
+                                        <div class="flex items-center gap-1 flex-wrap">
+                                            <span x-text="attr.name"></span>
+                                            <span x-show="attr.unit" class="text-[#E89725] font-mono" x-text="'(' + attr.unit + ')'"></span>
+                                            <span class="text-rose-400 font-bold">*</span>
+                                        </div>
+                                        <div class="flex items-center gap-1 shrink-0">
+                                            <span x-show="attr.spec_group" class="text-[9px] text-sky-300 bg-sky-500/10 px-1.5 py-0.5 rounded border border-sky-500/20" x-text="attr.spec_group"></span>
+                                            <span x-show="attr.is_inherited" class="text-[9px] text-amber-400/90 bg-amber-400/10 px-1.5 py-0.5 rounded border border-amber-400/20">
+                                                {{ $locale === 'ar' ? 'موروث' : 'Inherited' }}
+                                            </span>
+                                        </div>
+                                    </label>
+                                    
+                                    <!-- Select Type -->
+                                    <template x-if="attr.type === 'select'">
+                                        <select :name="'attributes[' + attr.id + ']'" :required="attr.is_required"
+                                                class="w-full px-3 py-2 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white outline-none focus:border-[#E89725]">
+                                            <option value="">{{ $locale === 'ar' ? '-- اختر خياراً --' : '-- Select --' }}</option>
+                                            <template x-for="opt in attr.options" :key="opt.value || opt">
+                                                <option :value="opt.value || opt"
+                                                        x-text="{{ $locale === 'ar' ? '(opt.label_ar || opt.label_en || opt.value || opt)' : '(opt.label_en || opt.label_ar || opt.value || opt)' }}"
+                                                        :selected="savedAttributes[attr.id] == (opt.value || opt)"></option>
+                                            </template>
+                                        </select>
                                     </template>
-                                </select>
-                            </template>
 
-                            <!-- Multi-Select Checkboxes -->
-                            <template x-if="attr.type === 'multi_select'">
-                                <div class="space-y-1.5 p-2 rounded-xl bg-[#0a1424] border border-[#1e3557] max-h-36 overflow-y-auto">
-                                    <template x-for="opt in attr.options" :key="opt.value || opt">
-                                        <label class="flex items-center gap-2 text-white cursor-pointer hover:text-[#E89725]">
-                                            <input type="checkbox" :name="'attributes[' + attr.id + '][]'" :value="opt.value || opt"
-                                                   :checked="Array.isArray(savedAttributes[attr.id]) && savedAttributes[attr.id].includes(opt.value || opt)"
-                                                   class="rounded text-[#E89725] focus:ring-[#E89725] bg-[#132238] border-[#1e3557]">
-                                            <span x-text="opt.label_ar || opt.value || opt"></span>
-                                        </label>
+                                    <!-- Multi-Select Checkboxes -->
+                                    <template x-if="attr.type === 'multi_select'">
+                                        <div class="space-y-1.5 p-2 rounded-xl bg-[#0a1424] border border-[#1e3557] max-h-36 overflow-y-auto">
+                                            <template x-for="opt in attr.options" :key="opt.value || opt">
+                                                <label class="flex items-center gap-2 text-white cursor-pointer hover:text-[#E89725]">
+                                                    <input type="checkbox" :name="'attributes[' + attr.id + '][]'" :value="opt.value || opt"
+                                                           :checked="Array.isArray(savedAttributes[attr.id]) && savedAttributes[attr.id].includes(opt.value || opt)"
+                                                           class="rounded text-[#E89725] focus:ring-[#E89725] bg-[#132238] border-[#1e3557]">
+                                                    <span x-text="opt.label_ar || opt.value || opt"></span>
+                                                </label>
+                                            </template>
+                                        </div>
+                                    </template>
+
+                                    <!-- Measurement with Unit Pill -->
+                                    <template x-if="attr.type === 'measurement'">
+                                        <div class="relative flex items-center">
+                                            <input type="number" step="any" :name="'attributes[' + attr.id + ']'" :required="attr.is_required"
+                                                   :value="savedAttributes[attr.id] || ''"
+                                                   class="w-full px-3 py-2 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white outline-none focus:border-[#E89725] ltr:pr-14 rtl:pl-14">
+                                            <span class="absolute ltr:right-2.5 rtl:left-2.5 text-[11px] font-bold text-[#E89725] px-1.5 py-0.5 rounded bg-[#132238] border border-[#1e3557]" x-text="attr.unit || ''"></span>
+                                        </div>
+                                    </template>
+
+                                    <!-- Number Type -->
+                                    <template x-if="attr.type === 'number'">
+                                        <input type="number" step="any" :name="'attributes[' + attr.id + ']'" :required="attr.is_required"
+                                               :value="savedAttributes[attr.id] || ''"
+                                               class="w-full px-3 py-2 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white outline-none focus:border-[#E89725]">
+                                    </template>
+
+                                    <!-- Text Type -->
+                                    <template x-if="attr.type === 'text'">
+                                        <input type="text" :name="'attributes[' + attr.id + ']'" :required="attr.is_required"
+                                               :value="savedAttributes[attr.id] || ''"
+                                               class="w-full px-3 py-2 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white outline-none focus:border-[#E89725]">
+                                    </template>
+
+                                    <!-- Boolean Type -->
+                                    <template x-if="attr.type === 'boolean'">
+                                        <select :name="'attributes[' + attr.id + ']'"
+                                                class="w-full px-3 py-2 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white outline-none focus:border-[#E89725]">
+                                            <option value="">{{ $locale === 'ar' ? '-- اختر --' : '-- Select --' }}</option>
+                                            <option value="1" :selected="savedAttributes[attr.id] == 1">{{ $locale === 'ar' ? 'نعم (Yes)' : 'Yes' }}</option>
+                                            <option value="0" :selected="savedAttributes[attr.id] === 0 || savedAttributes[attr.id] === '0'">{{ $locale === 'ar' ? 'لا (No)' : 'No' }}</option>
+                                        </select>
+                                    </template>
+
+                                    <!-- Range Type -->
+                                    <template x-if="attr.type === 'range'">
+                                        <div class="grid grid-cols-2 gap-2">
+                                            <input type="number" step="any" :name="'attributes[' + attr.id + '][min]'" placeholder="{{ $locale === 'ar' ? 'الحد الأدنى' : 'Min' }}"
+                                                   :value="savedAttributes[attr.id] ? savedAttributes[attr.id].min : ''"
+                                                   class="w-full px-2.5 py-2 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white text-xs focus:border-[#E89725] outline-none">
+                                            <input type="number" step="any" :name="'attributes[' + attr.id + '][max]'" placeholder="{{ $locale === 'ar' ? 'الحد الأقصى' : 'Max' }}"
+                                                   :value="savedAttributes[attr.id] ? savedAttributes[attr.id].max : ''"
+                                                   class="w-full px-2.5 py-2 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white text-xs focus:border-[#E89725] outline-none">
+                                        </div>
+                                    </template>
+
+                                    <!-- Date Type -->
+                                    <template x-if="attr.type === 'date'">
+                                        <input type="date" :name="'attributes[' + attr.id + ']'" :required="attr.is_required"
+                                               :value="savedAttributes[attr.id] || ''"
+                                               class="w-full px-3 py-2 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white outline-none focus:border-[#E89725]">
                                     </template>
                                 </div>
-                            </template>
-
-                            <!-- Measurement with Unit Pill -->
-                            <template x-if="attr.type === 'measurement'">
-                                <div class="relative flex items-center">
-                                    <input type="number" step="any" :name="'attributes[' + attr.id + ']'" :required="attr.is_required"
-                                           :value="savedAttributes[attr.id] || ''"
-                                           class="w-full px-3 py-2 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white outline-none focus:border-[#E89725] ltr:pr-14 rtl:pl-14">
-                                    <span class="absolute ltr:right-2.5 rtl:left-2.5 text-[11px] font-bold text-[#E89725] px-1.5 py-0.5 rounded bg-[#132238] border border-[#1e3557]" x-text="attr.unit || ''"></span>
-                                </div>
-                            </template>
-
-                            <!-- Number Type -->
-                            <template x-if="attr.type === 'number'">
-                                <input type="number" step="any" :name="'attributes[' + attr.id + ']'" :required="attr.is_required"
-                                       :value="savedAttributes[attr.id] || ''"
-                                       class="w-full px-3 py-2 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white outline-none focus:border-[#E89725]">
-                            </template>
-
-                            <!-- Text Type -->
-                            <template x-if="attr.type === 'text'">
-                                <input type="text" :name="'attributes[' + attr.id + ']'" :required="attr.is_required"
-                                       :value="savedAttributes[attr.id] || ''"
-                                       class="w-full px-3 py-2 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white outline-none focus:border-[#E89725]">
-                            </template>
-
-                            <!-- Boolean Type -->
-                            <template x-if="attr.type === 'boolean'">
-                                <select :name="'attributes[' + attr.id + ']'"
-                                        class="w-full px-3 py-2 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white outline-none focus:border-[#E89725]">
-                                    <option value="">{{ $locale === 'ar' ? '-- اختر --' : '-- Select --' }}</option>
-                                    <option value="1" :selected="savedAttributes[attr.id] == 1">{{ $locale === 'ar' ? 'نعم (Yes)' : 'Yes' }}</option>
-                                    <option value="0" :selected="savedAttributes[attr.id] === 0 || savedAttributes[attr.id] === '0'">{{ $locale === 'ar' ? 'لا (No)' : 'No' }}</option>
-                                </select>
-                            </template>
-
-                            <!-- Range Type -->
-                            <template x-if="attr.type === 'range'">
-                                <div class="grid grid-cols-2 gap-2">
-                                    <input type="number" step="any" :name="'attributes[' + attr.id + '][min]'" placeholder="{{ $locale === 'ar' ? 'الحد الأدنى' : 'Min' }}"
-                                           :value="savedAttributes[attr.id] ? savedAttributes[attr.id].min : ''"
-                                           class="w-full px-2.5 py-2 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white text-xs focus:border-[#E89725] outline-none">
-                                    <input type="number" step="any" :name="'attributes[' + attr.id + '][max]'" placeholder="{{ $locale === 'ar' ? 'الحد الأقصى' : 'Max' }}"
-                                           :value="savedAttributes[attr.id] ? savedAttributes[attr.id].max : ''"
-                                           class="w-full px-2.5 py-2 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white text-xs focus:border-[#E89725] outline-none">
-                                </div>
-                            </template>
-
-                            <!-- Date Type -->
-                            <template x-if="attr.type === 'date'">
-                                <input type="date" :name="'attributes[' + attr.id + ']'" :required="attr.is_required"
-                                       :value="savedAttributes[attr.id] || ''"
-                                       class="w-full px-3 py-2 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white outline-none focus:border-[#E89725]">
                             </template>
                         </div>
-                    </template>
+                    </div>
+
+                    <!-- 2. Optional Specifications -->
+                    <div x-show="selectedCategoryAttrs.filter(a => !a.is_required).length > 0" class="space-y-3">
+                        <div class="flex items-center gap-2 pb-2 border-b border-[#1e3557]/60">
+                            <span class="w-2 h-2 rounded-full bg-[#E89725]"></span>
+                            <h3 class="text-xs font-bold text-white">
+                                {{ $locale === 'ar' ? 'المواصفات الفنية الإضافية (تساعد في فلاتر البحث والفرز)' : 'Optional Technical Specifications (Enhances Discovery & Filters)' }}
+                            </h3>
+                            <span class="text-[10px] text-[#8B9EB7] bg-[#1e3557]/40 px-2 py-0.5 rounded border border-[#1e3557]">
+                                {{ $locale === 'ar' ? 'اختيارية' : 'Optional' }}
+                            </span>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                            <template x-for="attr in selectedCategoryAttrs.filter(a => !a.is_required)" :key="'opt_' + attr.id">
+                                <div class="text-xs">
+                                    <label class="block font-semibold text-[#8B9EB7] mb-1.5 flex items-center justify-between">
+                                        <div class="flex items-center gap-1 flex-wrap">
+                                            <span x-text="attr.name"></span>
+                                            <span x-show="attr.unit" class="text-[#E89725] font-mono" x-text="'(' + attr.unit + ')'"></span>
+                                        </div>
+                                        <div class="flex items-center gap-1 shrink-0">
+                                            <span x-show="attr.requirement_level === 'recommended'" class="text-[9px] text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/20 font-bold">
+                                                {{ $locale === 'ar' ? 'موصى به' : 'Recommended' }}
+                                            </span>
+                                            <span x-show="attr.spec_group" class="text-[9px] text-sky-300 bg-sky-500/10 px-1.5 py-0.5 rounded border border-sky-500/20" x-text="attr.spec_group"></span>
+                                            <span x-show="attr.is_inherited" class="text-[9px] text-amber-400/90 bg-amber-400/10 px-1.5 py-0.5 rounded border border-amber-400/20">
+                                                {{ $locale === 'ar' ? 'موروث' : 'Inherited' }}
+                                            </span>
+                                        </div>
+                                    </label>
+                                    
+                                    <!-- Select Type -->
+                                    <template x-if="attr.type === 'select'">
+                                        <select :name="'attributes[' + attr.id + ']'"
+                                                class="w-full px-3 py-2 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white outline-none focus:border-[#E89725]">
+                                            <option value="">{{ $locale === 'ar' ? '-- اختر خياراً --' : '-- Select --' }}</option>
+                                            <template x-for="opt in attr.options" :key="opt.value || opt">
+                                                <option :value="opt.value || opt"
+                                                        x-text="{{ $locale === 'ar' ? '(opt.label_ar || opt.label_en || opt.value || opt)' : '(opt.label_en || opt.label_ar || opt.value || opt)' }}"
+                                                        :selected="savedAttributes[attr.id] == (opt.value || opt)"></option>
+                                            </template>
+                                        </select>
+                                    </template>
+
+                                    <!-- Multi-Select Checkboxes -->
+                                    <template x-if="attr.type === 'multi_select'">
+                                        <div class="space-y-1.5 p-2 rounded-xl bg-[#0a1424] border border-[#1e3557] max-h-36 overflow-y-auto">
+                                            <template x-for="opt in attr.options" :key="opt.value || opt">
+                                                <label class="flex items-center gap-2 text-white cursor-pointer hover:text-[#E89725]">
+                                                    <input type="checkbox" :name="'attributes[' + attr.id + '][]'" :value="opt.value || opt"
+                                                           :checked="Array.isArray(savedAttributes[attr.id]) && savedAttributes[attr.id].includes(opt.value || opt)"
+                                                           class="rounded text-[#E89725] focus:ring-[#E89725] bg-[#132238] border-[#1e3557]">
+                                                    <span x-text="opt.label_ar || opt.value || opt"></span>
+                                                </label>
+                                            </template>
+                                        </div>
+                                    </template>
+
+                                    <!-- Measurement with Unit Pill -->
+                                    <template x-if="attr.type === 'measurement'">
+                                        <div class="relative flex items-center">
+                                            <input type="number" step="any" :name="'attributes[' + attr.id + ']'"
+                                                   :value="savedAttributes[attr.id] || ''"
+                                                   class="w-full px-3 py-2 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white outline-none focus:border-[#E89725] ltr:pr-14 rtl:pl-14">
+                                            <span class="absolute ltr:right-2.5 rtl:left-2.5 text-[11px] font-bold text-[#E89725] px-1.5 py-0.5 rounded bg-[#132238] border border-[#1e3557]" x-text="attr.unit || ''"></span>
+                                        </div>
+                                    </template>
+
+                                    <!-- Number Type -->
+                                    <template x-if="attr.type === 'number'">
+                                        <input type="number" step="any" :name="'attributes[' + attr.id + ']'"
+                                               :value="savedAttributes[attr.id] || ''"
+                                               class="w-full px-3 py-2 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white outline-none focus:border-[#E89725]">
+                                    </template>
+
+                                    <!-- Text Type -->
+                                    <template x-if="attr.type === 'text'">
+                                        <input type="text" :name="'attributes[' + attr.id + ']'"
+                                               :value="savedAttributes[attr.id] || ''"
+                                               class="w-full px-3 py-2 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white outline-none focus:border-[#E89725]">
+                                    </template>
+
+                                    <!-- Boolean Type -->
+                                    <template x-if="attr.type === 'boolean'">
+                                        <select :name="'attributes[' + attr.id + ']'"
+                                                class="w-full px-3 py-2 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white outline-none focus:border-[#E89725]">
+                                            <option value="">{{ $locale === 'ar' ? '-- اختر --' : '-- Select --' }}</option>
+                                            <option value="1" :selected="savedAttributes[attr.id] == 1">{{ $locale === 'ar' ? 'نعم (Yes)' : 'Yes' }}</option>
+                                            <option value="0" :selected="savedAttributes[attr.id] === 0 || savedAttributes[attr.id] === '0'">{{ $locale === 'ar' ? 'لا (No)' : 'No' }}</option>
+                                        </select>
+                                    </template>
+
+                                    <!-- Range Type -->
+                                    <template x-if="attr.type === 'range'">
+                                        <div class="grid grid-cols-2 gap-2">
+                                            <input type="number" step="any" :name="'attributes[' + attr.id + '][min]'" placeholder="{{ $locale === 'ar' ? 'الحد الأدنى' : 'Min' }}"
+                                                   :value="savedAttributes[attr.id] ? savedAttributes[attr.id].min : ''"
+                                                   class="w-full px-2.5 py-2 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white text-xs focus:border-[#E89725] outline-none">
+                                            <input type="number" step="any" :name="'attributes[' + attr.id + '][max]'" placeholder="{{ $locale === 'ar' ? 'الحد الأقصى' : 'Max' }}"
+                                                   :value="savedAttributes[attr.id] ? savedAttributes[attr.id].max : ''"
+                                                   class="w-full px-2.5 py-2 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white text-xs focus:border-[#E89725] outline-none">
+                                        </div>
+                                    </template>
+
+                                    <!-- Date Type -->
+                                    <template x-if="attr.type === 'date'">
+                                        <input type="date" :name="'attributes[' + attr.id + ']'"
+                                               :value="savedAttributes[attr.id] || ''"
+                                               class="w-full px-3 py-2 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white outline-none focus:border-[#E89725]">
+                                    </template>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+
                 </div>
 
                 <div x-show="selectedCategoryId && selectedCategoryAttrs.length === 0 && !loadingAttributes" x-cloak class="p-5 text-center rounded-xl bg-[#0a1424] border border-[#1e3557]/60 text-xs text-[#8B9EB7]">
@@ -970,18 +1123,18 @@
                 </div>
             </div>
 
-            <!-- 5. Commercial Offer & Branch Stock -->
+            <!-- 4. Commercial Offer & Branch Stock -->
             <div class="p-6 rounded-2xl bg-[#132238] border border-[#1e3557] space-y-4">
                 <div class="border-b border-[#1e3557] pb-3">
                     <h2 class="text-sm font-bold text-white flex items-center gap-2">
                         <svg class="w-4 h-4 text-[#E89725]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
                         </svg>
-                        <span>{{ $locale === 'ar' ? '5. عرض السعر والمخزون الخاص بمتجرك' : '5. Store Offer & Branch Stock' }}</span>
+                        <span>{{ $locale === 'ar' ? '4. عرض السعر والمخزون الخاص بمتجرك' : '4. Store Offer & Branch Stock' }}</span>
                     </h2>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                     <div>
                         <label class="block font-semibold text-[#8B9EB7] mb-1.5">{{ $locale === 'ar' ? 'سعر البيع (جنيه) *' : 'Selling Price (EGP) *' }}</label>
                         <input type="number" step="0.5" min="0.01" name="price" value="{{ old('price', !empty($duplicateListing?->price) ? number_format($duplicateListing->price, 2, '.', '') : '') }}" required
@@ -989,15 +1142,19 @@
                     </div>
 
                     <div>
-                        <label class="block font-semibold text-[#8B9EB7] mb-1.5">{{ $locale === 'ar' ? 'سعر المقارنة / الشطب (اختياري)' : 'Compare-at Price' }}</label>
-                        <input type="number" step="0.5" min="0.01" name="compare_at_price" value="{{ old('compare_at_price', !empty($duplicateListing?->compare_at_price) ? number_format($duplicateListing->compare_at_price, 2, '.', '') : '') }}"
-                               class="w-full px-3 py-2.5 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white focus:outline-none focus:border-[#E89725]">
-                    </div>
-
-                    <div>
-                        <label class="block font-semibold text-[#8B9EB7] mb-1.5">{{ $locale === 'ar' ? 'الكمية المتوفرة بالمخزن *' : 'Stock Quantity *' }}</label>
-                        <input type="number" min="0" name="stock_quantity" value="{{ old('stock_quantity', $duplicateListing?->stock_quantity ?? 1) }}" required
-                               class="w-full px-3 py-2.5 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white font-bold focus:outline-none focus:border-[#E89725]">
+                        <div x-show="colors.length > 0">
+                            <label class="block font-semibold text-[#8B9EB7] mb-1.5">{{ $locale === 'ar' ? 'إجمالي المخزون (محسوب من الألوان)' : 'Total Stock (from colors)' }}</label>
+                            <div class="w-full px-3 py-2.5 rounded-xl bg-[#0a1424] border border-[#1e3557] text-[#E89725] font-bold text-sm flex items-center justify-between">
+                                <span x-text="colors.reduce((sum, c) => sum + (parseInt(c.stock) || 0), 0) + ' {{ $locale === 'ar' ? 'قطعة' : 'units' }}'"></span>
+                                <span class="text-[10px] text-[#8B9EB7] font-normal">{{ $locale === 'ar' ? 'موزع حسب الألوان' : 'Color breakdown' }}</span>
+                            </div>
+                            <input type="hidden" name="stock_quantity" :value="colors.reduce((sum, c) => sum + (parseInt(c.stock) || 0), 0)">
+                        </div>
+                        <div x-show="colors.length === 0">
+                            <label class="block font-semibold text-[#8B9EB7] mb-1.5">{{ $locale === 'ar' ? 'الكمية المتوفرة بالمخزن *' : 'Stock Quantity *' }}</label>
+                            <input type="number" min="0" name="stock_quantity" value="{{ old('stock_quantity', $duplicateListing?->stock_quantity ?? 1) }}"
+                                   class="w-full px-3 py-2.5 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white font-bold focus:outline-none focus:border-[#E89725]">
+                        </div>
                     </div>
 
                     <div>
@@ -1079,12 +1236,6 @@
                         <label class="block text-[#8B9EB7] font-semibold mb-1">{{ $locale === 'ar' ? 'سعر البيع (جنيه) *' : 'Selling Price (EGP) *' }}</label>
                         <input type="number" step="0.5" min="0.01" name="price" required
                                class="w-full px-3 py-2 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white font-bold text-[#E89725] focus:outline-none focus:border-[#E89725]">
-                    </div>
-
-                    <div>
-                        <label class="block text-[#8B9EB7] font-semibold mb-1">{{ $locale === 'ar' ? 'سعر المقارنة (اختياري)' : 'Compare Price' }}</label>
-                        <input type="number" step="0.5" min="0.01" name="compare_at_price"
-                               class="w-full px-3 py-2 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white focus:outline-none focus:border-[#E89725]">
                     </div>
 
                     <div>

@@ -51,13 +51,19 @@ class OrderController extends Controller
         $suborders = $query->latest()->paginate(15)->withQueryString();
 
         $storeId = $activeStore?->id;
+        $merchantId = $merchant?->id;
+
+        $baseCountQuery = fn () => Suborder::query()
+            ->when($merchantId, fn ($q) => $q->where('merchant_id', $merchantId))
+            ->when($storeId, fn ($q) => $q->where('store_id', $storeId));
+
         $counts = [
-            'all' => Suborder::when($storeId, fn ($q) => $q->where('store_id', $storeId))->count(),
-            'pending' => Suborder::when($storeId, fn ($q) => $q->where('store_id', $storeId))->where('status', 'pending')->count(),
-            'preparing' => Suborder::when($storeId, fn ($q) => $q->where('store_id', $storeId))->whereIn('status', ['in_preparation', 'preparing'])->count(),
-            'out_for_delivery' => Suborder::when($storeId, fn ($q) => $q->where('store_id', $storeId))->whereIn('status', ['handed_to_courier', 'out_for_delivery', 'ready_for_pickup'])->count(),
-            'delivered' => Suborder::when($storeId, fn ($q) => $q->where('store_id', $storeId))->whereIn('status', ['delivered', 'completed'])->count(),
-            'disputed' => Suborder::when($storeId, fn ($q) => $q->where('store_id', $storeId))->where('status', 'disputed')->count(),
+            'all' => $baseCountQuery()->count(),
+            'pending' => $baseCountQuery()->where('status', 'pending')->count(),
+            'preparing' => $baseCountQuery()->whereIn('status', ['in_preparation', 'preparing'])->count(),
+            'out_for_delivery' => $baseCountQuery()->whereIn('status', ['handed_to_courier', 'out_for_delivery', 'ready_for_pickup'])->count(),
+            'delivered' => $baseCountQuery()->whereIn('status', ['delivered', 'completed'])->count(),
+            'disputed' => $baseCountQuery()->where('status', 'disputed')->count(),
         ];
 
         return view('merchant.orders.index', compact(

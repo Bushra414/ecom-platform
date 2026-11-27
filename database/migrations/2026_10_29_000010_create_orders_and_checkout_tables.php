@@ -24,6 +24,7 @@ return new class extends Migration
             $table->string('floor_no', 32)->nullable();
             $table->string('apartment_no', 32)->nullable();
             $table->string('landmark')->nullable();
+            $table->string('plus_code', 64)->nullable();
             $table->decimal('latitude', 10, 7)->nullable();
             $table->decimal('longitude', 10, 7)->nullable();
             $table->boolean('is_default')->default(false);
@@ -103,6 +104,7 @@ return new class extends Migration
             $table->foreignId('product_variant_id')->nullable()->constrained('product_variants')->nullOnDelete();
             $table->string('product_name_ar');
             $table->string('product_name_en')->nullable();
+            $table->json('selected_color')->nullable();
             $table->decimal('unit_price', 18, 4);
             $table->unsignedInteger('quantity')->default(1);
             $table->decimal('total_price', 18, 4);

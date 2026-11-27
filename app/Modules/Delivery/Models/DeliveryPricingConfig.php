@@ -57,4 +57,3 @@ class DeliveryPricingConfig extends Model
         $this->update(['is_active' => true]);
     }
 }
-

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <rect width="240" height="240" fill="#F4F6FA"/>
+  <ellipse cx="120" cy="192" rx="68" ry="8" fill="#CBD5E1" opacity="0.55"/>
+  <!-- Handbag -->
+  <path d="M90 100c0-18 13-32 30-32s30 14 30 32" stroke="#091426" stroke-width="6" stroke-linecap="round"/>
+  <rect x="62" y="98" width="116" height="84" rx="14" fill="url(#bagGrad)"/>
+  <path d="M62 118l58 22 58-22" stroke="#FDE68A" stroke-width="2.5" fill="none"/>
+  <rect x="112" y="132" width="16" height="18" rx="3" fill="#FEA619"/>
+  <defs>
+    <linearGradient id="bagGrad" x1="62" y1="98" x2="178" y2="182" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#1E293B"/>
+      <stop offset="1" stop-color="#091426"/>
+    </linearGradient>
+  </defs>
+</svg>

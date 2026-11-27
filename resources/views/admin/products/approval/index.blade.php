@@ -105,7 +105,7 @@
                                     <div class="flex items-center gap-3">
                                         <div class="w-10 h-10 rounded-xl bg-[#0a1424] border border-[#1e3557] flex items-center justify-center text-[#E89725] font-bold text-xs flex-shrink-0">
                                             @if($listing->media->isNotEmpty() && $listing->media->first()->object_key)
-                                                <img src="{{ Storage::url($listing->media->first()->object_key) }}" alt="" class="w-full h-full object-cover rounded-xl" onerror="this.remove()">
+                                                <img src="{{ $listing->media->first()->url }}" alt="" class="w-full h-full object-cover rounded-xl" onerror="this.remove()">
                                             @else
                                                 <svg class="w-5 h-5 text-[#5D7290]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                                                     <path d="m20.59 13.41-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>

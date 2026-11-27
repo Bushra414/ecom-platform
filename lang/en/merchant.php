@@ -5,6 +5,13 @@ return [
         // Common & Shell Layout
         'common' => [
             'back_to_hub' => 'Back to Command Hub',
+            'save_and_continue' => 'Save & Continue',
+            'save_and_hub' => 'Save & Return to Hub',
+            'previous_step' => 'Previous Step',
+            'step_1_title' => 'Business Identity',
+            'step_2_title' => 'Storefront & Location',
+            'step_3_title' => 'Verification Documents',
+            'step_nav_hint' => 'You can freely navigate between completed steps to review or edit your details before verification.',
             'abdel_aziz_street' => 'Abdel Aziz Street · Downtown Cairo',
             'district_tag' => 'Abdel Aziz Street · Downtown Cairo',
             'district_badge' => 'Certified Commercial Zone',
@@ -35,6 +42,7 @@ return [
             'm1_completed' => 'Completed',
             'm1_in_progress' => 'In Progress',
             'm1_cta' => 'Continue Store Setup',
+            'm1_cta_edit' => 'Edit Business Profile',
 
             'm2_label' => 'Storefront Publication & Map Pinning',
             'm2_desc' => 'Pin precise shop entrance coordinates on the street map, upload storefront signage and display shelves.',
@@ -43,6 +51,7 @@ return [
             'm2_blockers_title' => 'Requirements to publish your store to shoppers:',
             'm2_blocker_profile' => 'Complete physical store location and detailed street address.',
             'm2_cta_location' => 'Set Store Location',
+            'm2_cta_edit' => 'Edit Storefront & Location',
             'm2_cta_verification' => 'Proceed to Verification',
 
             'm3_label' => 'Online Selling Activation & KYC Vault',
@@ -51,6 +60,7 @@ return [
             'm3_under_review' => 'Under Legal Review',
             'm3_not_submitted' => 'Documents Required',
             'm3_cta' => 'Upload KYC & CR Documents',
+            'm3_cta_manage' => 'Upload & Manage Documents',
 
             // Steps
             'step_phone_verified' => 'Phone Verification',
@@ -68,7 +78,16 @@ return [
             'action_complete_store_profile' => 'Complete Store Profile & Location',
             'action_submit_verification' => 'Submit Commercial Register for Verification',
             'action_await_verification' => 'Documents Under Review & Auditing',
+            'action_resubmit_verification' => 'Fix & Resubmit Verification Documents',
+            'action_contact_support' => 'Verification Declined — Contact Support',
             'action_view_dashboard' => 'Merchant Management Hub',
+            'm3_needs_changes' => 'Action Required (Changes Requested)',
+            'm3_rejected' => 'Verification Declined',
+            'm3_cta_resubmit' => 'Fix & Resubmit Documents',
+            'm3_cta_support' => 'Contact Support',
+            'm3_reviewer_feedback' => 'Reviewer Feedback & Required Changes:',
+            'm3_blocker_needs_changes' => 'Compliance team requested document corrections. Review feedback and re-upload.',
+            'm3_blocker_rejected' => 'Verification was declined. Contact support or your field activation officer.',
 
             // Field Officer Bar
             'officer_label' => 'Abdel Aziz Street Activation Officer:',
@@ -106,9 +125,10 @@ return [
             'desc' => 'Enter your commercial shop name and trade model (Retail or Wholesale). This identity represents your business in the Abdel Aziz Street directory and customer mobile apps.',
 
             // Fields
-            'display_name_label' => 'Commercial Display Name (Public Customer Name)',
+            'display_name_label' => 'Store / Business Name — Commercial Display Name (Public Customer Name)',
             'display_name_hint' => 'As seen on shop signage',
             'display_name_placeholder' => 'e.g., Al-Basha Electronics & Home Appliances',
+            'legal_name_different_checkbox' => 'Legal business name is different from store display name',
             'legal_name_label' => 'Legal Business Name (from Commercial Register)',
             'legal_name_hint' => 'Optional if identical to commercial name',
             'legal_name_placeholder' => 'e.g., Al-Basha Trading & Distribution LLC',
@@ -130,6 +150,10 @@ return [
 
             // Actions
             'submit_btn' => 'Save & Proceed to Storefront Setup',
+            'pending_warning_title' => 'Application Under Review',
+            'pending_warning_desc' => 'Your onboarding application is currently under review by compliance. Saving changes now will withdraw your submission and require resubmitting.',
+            'locked_notice_title' => 'Profile Verified & Locked',
+            'locked_notice_desc' => 'Your merchant identity has been verified. To request changes to your legal entity or commercial registration, please contact admin support.',
 
             // Sidebar
             'preview_title' => 'Live Store Identity Preview',
@@ -157,6 +181,8 @@ return [
             'market_pilot_notice' => 'Currently active pilot zone: Abdel Aziz Street (Attaba, Downtown Cairo).',
 
             // Names & Address
+            'name_single_label' => 'Store / Branch Name (Primary Name)',
+            'name_single_placeholder' => 'e.g., Al-Basha Store — Downtown Branch',
             'name_ar_label' => 'Storefront Branch Name (Arabic)',
             'name_ar_placeholder' => 'e.g., فرع شارع عبد العزيز الرئيسي',
             'name_en_label' => 'Storefront Branch Name (Latin / English)',
@@ -179,18 +205,22 @@ return [
             'plus_code_copied' => 'Plus Code copied to clipboard',
 
             // Contacts
+            'contact_phone_unified_label' => 'Store Contact Phone Number',
+            'contact_phone_unified_hint' => "We'll use this for customer orders and verification",
             'contact_phone_label' => 'Store Landline / Direct Phone',
-            'whatsapp_phone_label' => 'WhatsApp Business Number',
 
             // Photos
+            'photos_single_heading' => 'Storefront Signage Photo (Mandatory)',
             'photos_heading' => 'Storefront Signage & Interior Photos',
             'photos_hint' => 'Supports JPG or PNG up to 10MB',
+            'photo_storefront_required_badge' => 'Required for Activation',
             'photo_storefront_title' => 'Storefront & Signage',
             'photo_storefront_desc' => 'Clear photo of shop exterior showing the outdoor signboard.',
             'photo_interior_title' => 'Interior & Display Shelves',
             'photo_interior_desc' => 'Photo of display shelves and products inside the showroom.',
             'photo_logo_title' => 'Storefront Logo / Badge',
             'photo_logo_desc' => 'Square icon or brand mark for public store cards.',
+            'photos_deferred_notice' => 'Interior shelves and custom store logos can be added later in your store settings after activation.',
 
             // Submit
             'submit_btn' => 'Save & Proceed to Verification',
@@ -217,6 +247,11 @@ return [
             'modal_error' => 'Unable to submit request. Please try again.',
             'geo_not_supported' => 'Geolocation is not supported by your browser.',
             'geo_failed' => 'Could not retrieve location: ',
+            'pending_warning_title' => 'Application Under Review',
+            'pending_warning_desc' => 'Your store details are currently under compliance review. Saving changes now will withdraw your submission and require resubmitting.',
+            'locked_notice_title' => 'Storefront Verified & Locked',
+            'locked_notice_desc' => 'Your storefront and physical location have been verified and activated.',
+            'photo_on_record_badge' => 'Photo on record — upload new file to replace',
         ],
 
         // Verification Form (Milestone 3)
@@ -244,7 +279,14 @@ return [
             'doc_national_id_title' => 'National ID Card',
             'doc_national_id_hint' => 'Owner or authorized signatory',
             'doc_national_id_badge' => 'Required',
+            'doc_national_id_fasttrack_badge' => 'Fast-Track Immediate Activation',
             'doc_national_id_desc' => 'Clear front and back photo or PDF scan (max 10MB).',
+            'doc_national_id_fasttrack_desc' => 'Upload a clear front and back scan of your National ID to activate your store and start listing products immediately.',
+
+            'optional_accordion_title' => 'Unlock Higher Payout Limits & Official Enterprise Badge (Optional)',
+            'optional_accordion_subtitle' => 'Commercial Register, Tax Card, and Store Premises Proof',
+            'optional_accordion_badge' => 'Optional — Can be added later',
+            'optional_accordion_desc' => 'Upload these documents now or later from your dashboard to unlock higher settlement limits and receive the Gold Verified Merchant badge.',
 
             'doc_cr_title' => 'Active Commercial Register',
             'doc_cr_hint' => 'Recent extract issued within 3 months',
@@ -260,6 +302,13 @@ return [
             'doc_other_hint' => 'Physical store premises proof',
             'doc_other_badge' => 'Optional',
             'doc_other_desc' => 'Recent electricity bill or commercial lease contract for the shop premises.',
+
+            // Failure & Re-submission Banners
+            'needs_changes_banner_title' => 'Action Required: Verification Corrections Requested',
+            'needs_changes_banner_desc' => 'The compliance audit team requested corrections on your documents. Please review the feedback below and upload corrected files.',
+            'rejected_banner_title' => 'Verification Submission Declined',
+            'rejected_banner_desc' => 'Your verification request could not be approved based on the submitted records. Please contact support or your field officer to appeal.',
+            'resubmit_btn' => 'Upload Corrected Documents & Resubmit',
 
             // Previous Uploads
             'uploaded_records_title' => 'Documents on Record',
@@ -289,10 +338,14 @@ return [
         // Controller Flash Messages
         'flash' => [
             'business_saved' => 'Business entity created successfully! Next step: register your physical storefront.',
+            'business_updated' => 'Business profile updated successfully! Next step: verify your storefront details.',
             'store_saved' => 'Store registered successfully! Next step: submit Commercial Register for verification.',
+            'store_updated' => 'Store details updated successfully! Next step: review or upload verification documents.',
             'no_documents_selected' => 'Please select at least one document to upload.',
             'verification_submitted' => 'Verification documents submitted successfully! Compliance team will review them.',
             'verified_welcome' => 'Your business is fully verified! Welcome to your merchant management panel.',
+            'locked_approved' => 'Your information is locked from editing because your commercial account is already verified and active.',
+            'pending_withdraw_warning' => 'Saving modifications will withdraw your pending verification submission. You will need to resubmit after editing.',
         ],
     ],
 ];

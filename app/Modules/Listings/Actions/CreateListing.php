@@ -39,6 +39,72 @@ class CreateListing
                 ? ListingVisibility::Public
                 : ListingVisibility::Hidden;
 
+            // If multi-variant color stocks are provided, create listing for each variant
+            if (! empty($data->colorStocks)) {
+                $primaryListing = null;
+                foreach ($data->colorStocks as $idx => $cs) {
+                    $vId = is_array($cs) ? (int) ($cs['variant_id'] ?? $variant->id) : (int) $idx;
+                    $stock = is_array($cs) ? (int) ($cs['stock'] ?? 0) : (int) $cs;
+                    $sku = is_array($cs) && ! empty($cs['seller_sku'])
+                        ? $cs['seller_sku']
+                        : ($data->sellerSku ? ($data->sellerSku.($idx > 0 ? '-'.($idx + 1) : '')) : null);
+
+                    $l = Listing::create([
+                        'merchant_id' => $store->merchant_id,
+                        'store_id' => $store->id,
+                        'product_variant_id' => $vId,
+                        'seller_sku' => $sku,
+                        'price' => $data->price,
+                        'compare_at_price' => $data->compareAtPrice,
+                        'currency' => 'EGP',
+                        'condition' => $data->condition,
+                        'status' => $initialStatus,
+                        'visibility' => $initialVisibility,
+                        'stock_quantity' => $stock,
+                    ]);
+
+                    if ($data->warrantyType && $data->warrantyType !== 'none') {
+                        ListingWarranty::create([
+                            'listing_id' => $l->id,
+                            'warranty_type' => $data->warrantyType,
+                            'months' => $data->warrantyMonths,
+                            'terms_ar' => $data->warrantyTermsAr,
+                            'terms_en' => $data->warrantyTermsEn,
+                        ]);
+                    }
+
+                    foreach ($data->mediaKeys as $mIndex => $key) {
+                        ListingMedia::create([
+                            'listing_id' => $l->id,
+                            'object_key' => $key,
+                            'sort_order' => $mIndex,
+                        ]);
+                    }
+
+                    ListingStatusHistory::create([
+                        'listing_id' => $l->id,
+                        'from_status' => null,
+                        'to_status' => $initialStatus->value,
+                        'actor_id' => $actor->id,
+                        'reason' => 'Listing created by merchant',
+                        'created_at' => now(),
+                    ]);
+
+                    if ($primaryListing === null) {
+                        $primaryListing = $l;
+                    }
+                }
+
+                $merchant = $store->merchant;
+                if ($merchant && $merchant->onboarding) {
+                    $merchant->onboarding->update([
+                        'first_listing_submitted' => true,
+                    ]);
+                }
+
+                return ($primaryListing ?? $listing)->load(['variant.product.brand', 'store', 'warranty', 'media']);
+            }
+
             $listing = Listing::create([
                 'merchant_id' => $store->merchant_id,
                 'store_id' => $store->id,

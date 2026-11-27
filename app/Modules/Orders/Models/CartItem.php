@@ -18,6 +18,7 @@ class CartItem extends Model
         'store_id',
         'quantity',
         'unit_price_snapshot',
+        'selected_color',
     ];
 
     /**
@@ -28,6 +29,7 @@ class CartItem extends Model
         return [
             'quantity' => 'integer',
             'unit_price_snapshot' => 'decimal:2',
+            'selected_color' => 'array',
         ];
     }
 

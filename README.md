@@ -23,12 +23,13 @@
 | **Storefront & Checkout (`/`)** | **Hybrid / Prototype** | `/markets`, `/markets/{slug}`, `/stores/{slug}`, and `/products/{slug}` read live DB models; Homepage sections (`store/sections/*`) and `/categories` grids use `StoreCatalogService` curated data; `/cart`, `/checkout`, and `/checkout/confirmation/{order}` are static UI prototypes without DB cart/payment integration yet. |
 | **REST API (`/api/v1`)** | **37 Endpoints Active** | Auth, profile, catalog search/proposals, markets, merchant onboarding/stores/listings, and admin moderation endpoints. Customer cart/checkout and driver mobile APIs are not built yet. |
 
-For the full audited breakdown, see **[MD/CURRENT_IMPLEMENTATION.md](MD/CURRENT_IMPLEMENTATION.md)**.
+For the full audited breakdown and exhaustive feature matrix, see **[PROJECT_FEATURES.md](PROJECT_FEATURES.md)** and **[MD/CURRENT_IMPLEMENTATION.md](MD/CURRENT_IMPLEMENTATION.md)**.
 
 ---
 
-## Documentation Index (`MD/`)
+## Documentation Index (`MD/` & Root)
 
+- **[PROJECT_FEATURES.md](PROJECT_FEATURES.md)** — Master specification of all current platform features and functionalities (audited Nov 2026)
 - **[MD/README.md](MD/README.md)** — Full documentation map and reading order
 - **[MD/CURRENT_IMPLEMENTATION.md](MD/CURRENT_IMPLEMENTATION.md)** — Audited reality matrix, controllers, services, tables, and routes
 - **[MD/ARCHITECTURE.md](MD/ARCHITECTURE.md)** & **[MD/SYSTEM_DESIGN.md](MD/SYSTEM_DESIGN.md)** — Modular domain architecture and boundaries

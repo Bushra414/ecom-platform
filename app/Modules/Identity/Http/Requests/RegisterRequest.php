@@ -3,6 +3,7 @@
 namespace App\Modules\Identity\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class RegisterRequest extends FormRequest
 {
@@ -33,18 +34,27 @@ class RegisterRequest extends FormRequest
      */
     public function rules(): array
     {
+        $isMerchant = $this->boolean('is_merchant') || $this->input('role') === 'merchant';
+
         return [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['nullable', 'email', 'max:255', 'unique:users,email', 'required_without:phone'],
-            'phone' => ['nullable', 'string', 'max:20', 'unique:users,phone', 'required_without:email'],
+            'phone' => [
+                Rule::requiredIf($isMerchant),
+                'nullable',
+                'string',
+                'max:20',
+                'unique:users,phone',
+                'required_without:email',
+            ],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'locale' => ['nullable', 'string', 'in:ar,en'],
             'device_name' => ['nullable', 'string', 'max:255'],
             'role' => ['nullable', 'string', 'in:customer,merchant'],
             'is_merchant' => ['nullable', 'boolean'],
-            'whatsapp_orders' => ['nullable', 'boolean'],
+            'in_app_orders' => ['nullable', 'boolean'],
             'sms_delivery' => ['nullable', 'boolean'],
-            'whatsapp_deals' => ['nullable', 'boolean'],
+            'in_app_deals' => ['nullable', 'boolean'],
         ];
     }
 

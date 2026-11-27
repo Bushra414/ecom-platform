@@ -141,4 +141,3 @@ class VehicleTypeManagementTest extends TestCase
         $this->assertFalse($type->is_active);
     }
 }
-

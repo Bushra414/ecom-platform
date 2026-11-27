@@ -6,6 +6,7 @@ use App\Modules\Catalog\Enums\AttributeInputType;
 use App\Modules\Catalog\Models\Category;
 use App\Modules\Catalog\Models\CategoryAttribute;
 use App\Modules\Orders\Models\PlatformCommissionConfig;
+use App\Modules\Stores\Models\Store;
 use App\Modules\Stores\Models\StoreType;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
@@ -24,7 +25,7 @@ class StoreTypeAndCategoryAttributeSeeder extends Seeder
             ]
         );
 
-        // 2. Store Types (Non-Grocery Retail)
+        // 2. Commercial Store Types
         $appliancesType = StoreType::firstOrCreate(
             ['slug' => 'appliances-electronics'],
             [
@@ -95,122 +96,412 @@ class StoreTypeAndCategoryAttributeSeeder extends Seeder
             ]
         );
 
-        // 3. Root Categories & Subcategories
-        // Home Appliances (Root)
-        $appliancesCat = Category::firstOrCreate(
-            ['slug' => 'home-appliances'],
+        $gamingStoreType = StoreType::firstOrCreate(
+            ['slug' => 'gaming-store'],
+            [
+                'public_id' => (string) Str::ulid(),
+                'name_ar' => 'ألعاب وفيديو جيم',
+                'name_en' => 'Gaming & Consoles',
+                'description_ar' => 'أجهزة الألعاب، البلايستيشن، الإكس بوكس، أذرع التحكم، الألعاب، وإكسسوارات الجيمنج.',
+                'description_en' => 'Gaming consoles, PlayStation, Xbox, controllers, games, and gaming gear.',
+                'icon' => 'sports-esports',
+                'is_active' => true,
+                'sort_order' => 6,
+            ]
+        );
+
+        // 3. Multi-Level Hierarchical Categories (Departments -> Groups -> Assignable Categories)
+
+        // ==========================================
+        // Department 1: Electronics & Smart Devices
+        // ==========================================
+        $electronicsCat = Category::updateOrCreate(
+            ['slug' => 'electronics'],
             [
                 'parent_id' => null,
-                'name_ar' => 'الأجهزة المنزلية',
-                'name_en' => 'Home Appliances',
+                'name_ar' => 'الإلكترونيات والأجهزة الذكية',
+                'name_en' => 'Electronics & Smart Devices',
+                'description_ar' => 'عالم الإلكترونيات، الهواتف الذكية، أجهزة الكمبيوتر، الصوتيات وإكسسوارات التكنولوجيا.',
+                'description_en' => 'Consumer electronics, smartphones, computing, audio, and gadgets.',
+                'icon' => 'devices',
                 'is_active' => true,
+                'is_assignable' => false, // Broad department header
+                'is_nav_visible' => true,
                 'sort_order' => 1,
             ]
         );
 
-        $tvSubcat = Category::firstOrCreate(
-            ['slug' => 'televisions'],
+        // Group: Mobiles & Accessories
+        $mobilesGroup = Category::updateOrCreate(
+            ['slug' => 'mobile-phones'],
             [
-                'parent_id' => $appliancesCat->id,
-                'name_ar' => 'شاشات وتلفزيونات',
-                'name_en' => 'Televisions & Home Theaters',
+                'parent_id' => $electronicsCat->id,
+                'name_ar' => 'الهواتف المحمولة وملحقاتها',
+                'name_en' => 'Mobile Phones & Accessories',
+                'description_ar' => 'أحدث الهواتف الذكية والشواحن والسماعات والإكسسوارات الأصلية.',
+                'description_en' => 'Smartphones, phone cases, chargers, cables, and mobile accessories.',
+                'icon' => 'smartphone',
                 'is_active' => true,
+                'is_assignable' => false, // Group category
+                'is_nav_visible' => true,
                 'sort_order' => 1,
             ]
         );
 
-        $washersSubcat = Category::firstOrCreate(
-            ['slug' => 'washing-machines'],
+        $smartphonesSubcat = Category::updateOrCreate(
+            ['slug' => 'smartphones'],
             [
-                'parent_id' => $appliancesCat->id,
-                'name_ar' => 'غسالات ملابس',
-                'name_en' => 'Washing Machines',
+                'parent_id' => $mobilesGroup->id,
+                'name_ar' => 'هواتف ذكية',
+                'name_en' => 'Smartphones',
+                'description_ar' => 'الهواتف الذكية الرائدة والمتوسطة من سامسونج، أبل، شاومي، وأوبو.',
+                'description_en' => 'Flagship and mid-range smartphones from Apple, Samsung, Xiaomi, and more.',
+                'icon' => 'smartphone',
                 'is_active' => true,
+                'is_assignable' => true, // Leaf product category
+                'is_nav_visible' => true,
+                'sort_order' => 1,
+            ]
+        );
+
+        $accessoriesSubcat = Category::updateOrCreate(
+            ['slug' => 'accessories'],
+            [
+                'parent_id' => $mobilesGroup->id,
+                'name_ar' => 'إكسسوارات وشواحن',
+                'name_en' => 'Accessories & Chargers',
+                'description_ar' => 'شواحن سريعة، كابلات، بنوك طاقة، وجرابات حماية لجميع الأجهزة.',
+                'description_en' => 'Fast wall chargers, power banks, cables, adapters, and protective cases.',
+                'icon' => 'cable',
+                'is_active' => true,
+                'is_assignable' => true,
+                'is_nav_visible' => true,
                 'sort_order' => 2,
             ]
         );
 
-        $refrigeratorsSubcat = Category::firstOrCreate(
-            ['slug' => 'refrigerators'],
+        $audioSubcat = Category::updateOrCreate(
+            ['slug' => 'audio-headphones'],
             [
-                'parent_id' => $appliancesCat->id,
-                'name_ar' => 'ثلاجات وديب فريزر',
-                'name_en' => 'Refrigerators & Freezers',
+                'parent_id' => $mobilesGroup->id,
+                'name_ar' => 'صوتيات وسماعات',
+                'name_en' => 'Audio & Headphones',
+                'description_ar' => 'سماعات أذن لاسلكية، سماعات رأس محيطية، ومكبرات صوت محمولة.',
+                'description_en' => 'Wireless earbuds, over-ear headphones, soundbars, and Bluetooth speakers.',
+                'icon' => 'headphones',
                 'is_active' => true,
+                'is_assignable' => true,
+                'is_nav_visible' => true,
                 'sort_order' => 3,
             ]
         );
 
-        $airConditionersSubcat = Category::firstOrCreate(
-            ['slug' => 'air-conditioners'],
-            [
-                'parent_id' => $appliancesCat->id,
-                'name_ar' => 'تكييفات وأجهزة تبريد',
-                'name_en' => 'Air Conditioners',
-                'is_active' => true,
-                'sort_order' => 4,
-            ]
-        );
-
-        // Electronics & Mobiles (Root)
-        $electronicsCat = Category::firstOrCreate(
-            ['slug' => 'electronics'],
-            [
-                'parent_id' => null,
-                'name_ar' => 'إلكترونيات وحواسيب',
-                'name_en' => 'Electronics & Computers',
-                'is_active' => true,
-                'sort_order' => 2,
-            ]
-        );
-
-        $smartphonesSubcat = Category::firstOrCreate(
-            ['slug' => 'smartphones'],
-            [
-                'parent_id' => $electronicsCat->id,
-                'name_ar' => 'هواتف ذكية',
-                'name_en' => 'Smartphones',
-                'is_active' => true,
-                'sort_order' => 1,
-            ]
-        );
-
-        $laptopsSubcat = Category::firstOrCreate(
+        $laptopsSubcat = Category::updateOrCreate(
             ['slug' => 'laptops-computers'],
             [
                 'parent_id' => $electronicsCat->id,
                 'name_ar' => 'لابتوب وحواسيب',
                 'name_en' => 'Laptops & Computers',
+                'description_ar' => 'أجهزة اللابتوب الدفترية والمكتبية ومحطات العمل المحمولة.',
+                'description_en' => 'Notebooks, gaming laptops, ultrabooks, and workstations.',
+                'icon' => 'laptop_mac',
                 'is_active' => true,
+                'is_assignable' => true,
+                'is_nav_visible' => true,
                 'sort_order' => 2,
             ]
         );
 
-        // Fashion (Root)
-        $fashionCat = Category::firstOrCreate(
-            ['slug' => 'fashion-clothing'],
+        $gamingCat = Category::updateOrCreate(
+            ['slug' => 'gaming-consoles'],
             [
-                'parent_id' => null,
-                'name_ar' => 'أزياء وملابس',
-                'name_en' => 'Fashion & Apparel',
+                'parent_id' => $electronicsCat->id,
+                'name_ar' => 'ألعاب وأجهزة تحكم',
+                'name_en' => 'Gaming & Consoles',
+                'description_ar' => 'بلايستيشن، إكس بوكس، نينتندو، وأذرع تحكم وسماعات الألعاب.',
+                'description_en' => 'PlayStation, Xbox, Nintendo Switch, gaming controllers, and accessories.',
+                'icon' => 'sports_esports',
                 'is_active' => true,
+                'is_assignable' => true,
+                'is_nav_visible' => true,
                 'sort_order' => 3,
             ]
         );
 
-        // 4. Associate Permitted Categories to Store Types (Many-to-Many)
-        $appliancesType->categories()->syncWithoutDetaching([$appliancesCat->id, $tvSubcat->id, $washersSubcat->id, $refrigeratorsSubcat->id, $airConditionersSubcat->id]);
-        $mobilesType->categories()->syncWithoutDetaching([$electronicsCat->id, $smartphonesSubcat->id, $laptopsSubcat->id]);
-        $clothingType->categories()->syncWithoutDetaching([$fashionCat->id]);
+        // Deactivate redundant group categories
+        Category::whereIn('slug', ['computers-computing', 'gaming'])->update([
+            'is_active' => false,
+            'is_assignable' => false,
+            'is_nav_visible' => false,
+        ]);
 
-        // 5. Rich Attributes for Televisions
-        CategoryAttribute::firstOrCreate(
-            ['category_id' => $tvSubcat->id, 'code' => 'screen_size'],
+        // ==========================================
+        // Department 2: Home Appliances
+        // ==========================================
+        $appliancesCat = Category::updateOrCreate(
+            ['slug' => 'home-appliances'],
             [
-                'name_ar' => 'حجم الشاشة (بوصة)',
-                'name_en' => 'Screen Size',
-                'type' => AttributeInputType::Measurement,
-                'unit' => 'inch',
+                'parent_id' => null,
+                'name_ar' => 'الأجهزة المنزلية والكهربائية',
+                'name_en' => 'Home Appliances',
+                'description_ar' => 'كل ما يلزم المنزل العصري من شاشات تلفزيون وغسالات وثلاجات وتكييفات وأجهزة مطبخ.',
+                'description_en' => 'Modern household appliances, smart TVs, refrigerators, washers, and kitchen gear.',
+                'icon' => 'tv',
+                'is_active' => true,
+                'is_assignable' => false, // Broad department header
+                'is_nav_visible' => true,
+                'sort_order' => 2,
+            ]
+        );
+
+        // 5 Real, Distinct Customer-Facing Subcategories
+        $tvSubcat = Category::updateOrCreate(
+            ['slug' => 'televisions'],
+            [
+                'parent_id' => Category::where('slug', 'electronics')->value('id') ?? $appliancesCat->id,
+                'name_ar' => 'شاشات وتلفزيونات ذكية',
+                'name_en' => 'Televisions & Smart TVs',
+                'description_ar' => 'شاشات 4K وOLED وQLED وتلفزيونات ذكية بجميع المقاسات من كبرى الشركات.',
+                'description_en' => 'OLED, QLED, and 4K UHD smart televisions in all sizes.',
+                'icon' => 'tv',
+                'is_active' => true,
+                'is_assignable' => true,
+                'is_nav_visible' => true,
+                'sort_order' => 1,
+            ]
+        );
+
+        $refrigeratorsSubcat = Category::updateOrCreate(
+            ['slug' => 'refrigerators'],
+            [
+                'parent_id' => $appliancesCat->id,
+                'name_ar' => 'ثلاجات وديب فريزر',
+                'name_en' => 'Refrigerators & Freezers',
+                'description_ar' => 'ثلاجات نو فروست، دولابي، وديب فريزر رأسي وأفقي موفر للطاقة.',
+                'description_en' => 'No-frost refrigerators, side-by-side, and upright deep freezers.',
+                'icon' => 'kitchen',
+                'is_active' => true,
+                'is_assignable' => true,
+                'is_nav_visible' => true,
+                'sort_order' => 2,
+            ]
+        );
+
+        $washersSubcat = Category::updateOrCreate(
+            ['slug' => 'washing-machines'],
+            [
+                'parent_id' => $appliancesCat->id,
+                'name_ar' => 'غسالات ملابس ومجففات',
+                'name_en' => 'Washing Machines & Dryers',
+                'description_ar' => 'غسالات أوتوماتيك تحميل أمامي وعلوي ومجففات ملابس سريعة.',
+                'description_en' => 'Front-load and top-load automatic washing machines and dryers.',
+                'icon' => 'local_laundry_service',
+                'is_active' => true,
+                'is_assignable' => true,
+                'is_nav_visible' => true,
+                'sort_order' => 3,
+            ]
+        );
+
+        $airConditionersSubcat = Category::updateOrCreate(
+            ['slug' => 'air-conditioners'],
+            [
+                'parent_id' => $appliancesCat->id,
+                'name_ar' => 'تكييفات وأجهزة تبريد',
+                'name_en' => 'Air Conditioners',
+                'description_ar' => 'أجهزة تكييف سبليت إنفرتر بارد وساخن بقدرات متعددة.',
+                'description_en' => 'Split inverter air conditioners with smart cooling and heating.',
+                'icon' => 'mode_fan',
+                'is_active' => true,
+                'is_assignable' => true,
+                'is_nav_visible' => true,
+                'sort_order' => 4,
+            ]
+        );
+
+        $smallKitchenSubcat = Category::updateOrCreate(
+            ['slug' => 'kitchen-appliances'],
+            [
+                'parent_id' => $appliancesCat->id,
+                'name_ar' => 'أجهزة المطبخ',
+                'name_en' => 'Kitchen Appliances',
+                'description_ar' => 'قلايات هوائية، خلاطات، أجهزة ميكروويف، وماكينات صنع القهوة.',
+                'description_en' => 'Air fryers, blenders, microwaves, and coffee makers.',
+                'icon' => 'microwave',
+                'is_active' => true,
+                'is_assignable' => true,
+                'is_nav_visible' => true,
+                'sort_order' => 5,
+            ]
+        );
+
+        // Deactivate & hide redundant intermediate groups and duplicate subcategories
+        Category::whereIn('slug', [
+            'televisions-video',
+            'smart-tvs',
+            'major-appliances',
+            'large-appliances',
+        ])->update([
+            'is_active' => false,
+            'is_nav_visible' => false,
+            'is_assignable' => false,
+        ]);
+
+        // ==========================================
+        // Department 3: Fashion & Apparel
+        // ==========================================
+        $fashionCat = Category::updateOrCreate(
+            ['slug' => 'fashion-clothing'],
+            [
+                'parent_id' => null,
+                'name_ar' => 'أزياء وملابس وأحذية',
+                'name_en' => 'Fashion & Apparel',
+                'description_ar' => 'أحدث خطوط الموضة والأزياء والملابس القطنية المصرية والأحذية والإكسسوارات.',
+                'description_en' => 'Men and women apparel, Egyptian cotton collections, footwear, and accessories.',
+                'icon' => 'checkroom',
+                'is_active' => true,
+                'is_assignable' => false, // Broad department header
+                'is_nav_visible' => true,
+                'sort_order' => 3,
+            ]
+        );
+
+        $mensFashionSubcat = Category::updateOrCreate(
+            ['slug' => 'mens-clothing'],
+            [
+                'parent_id' => $fashionCat->id,
+                'name_ar' => 'ملابس وأزياء رجالية',
+                'name_en' => "Men's Clothing",
+                'description_ar' => 'قمصان، تيشرتات، بنطلونات، وبدل رجالية راقية.',
+                'description_en' => "Men's shirts, polos, trousers, and tailored suits.",
+                'icon' => 'man',
+                'is_active' => true,
+                'is_assignable' => true,
+                'is_nav_visible' => true,
+                'sort_order' => 1,
+            ]
+        );
+
+        $womensFashionSubcat = Category::updateOrCreate(
+            ['slug' => 'womens-clothing'],
+            [
+                'parent_id' => $fashionCat->id,
+                'name_ar' => 'ملابس وأزياء نسائية',
+                'name_en' => "Women's Clothing",
+                'description_ar' => 'فساتين، بلوزات، أزياء محجبات، وعبايات عصرية.',
+                'description_en' => "Women's dresses, blouses, abayas, and seasonal trends.",
+                'icon' => 'woman',
+                'is_active' => true,
+                'is_assignable' => true,
+                'is_nav_visible' => true,
+                'sort_order' => 2,
+            ]
+        );
+
+        // 4. Branch-Aware Store Type Presets
+        // With branch awareness (include_descendants = true), permitting root/group permits all descendant leaves!
+        $appliancesType->categories()->syncWithoutDetaching([
+            $appliancesCat->id => ['include_descendants' => true],
+        ]);
+
+        $mobilesType->categories()->syncWithoutDetaching([
+            $mobilesGroup->id => ['include_descendants' => true],
+            $smartphonesSubcat->id => ['include_descendants' => false],
+            $laptopsSubcat->id => ['include_descendants' => false],
+        ]);
+
+        $clothingType->categories()->syncWithoutDetaching([
+            $fashionCat->id => ['include_descendants' => true],
+        ]);
+
+        $gamingStoreType->categories()->syncWithoutDetaching([
+            $gamingCat->id => ['include_descendants' => false],
+            $accessoriesSubcat->id => ['include_descendants' => false],
+            $audioSubcat->id => ['include_descendants' => false],
+        ]);
+
+        // 5. Multi-Level Inherited Category Attributes
+
+        // Root Level: Electronics & Smart Devices (Inherited by all electronic products)
+        CategoryAttribute::updateOrCreate(
+            ['category_id' => $electronicsCat->id, 'code' => 'warranty_duration'],
+            [
+                'name_ar' => 'مدة الضمان (بالشهور)',
+                'name_en' => 'Warranty Duration (Months)',
+                'type' => AttributeInputType::Number,
+                'unit' => 'Months',
+                'is_active' => true,
+                'is_required' => false,
+                'is_variant_option' => false,
+                'is_filter' => true,
+                'filter_type' => 'checkbox',
+                'filter_order' => 10,
+                'is_searchable' => true,
+                'is_displayable' => true,
+                'is_merchant_editable' => true,
+                'sort_order' => 50,
+            ]
+        );
+
+        // Root Level: Home Appliances (Inherited by all home appliance products)
+        CategoryAttribute::updateOrCreate(
+            ['category_id' => $appliancesCat->id, 'code' => 'energy_class'],
+            [
+                'name_ar' => 'فئة كفاءة الطاقة',
+                'name_en' => 'Energy Efficiency Class',
+                'type' => AttributeInputType::Select,
+                'is_active' => true,
+                'is_required' => false,
+                'is_variant_option' => false,
+                'is_filter' => true,
+                'filter_type' => 'checkbox',
+                'filter_order' => 9,
+                'is_searchable' => true,
+                'is_displayable' => true,
+                'is_merchant_editable' => true,
+                'options_json' => [
+                    ['value' => 'A+++', 'label_ar' => 'A+++ (الأعلى كفاءة)', 'label_en' => 'A+++'],
+                    ['value' => 'A++', 'label_ar' => 'A++', 'label_en' => 'A++'],
+                    ['value' => 'A+', 'label_ar' => 'A+', 'label_en' => 'A+'],
+                    ['value' => 'A', 'label_ar' => 'A', 'label_en' => 'A'],
+                    ['value' => 'B', 'label_ar' => 'B', 'label_en' => 'B'],
+                ],
+                'sort_order' => 40,
+            ]
+        );
+
+        // Group Level: Mobile Phones & Accessories
+        CategoryAttribute::updateOrCreate(
+            ['category_id' => $mobilesGroup->id, 'code' => 'operating_system'],
+            [
+                'name_ar' => 'نظام التشغيل',
+                'name_en' => 'Operating System',
+                'type' => AttributeInputType::Select,
+                'is_active' => true,
+                'is_required' => false,
+                'is_variant_option' => false,
+                'is_filter' => true,
+                'filter_type' => 'checkbox',
+                'filter_order' => 3,
+                'is_searchable' => true,
+                'is_displayable' => true,
+                'is_merchant_editable' => true,
+                'options_json' => [
+                    ['value' => 'iOS', 'label_ar' => 'Apple iOS', 'label_en' => 'iOS'],
+                    ['value' => 'Android', 'label_ar' => 'Android', 'label_en' => 'Android'],
+                ],
+                'sort_order' => 15,
+            ]
+        );
+
+        // Leaf Level: Smartphones
+        CategoryAttribute::updateOrCreate(
+            ['category_id' => $smartphonesSubcat->id, 'code' => 'storage'],
+            [
+                'name_ar' => 'سعة التخزين الداخلي',
+                'name_en' => 'Storage Capacity',
+                'type' => AttributeInputType::Select,
+                'is_active' => true,
                 'is_required' => true,
                 'is_variant_option' => true,
                 'is_filter' => true,
@@ -220,25 +511,24 @@ class StoreTypeAndCategoryAttributeSeeder extends Seeder
                 'is_displayable' => true,
                 'is_merchant_editable' => true,
                 'options_json' => [
-                    ['value' => '32', 'label_ar' => '32 بوصة', 'label_en' => '32 Inch'],
-                    ['value' => '43', 'label_ar' => '43 بوصة', 'label_en' => '43 Inch'],
-                    ['value' => '50', 'label_ar' => '50 بوصة', 'label_en' => '50 Inch'],
-                    ['value' => '55', 'label_ar' => '55 بوصة', 'label_en' => '55 Inch'],
-                    ['value' => '65', 'label_ar' => '65 بوصة', 'label_en' => '65 Inch'],
-                    ['value' => '75', 'label_ar' => '75 بوصة', 'label_en' => '75 Inch'],
-                    ['value' => '85', 'label_ar' => '85 بوصة فما فوق', 'label_en' => '85 Inch & Up'],
+                    ['value' => '128GB', 'label_ar' => '128 جيجابايت', 'label_en' => '128GB'],
+                    ['value' => '256GB', 'label_ar' => '256 جيجابايت', 'label_en' => '256GB'],
+                    ['value' => '512GB', 'label_ar' => '512 جيجابايت', 'label_en' => '512GB'],
+                    ['value' => '1TB', 'label_ar' => '1 تيرابايت', 'label_en' => '1TB'],
                 ],
                 'sort_order' => 1,
             ]
         );
 
-        CategoryAttribute::firstOrCreate(
-            ['category_id' => $tvSubcat->id, 'code' => 'resolution'],
+        CategoryAttribute::updateOrCreate(
+            ['category_id' => $smartphonesSubcat->id, 'code' => 'ram'],
             [
-                'name_ar' => 'دقة الشاشة (Resolution)',
-                'name_en' => 'Resolution',
+                'name_ar' => 'الذاكرة العشوائية (RAM)',
+                'name_en' => 'RAM',
                 'type' => AttributeInputType::Select,
-                'is_required' => true,
+                'is_active' => true,
+                'is_required' => false,
+                'is_variant_option' => true,
                 'is_filter' => true,
                 'filter_type' => 'checkbox',
                 'filter_order' => 2,
@@ -246,87 +536,167 @@ class StoreTypeAndCategoryAttributeSeeder extends Seeder
                 'is_displayable' => true,
                 'is_merchant_editable' => true,
                 'options_json' => [
-                    ['value' => 'HD', 'label_ar' => 'HD (720p)', 'label_en' => 'HD'],
-                    ['value' => 'FHD', 'label_ar' => 'Full HD (1080p)', 'label_en' => 'Full HD'],
-                    ['value' => '4K UHD', 'label_ar' => '4K Ultra HD', 'label_en' => '4K Ultra HD'],
-                    ['value' => '8K UHD', 'label_ar' => '8K Ultra HD', 'label_en' => '8K Ultra HD'],
+                    ['value' => '6GB', 'label_ar' => '6 جيجا', 'label_en' => '6GB'],
+                    ['value' => '8GB', 'label_ar' => '8 جيجا', 'label_en' => '8GB'],
+                    ['value' => '12GB', 'label_ar' => '12 جيجا', 'label_en' => '12GB'],
+                    ['value' => '16GB', 'label_ar' => '16 جيجا', 'label_en' => '16GB'],
                 ],
                 'sort_order' => 2,
             ]
         );
 
-        CategoryAttribute::firstOrCreate(
-            ['category_id' => $tvSubcat->id, 'code' => 'display_tech'],
+        CategoryAttribute::updateOrCreate(
+            ['category_id' => $smartphonesSubcat->id, 'code' => 'screen_size'],
             [
-                'name_ar' => 'تكنولوجيا الشاشة',
-                'name_en' => 'Display Technology',
-                'type' => AttributeInputType::Select,
-                'is_required' => true,
+                'name_ar' => 'حجم الشاشة (بوصة)',
+                'name_en' => 'Screen Size (Inches)',
+                'type' => AttributeInputType::Measurement,
+                'unit' => 'inch',
+                'is_active' => true,
+                'is_required' => false,
+                'is_variant_option' => false,
                 'is_filter' => true,
                 'filter_type' => 'checkbox',
-                'filter_order' => 3,
-                'is_searchable' => true,
-                'is_displayable' => true,
-                'is_merchant_editable' => true,
-                'options_json' => [
-                    ['value' => 'LED', 'label_ar' => 'LED', 'label_en' => 'LED'],
-                    ['value' => 'QLED', 'label_ar' => 'QLED', 'label_en' => 'QLED'],
-                    ['value' => 'OLED', 'label_ar' => 'OLED', 'label_en' => 'OLED'],
-                    ['value' => 'Neo QLED', 'label_ar' => 'Neo QLED', 'label_en' => 'Neo QLED'],
-                ],
-                'sort_order' => 3,
-            ]
-        );
-
-        CategoryAttribute::firstOrCreate(
-            ['category_id' => $tvSubcat->id, 'code' => 'smart_tv'],
-            [
-                'name_ar' => 'شاشة ذكية (Smart TV)',
-                'name_en' => 'Smart TV',
-                'type' => AttributeInputType::Boolean,
-                'is_required' => true,
-                'is_filter' => true,
-                'filter_type' => 'boolean_pill',
                 'filter_order' => 4,
                 'is_searchable' => true,
                 'is_displayable' => true,
                 'is_merchant_editable' => true,
-                'default_value' => '1',
-                'sort_order' => 4,
+                'sort_order' => 3,
             ]
         );
 
-        CategoryAttribute::firstOrCreate(
-            ['category_id' => $tvSubcat->id, 'code' => 'refresh_rate'],
-            [
-                'name_ar' => 'معدل التحديث',
-                'name_en' => 'Refresh Rate',
-                'type' => AttributeInputType::Measurement,
-                'unit' => 'Hz',
-                'is_required' => false,
-                'is_filter' => true,
-                'filter_type' => 'checkbox',
-                'filter_order' => 5,
-                'is_searchable' => true,
-                'is_displayable' => true,
-                'is_merchant_editable' => true,
-                'options_json' => [
-                    ['value' => '60', 'label_ar' => '60 هرتز', 'label_en' => '60Hz'],
-                    ['value' => '120', 'label_ar' => '120 هرتز', 'label_en' => '120Hz'],
-                    ['value' => '144', 'label_ar' => '144 هرتز', 'label_en' => '144Hz'],
-                ],
-                'sort_order' => 5,
-            ]
-        );
+        // Leaf Level: Televisions & Smart TVs
+        foreach ([$tvSubcat] as $tvCategory) {
+            CategoryAttribute::updateOrCreate(
+                ['category_id' => $tvCategory->id, 'code' => 'screen_size'],
+                [
+                    'name_ar' => 'حجم الشاشة (بوصة)',
+                    'name_en' => 'Screen Size',
+                    'type' => AttributeInputType::Measurement,
+                    'unit' => 'inch',
+                    'is_active' => true,
+                    'is_required' => true,
+                    'is_variant_option' => true,
+                    'is_filter' => true,
+                    'filter_type' => 'checkbox',
+                    'filter_order' => 1,
+                    'is_searchable' => true,
+                    'is_displayable' => true,
+                    'is_merchant_editable' => true,
+                    'options_json' => [
+                        ['value' => '32', 'label_ar' => '32 بوصة', 'label_en' => '32 Inch'],
+                        ['value' => '43', 'label_ar' => '43 بوصة', 'label_en' => '43 Inch'],
+                        ['value' => '50', 'label_ar' => '50 بوصة', 'label_en' => '50 Inch'],
+                        ['value' => '55', 'label_ar' => '55 بوصة', 'label_en' => '55 Inch'],
+                        ['value' => '65', 'label_ar' => '65 بوصة', 'label_en' => '65 Inch'],
+                        ['value' => '75', 'label_ar' => '75 بوصة', 'label_en' => '75 Inch'],
+                        ['value' => '85', 'label_ar' => '85 بوصة فما فوق', 'label_en' => '85 Inch & Up'],
+                    ],
+                    'sort_order' => 1,
+                ]
+            );
 
-        // 6. Rich Attributes for Washing Machines
-        CategoryAttribute::firstOrCreate(
+            CategoryAttribute::updateOrCreate(
+                ['category_id' => $tvCategory->id, 'code' => 'resolution'],
+                [
+                    'name_ar' => 'دقة الشاشة (Resolution)',
+                    'name_en' => 'Resolution',
+                    'type' => AttributeInputType::Select,
+                    'is_active' => true,
+                    'is_required' => false,
+                    'is_filter' => true,
+                    'filter_type' => 'checkbox',
+                    'filter_order' => 2,
+                    'is_searchable' => true,
+                    'is_displayable' => true,
+                    'is_merchant_editable' => true,
+                    'options_json' => [
+                        ['value' => 'HD', 'label_ar' => 'HD (720p)', 'label_en' => 'HD'],
+                        ['value' => 'FHD', 'label_ar' => 'Full HD (1080p)', 'label_en' => 'Full HD'],
+                        ['value' => '4K UHD', 'label_ar' => '4K Ultra HD', 'label_en' => '4K Ultra HD'],
+                        ['value' => '8K UHD', 'label_ar' => '8K Ultra HD', 'label_en' => '8K Ultra HD'],
+                    ],
+                    'sort_order' => 2,
+                ]
+            );
+
+            CategoryAttribute::updateOrCreate(
+                ['category_id' => $tvCategory->id, 'code' => 'display_tech'],
+                [
+                    'name_ar' => 'تكنولوجيا الشاشة',
+                    'name_en' => 'Display Technology',
+                    'type' => AttributeInputType::Select,
+                    'is_active' => true,
+                    'is_required' => false,
+                    'is_filter' => true,
+                    'filter_type' => 'checkbox',
+                    'filter_order' => 3,
+                    'is_searchable' => true,
+                    'is_displayable' => true,
+                    'is_merchant_editable' => true,
+                    'options_json' => [
+                        ['value' => 'LED', 'label_ar' => 'LED', 'label_en' => 'LED'],
+                        ['value' => 'QLED', 'label_ar' => 'QLED', 'label_en' => 'QLED'],
+                        ['value' => 'OLED', 'label_ar' => 'OLED', 'label_en' => 'OLED'],
+                        ['value' => 'Neo QLED', 'label_ar' => 'Neo QLED', 'label_en' => 'Neo QLED'],
+                    ],
+                    'sort_order' => 3,
+                ]
+            );
+
+            CategoryAttribute::updateOrCreate(
+                ['category_id' => $tvCategory->id, 'code' => 'smart_tv'],
+                [
+                    'name_ar' => 'شاشة ذكية (Smart TV)',
+                    'name_en' => 'Smart TV',
+                    'type' => AttributeInputType::Boolean,
+                    'is_active' => true,
+                    'is_required' => true,
+                    'is_filter' => true,
+                    'filter_type' => 'boolean_pill',
+                    'filter_order' => 4,
+                    'is_searchable' => true,
+                    'is_displayable' => true,
+                    'is_merchant_editable' => true,
+                    'default_value' => '1',
+                    'sort_order' => 4,
+                ]
+            );
+
+            CategoryAttribute::updateOrCreate(
+                ['category_id' => $tvCategory->id, 'code' => 'refresh_rate'],
+                [
+                    'name_ar' => 'معدل التحديث',
+                    'name_en' => 'Refresh Rate',
+                    'type' => AttributeInputType::Measurement,
+                    'unit' => 'Hz',
+                    'is_active' => true,
+                    'is_required' => false,
+                    'is_filter' => true,
+                    'filter_type' => 'checkbox',
+                    'filter_order' => 5,
+                    'is_searchable' => true,
+                    'is_displayable' => true,
+                    'is_merchant_editable' => true,
+                    'options_json' => [
+                        ['value' => '60', 'label_ar' => '60 هرتز', 'label_en' => '60Hz'],
+                        ['value' => '120', 'label_ar' => '120 هرتز', 'label_en' => '120Hz'],
+                        ['value' => '144', 'label_ar' => '144 هرتز', 'label_en' => '144Hz'],
+                    ],
+                    'sort_order' => 5,
+                ]
+            );
+        }
+
+        // Leaf Level: Washing Machines
+        CategoryAttribute::updateOrCreate(
             ['category_id' => $washersSubcat->id, 'code' => 'capacity'],
             [
                 'name_ar' => 'سعة الغسيل (كجم)',
                 'name_en' => 'Washing Capacity',
                 'type' => AttributeInputType::Measurement,
                 'unit' => 'kg',
+                'is_active' => true,
                 'is_required' => true,
                 'is_variant_option' => true,
                 'is_filter' => true,
@@ -346,12 +716,13 @@ class StoreTypeAndCategoryAttributeSeeder extends Seeder
             ]
         );
 
-        CategoryAttribute::firstOrCreate(
+        CategoryAttribute::updateOrCreate(
             ['category_id' => $washersSubcat->id, 'code' => 'loading_type'],
             [
                 'name_ar' => 'نوع التحميل',
                 'name_en' => 'Loading Type',
                 'type' => AttributeInputType::Select,
+                'is_active' => true,
                 'is_required' => true,
                 'is_filter' => true,
                 'filter_type' => 'radio',
@@ -367,36 +738,13 @@ class StoreTypeAndCategoryAttributeSeeder extends Seeder
             ]
         );
 
-        CategoryAttribute::firstOrCreate(
-            ['category_id' => $washersSubcat->id, 'code' => 'spin_speed'],
-            [
-                'name_ar' => 'سرعة الدوران (لفة/دقيقة)',
-                'name_en' => 'Spin Speed',
-                'type' => AttributeInputType::Measurement,
-                'unit' => 'RPM',
-                'is_required' => false,
-                'is_filter' => true,
-                'filter_type' => 'checkbox',
-                'filter_order' => 3,
-                'is_searchable' => true,
-                'is_displayable' => true,
-                'is_merchant_editable' => true,
-                'options_json' => [
-                    ['value' => '800', 'label_ar' => '800 لفة/دقيقة', 'label_en' => '800 RPM'],
-                    ['value' => '1000', 'label_ar' => '1000 لفة/دقيقة', 'label_en' => '1000 RPM'],
-                    ['value' => '1200', 'label_ar' => '1200 لفة/دقيقة', 'label_en' => '1200 RPM'],
-                    ['value' => '1400', 'label_ar' => '1400 لفة/دقيقة', 'label_en' => '1400 RPM'],
-                ],
-                'sort_order' => 3,
-            ]
-        );
-
-        CategoryAttribute::firstOrCreate(
+        CategoryAttribute::updateOrCreate(
             ['category_id' => $washersSubcat->id, 'code' => 'inverter_tech'],
             [
                 'name_ar' => 'موتور إنفرتر موفر للطاقة',
                 'name_en' => 'Inverter Motor',
                 'type' => AttributeInputType::Boolean,
+                'is_active' => true,
                 'is_required' => false,
                 'is_filter' => true,
                 'filter_type' => 'boolean_pill',
@@ -408,14 +756,15 @@ class StoreTypeAndCategoryAttributeSeeder extends Seeder
             ]
         );
 
-        // 7. Rich Attributes for Refrigerators
-        CategoryAttribute::firstOrCreate(
+        // Leaf Level: Refrigerators
+        CategoryAttribute::updateOrCreate(
             ['category_id' => $refrigeratorsSubcat->id, 'code' => 'total_capacity'],
             [
                 'name_ar' => 'السعة باللتر',
                 'name_en' => 'Total Capacity (Liters)',
                 'type' => AttributeInputType::Measurement,
                 'unit' => 'Liters',
+                'is_active' => true,
                 'is_required' => true,
                 'is_filter' => true,
                 'filter_type' => 'range_slider',
@@ -427,12 +776,13 @@ class StoreTypeAndCategoryAttributeSeeder extends Seeder
             ]
         );
 
-        CategoryAttribute::firstOrCreate(
+        CategoryAttribute::updateOrCreate(
             ['category_id' => $refrigeratorsSubcat->id, 'code' => 'refrigerator_type'],
             [
                 'name_ar' => 'شكل وتصميم الثلاجة',
                 'name_en' => 'Refrigerator Style',
                 'type' => AttributeInputType::Select,
+                'is_active' => true,
                 'is_required' => true,
                 'is_filter' => true,
                 'filter_type' => 'checkbox',
@@ -450,70 +800,8 @@ class StoreTypeAndCategoryAttributeSeeder extends Seeder
             ]
         );
 
-        CategoryAttribute::firstOrCreate(
-            ['category_id' => $refrigeratorsSubcat->id, 'code' => 'inverter_tech'],
-            [
-                'name_ar' => 'تكنولوجيا الديجيتال إنفرتر',
-                'name_en' => 'Digital Inverter',
-                'type' => AttributeInputType::Boolean,
-                'is_required' => false,
-                'is_filter' => true,
-                'filter_type' => 'boolean_pill',
-                'filter_order' => 3,
-                'is_searchable' => true,
-                'is_displayable' => true,
-                'is_merchant_editable' => true,
-                'sort_order' => 3,
-            ]
-        );
-
-        // 8. Dynamic Attributes for Smartphones
-        CategoryAttribute::firstOrCreate(
-            ['category_id' => $smartphonesSubcat->id, 'code' => 'storage'],
-            [
-                'name_ar' => 'سعة التخزين الداخلي',
-                'name_en' => 'Storage Capacity',
-                'type' => AttributeInputType::Select,
-                'is_required' => true,
-                'is_variant_option' => true,
-                'is_filter' => true,
-                'filter_type' => 'checkbox',
-                'filter_order' => 1,
-                'is_searchable' => true,
-                'is_displayable' => true,
-                'is_merchant_editable' => true,
-                'options_json' => [
-                    ['value' => '128GB', 'label_ar' => '128 جيجابايت', 'label_en' => '128GB'],
-                    ['value' => '256GB', 'label_ar' => '256 جيجابايت', 'label_en' => '256GB'],
-                    ['value' => '512GB', 'label_ar' => '512 جيجابايت', 'label_en' => '512GB'],
-                    ['value' => '1TB', 'label_ar' => '1 تيرابايت', 'label_en' => '1TB'],
-                ],
-                'sort_order' => 1,
-            ]
-        );
-
-        CategoryAttribute::firstOrCreate(
-            ['category_id' => $smartphonesSubcat->id, 'code' => 'ram'],
-            [
-                'name_ar' => 'الذاكرة العشوائية (RAM)',
-                'name_en' => 'RAM',
-                'type' => AttributeInputType::Select,
-                'is_required' => false,
-                'is_variant_option' => true,
-                'is_filter' => true,
-                'filter_type' => 'checkbox',
-                'filter_order' => 2,
-                'is_searchable' => true,
-                'is_displayable' => true,
-                'is_merchant_editable' => true,
-                'options_json' => [
-                    ['value' => '6GB', 'label_ar' => '6 جيجا', 'label_en' => '6GB'],
-                    ['value' => '8GB', 'label_ar' => '8 جيجا', 'label_en' => '8GB'],
-                    ['value' => '12GB', 'label_ar' => '12 جيجا', 'label_en' => '12GB'],
-                    ['value' => '16GB', 'label_ar' => '16 جيجا', 'label_en' => '16GB'],
-                ],
-                'sort_order' => 2,
-            ]
-        );
+        // 6. Existing Stores Configuration Reconciliation
+        // Ensure all existing stores default to 'preset' category scope so their inventory is preserved
+        Store::whereNull('category_scope')->update(['category_scope' => 'preset']);
     }
 }

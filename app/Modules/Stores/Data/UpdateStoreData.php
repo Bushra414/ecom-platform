@@ -14,7 +14,6 @@ readonly class UpdateStoreData
         public ?string $nameEn = null,
         public ?string $description = null,
         public ?string $contactPhone = null,
-        public ?string $whatsappPhone = null,
         public ?array $categoryIds = null,
         public ?int $primaryCategoryId = null,
     ) {}
@@ -26,7 +25,6 @@ readonly class UpdateStoreData
             nameEn: $request->filled('name_en') ? trim($request->input('name_en')) : null,
             description: $request->has('description') ? $request->input('description') : null,
             contactPhone: $request->has('contact_phone') ? $request->input('contact_phone') : null,
-            whatsappPhone: $request->has('whatsapp_phone') ? $request->input('whatsapp_phone') : null,
             categoryIds: $request->has('category_ids') ? (array) $request->input('category_ids') : null,
             primaryCategoryId: $request->filled('primary_category_id') ? (int) $request->input('primary_category_id') : null,
         );

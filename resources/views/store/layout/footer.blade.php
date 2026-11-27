@@ -1,127 +1,75 @@
 @php
-    $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
+    $isAr = app()->getLocale() === 'ar';
+    $lp = $isAr ? 'ar.' : '';
+    $targetLang = $isAr ? 'en' : 'ar';
+    $targetLabel = $isAr ? 'English' : 'العربية';
 @endphp
 
-<footer class="w-full bg-surface-container-low text-on-surface mt-auto">
-    <!-- Value Guarantees Banner -->
-    <div class="bg-surface-container-lowest py-space-lg shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
-        <div class="max-w-[1440px] mx-auto px-gutter-desktop grid grid-cols-1 md:grid-cols-4 gap-space-md">
-            <div class="flex items-center gap-space-sm">
-                <span class="material-symbols-outlined text-2xl text-secondary-container">support_agent</span>
-                <div>
-                    <h4 class="font-headline-sm text-headline-sm">{{ __('24/7 Support Hotline') }}</h4>
-                    <p class="font-body-sm text-body-sm text-on-surface-variant">{{ __('Call 19888 anytime across Egypt') }}</p>
-                </div>
+<footer class="w-full bg-white text-[#091426] border-t border-slate-200 mt-auto">
+    <!-- 4-Group Structured Footer -->
+    <div class="max-w-[1440px] mx-auto px-3 sm:px-6 py-8 grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-6">
+        <!-- Brand Identity (2 cols on lg) -->
+        <div class="col-span-2 flex flex-col gap-3">
+            <a href="{{ route($lp.'store.index') }}" class="inline-flex items-center" aria-label="Shaabyati">
+                <x-brand-logo variant="horizontal" theme="light" size="38" class="h-9 w-auto object-contain" />
+            </a>
+            <p class="text-xs text-slate-600 max-w-xs leading-relaxed">
+                {{ __('Egyptian multi-vendor marketplace connecting customers with trusted merchants, commercial districts, and shopping streets.') }}
+            </p>
+            <div class="flex items-center gap-2 pt-1">
+                <a href="{{ LaravelLocalization::getLocalizedURL($targetLang, url()->current()) }}"
+                   class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#091426] bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-md transition-colors">
+                    <span class="material-symbols-outlined text-sm">language</span>
+                    <span>{{ $targetLabel }}</span>
+                </a>
             </div>
-            <div class="flex items-center gap-space-sm">
-                <span class="material-symbols-outlined text-2xl text-secondary-container">published_with_changes</span>
-                <div>
-                    <h4 class="font-headline-sm text-headline-sm">{{ __('15-Day Free Returns') }}</h4>
-                    <p class="font-body-sm text-body-sm text-on-surface-variant">{{ __('Hassle-free instant refund policy') }}</p>
-                </div>
-            </div>
-            <div class="flex items-center gap-space-sm">
-                <span class="material-symbols-outlined text-2xl text-secondary-container">local_shipping</span>
-                <div>
-                    <h4 class="font-headline-sm text-headline-sm">{{ __('Free Delivery Above EGP 500') }}</h4>
-                    <p class="font-body-sm text-body-sm text-on-surface-variant">{{ __('Cairo, Giza, Alex & Nationwide') }}</p>
-                </div>
-            </div>
-            <div class="flex items-center gap-space-sm">
-                <span class="material-symbols-outlined text-2xl text-secondary-container">verified</span>
-                <div>
-                    <h4 class="font-headline-sm text-headline-sm">{{ __('100% Genuine Products') }}</h4>
-                    <p class="font-body-sm text-body-sm text-on-surface-variant">{{ __('Authorized brand warranties') }}</p>
-                </div>
-            </div>
+        </div>
+
+        <!-- 1. Marketplace -->
+        <div class="flex flex-col gap-2">
+            <h5 class="text-xs font-bold uppercase tracking-wider text-[#091426]">{{ __('Marketplace') }}</h5>
+            <a class="text-xs text-slate-600 hover:text-[#091426]" href="{{ route($lp.'store.index') }}">{{ __('Home') }}</a>
+            <a class="text-xs text-slate-600 hover:text-[#091426]" href="{{ route($lp.'districts.index') }}">{{ __('Commercial Districts') }}</a>
+            <a class="text-xs text-slate-600 hover:text-[#091426]" href="{{ route($lp.'shops.index') }}">{{ __('All Stores') }}</a>
+            <a class="text-xs text-slate-600 hover:text-[#091426]" href="{{ route($lp.'categories.show', ['category' => 'electronics']) }}">{{ __('Electronics') }}</a>
+        </div>
+
+        <!-- 2. Customer Support -->
+        <div class="flex flex-col gap-2">
+            <h5 class="text-xs font-bold uppercase tracking-wider text-[#091426]">{{ __('Customer Support') }}</h5>
+            <a class="text-xs text-slate-600 hover:text-[#091426]" href="{{ auth()->check() ? route($lp . auth()->user()->getOrdersRouteName()) : route($lp.'login') }}">{{ __('Track Order') }}</a>
+            <a class="text-xs text-slate-600 hover:text-[#091426]" href="{{ route($lp.'cart.index') }}">{{ __('Shopping Cart') }}</a>
+            <a class="text-xs text-slate-600 hover:text-[#091426]" href="{{ auth()->check() ? route($lp.'customer.wishlist.index') : route($lp.'login') }}">{{ __('Wishlist') }}</a>
+            <a class="text-xs text-slate-600 hover:text-[#091426]" href="{{ route($lp.'store.index') }}#deals">{{ __("Today's Deals") }}</a>
+        </div>
+
+        <!-- 3. For Merchants -->
+        <div class="flex flex-col gap-2">
+            <h5 class="text-xs font-bold uppercase tracking-wider text-[#091426]">{{ __('For Merchants') }}</h5>
+            <a class="text-xs text-slate-600 hover:text-[#091426]" href="{{ route($lp.'merchant.register') }}">{{ __('Become a Merchant') }}</a>
+            <a class="text-xs text-slate-600 hover:text-[#091426]" href="{{ route($lp.'login') }}">{{ __('Merchant Login') }}</a>
+            <a class="text-xs text-slate-600 hover:text-[#091426]" href="{{ route($lp.'shops.index') }}">{{ __('Store Directory') }}</a>
+        </div>
+
+        <!-- 4. Legal -->
+        <div class="flex flex-col gap-2">
+            <h5 class="text-xs font-bold uppercase tracking-wider text-[#091426]">{{ __('Legal') }}</h5>
+            <a class="text-xs text-slate-600 hover:text-[#091426]" href="#">{{ __('Terms and Conditions') }}</a>
+            <a class="text-xs text-slate-600 hover:text-[#091426]" href="#">{{ __('Privacy Policy') }}</a>
+            <a class="text-xs text-slate-600 hover:text-[#091426]" href="#">{{ __('Return Policy') }}</a>
         </div>
     </div>
 
-    <!-- Multi-Column Links -->
-    <div class="max-w-[1440px] mx-auto px-gutter-desktop py-space-xl grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-space-lg">
-        <div class="flex flex-col gap-space-xs">
-            <h5 class="font-headline-sm text-headline-sm mb-space-xs text-on-surface">{{ __('Categories') }}</h5>
-            <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface" href="{{ route($lp.'categories.show', ['category' => 'electronics']) }}">{{ __('Electronics') }}</a>
-            <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface" href="{{ route($lp.'categories.show', ['category' => 'mobiles-tablets']) }}">{{ __('Mobiles & Tablets') }}</a>
-            <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface" href="{{ route($lp.'categories.show', ['category' => 'womens-fashion']) }}">{{ __('Fashion Hub') }}</a>
-            <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface" href="{{ route($lp.'categories.show', ['category' => 'home-appliances']) }}">{{ __('Home Appliances') }}</a>
-            <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface" href="{{ route($lp.'categories.show', ['category' => 'appliances']) }}">{{ __('Large Appliances') }}</a>
-            <a class="font-body-sm text-body-sm text-primary font-bold hover:underline" href="{{ route($lp.'categories.index') }}">{{ __('View All Categories →') }}</a>
-        </div>
-        <div class="flex flex-col gap-space-xs">
-            <h5 class="font-headline-sm text-headline-sm mb-space-xs text-on-surface">{{ __('Customer Care') }}</h5>
-            <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface" href="#">{{ __('Help Center') }}</a>
-            <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface" href="#">{{ __('Track Order') }}</a>
-            <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface" href="#">{{ __('Returns & Refunds') }}</a>
-            <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface" href="#">{{ __('Shipping Rates') }}</a>
-            <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface" href="#">{{ __('Report a Problem') }}</a>
-        </div>
-        <div class="flex flex-col gap-space-xs">
-            <h5 class="font-headline-sm text-headline-sm mb-space-xs text-on-surface">{{ __('About Shaabyati') }}</h5>
-            <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface" href="#">{{ __('About Us') }}</a>
-            <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface" href="#">{{ __('Careers') }}</a>
-            <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface" href="#">{{ __('Press Releases') }}</a>
-            <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface" href="#">{{ __('Sustainability') }}</a>
-            <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface" href="#">{{ __('Investor Relations') }}</a>
-        </div>
-        <div class="flex flex-col gap-space-xs">
-            <h5 class="font-headline-sm text-headline-sm mb-space-xs text-on-surface">{{ __('Policies & Terms') }}</h5>
-            <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface" href="#">{{ __('Terms of Sale') }}</a>
-            <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface" href="#">{{ __('Privacy Policy') }}</a>
-            <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface" href="#">{{ __('Consumer Rights') }}</a>
-            <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface" href="#">{{ __('Warranty Terms') }}</a>
-            <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface" href="#">{{ __('Security Center') }}</a>
-        </div>
-        <div class="flex flex-col gap-space-xs">
-            <h5 class="font-headline-sm text-headline-sm mb-space-xs text-on-surface">{{ __('Shaabyati Services') }}</h5>
-            <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface" href="#">{{ __('Shaabyati Pay') }}</a>
-            <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface" href="#">{{ __('Shaabyati Express') }}</a>
-            <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface" href="#">{{ __('Sell on Shaabyati') }}</a>
-            <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface" href="#">{{ __('Affiliate Program') }}</a>
-            <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface" href="#">{{ __('Corporate Buying') }}</a>
-        </div>
-        <div class="flex flex-col gap-space-xs">
-            <h5 class="font-headline-sm text-headline-sm mb-space-xs text-on-surface">{{ __('Popular Searches') }}</h5>
-            <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface" href="{{ route($lp.'categories.subcategory', ['category' => 'appliances', 'subcategory' => 'air-fryers']) }}">{{ __('Air Fryers Egypt') }}</a>
-            <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface" href="{{ route($lp.'categories.subcategory', ['category' => 'electronics', 'subcategory' => 'gaming-consoles']) }}">{{ __('PS5 Consoles') }}</a>
-            <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface" href="{{ route($lp.'categories.subcategory', ['category' => 'mobiles-tablets', 'subcategory' => 'smartwatches']) }}">{{ __('Smart Watches') }}</a>
-            <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface" href="{{ route($lp.'categories.subcategory', ['category' => 'mens-fashion', 'subcategory' => 'footwear']) }}">{{ __('Running Shoes') }}</a>
-            <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface" href="{{ route($lp.'categories.subcategory', ['category' => 'appliances', 'subcategory' => 'coffee-makers']) }}">{{ __('Espresso Machines') }}</a>
-        </div>
-    </div>
-
-    <!-- App Downloads & Payment Options -->
-    <div class="bg-surface-container py-space-md">
-        <div class="max-w-[1440px] mx-auto px-gutter-desktop flex flex-col md:flex-row items-center justify-between gap-space-md">
-            <div class="flex items-center gap-space-md flex-wrap">
-                <span class="font-headline-sm text-headline-sm text-on-surface">{{ __('Get Shaabyati App:') }}</span>
-                <div class="flex items-center gap-space-xs">
-                    <span class="px-space-sm py-1 bg-primary text-on-primary rounded font-label-badge text-label-badge cursor-pointer hover:bg-primary-container transition-colors">App Store</span>
-                    <span class="px-space-sm py-1 bg-primary text-on-primary rounded font-label-badge text-label-badge cursor-pointer hover:bg-primary-container transition-colors">Google Play</span>
-                    <span class="px-space-sm py-1 bg-primary text-on-primary rounded font-label-badge text-label-badge cursor-pointer hover:bg-primary-container transition-colors">AppGallery</span>
-                </div>
-            </div>
-            <div class="flex items-center gap-space-sm flex-wrap">
-                <span class="font-body-sm text-body-sm text-on-surface-variant">{{ __('Accepted Payments:') }}</span>
-                <div class="flex items-center gap-space-xs">
-                    <span class="px-space-xs py-0.5 bg-surface-container-lowest text-on-surface font-label-badge text-label-badge rounded font-bold shadow-sm">VISA</span>
-                    <span class="px-space-xs py-0.5 bg-surface-container-lowest text-on-surface font-label-badge text-label-badge rounded font-bold shadow-sm">Mastercard</span>
-                    <span class="px-space-xs py-0.5 bg-surface-container-lowest text-on-surface font-label-badge text-label-badge rounded font-bold shadow-sm">Meeza</span>
-                    <span class="px-space-xs py-0.5 bg-surface-container-lowest text-on-surface font-label-badge text-label-badge rounded font-bold shadow-sm">valU BNPL</span>
-                    <span class="px-space-xs py-0.5 bg-surface-container-lowest text-on-surface font-label-badge text-label-badge rounded font-bold shadow-sm">Fawry</span>
-                    <span class="px-space-xs py-0.5 bg-surface-container-lowest text-on-surface font-label-badge text-label-badge rounded font-bold shadow-sm">COD</span>
-                </div>
+    <!-- Bottom Bar: Payments & Copyright -->
+    <div class="bg-[#F8FAFC] border-t border-slate-200 py-3.5">
+        <div class="max-w-[1440px] mx-auto px-3 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+            <span>&copy; {{ date('Y') }} {{ __('Shaabyati E-Commerce S.A.E. All rights reserved. Registered in Egypt.') }}</span>
+            <div class="flex items-center gap-2 font-semibold text-[#091426]">
+                <span class="px-2 py-0.5 bg-white border border-slate-200 rounded text-[11px]">Meeza</span>
+                <span class="px-2 py-0.5 bg-white border border-slate-200 rounded text-[11px]">Visa / MasterCard</span>
+                <span class="px-2 py-0.5 bg-white border border-slate-200 rounded text-[11px]">Fawry</span>
+                <span class="px-2 py-0.5 bg-white border border-slate-200 rounded text-[11px]">COD</span>
             </div>
         </div>
-    </div>
-
-    <!-- Copyright & Brand -->
-    <div class="max-w-[1440px] mx-auto px-gutter-desktop py-space-md flex flex-col sm:flex-row items-center justify-between gap-space-md text-center">
-        <a href="{{ route($lp.'store.index') }}" class="inline-flex items-center" aria-label="Shaabyati — شعبياتي">
-            <x-brand-logo variant="horizontal" theme="light" size="36" class="h-9 sm:h-10 w-auto object-contain transition-transform hover:scale-105" />
-        </a>
-        <p class="font-body-sm text-body-sm text-on-surface-variant">
-            &copy; {{ date('Y') }} {{ __('Shaabyati E-Commerce S.A.E. All rights reserved. Registered in Egypt.') }}
-        </p>
     </div>
 </footer>

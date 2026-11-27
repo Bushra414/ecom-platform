@@ -48,4 +48,3 @@ class DeliveryMatchingConfig extends Model
         $this->update(['is_active' => true]);
     }
 }
-

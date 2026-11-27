@@ -30,9 +30,11 @@ return new class extends Migration
             $table->foreignId('store_id')->constrained('stores')->cascadeOnDelete();
             $table->unsignedInteger('quantity')->default(1);
             $table->decimal('unit_price_snapshot', 12, 2);
+            $table->json('selected_color')->nullable();
             $table->timestamps();
 
-            $table->unique(['cart_id', 'listing_id']);
+            $table->index('cart_id', 'cart_items_cart_id_idx');
+            $table->index(['cart_id', 'listing_id'], 'cart_items_cart_id_listing_id_index');
             $table->index(['store_id', 'cart_id']);
         });
 
@@ -65,6 +67,19 @@ return new class extends Migration
             $table->unique(['user_id', 'order_item_id']);
             $table->index(['product_id', 'status', 'created_at']);
         });
+
+        Schema::create('popular_searches', function (Blueprint $table): void {
+            $table->id();
+            $table->string('term', 120);
+            $table->string('normalized_term', 120);
+            $table->string('locale', 5)->default('en');
+            $table->unsignedBigInteger('search_count')->default(1);
+            $table->timestamp('last_searched_at')->nullable();
+            $table->timestamps();
+
+            $table->unique(['locale', 'normalized_term'], 'uq_popular_searches_locale_term');
+            $table->index(['locale', 'search_count', 'last_searched_at'], 'idx_popular_searches_trending');
+        });
     }
 
     /**
@@ -72,6 +87,7 @@ return new class extends Migration
      */
     public function down(): void
     {
+        Schema::dropIfExists('popular_searches');
         Schema::dropIfExists('product_reviews');
         Schema::dropIfExists('wishlists');
         Schema::dropIfExists('cart_items');

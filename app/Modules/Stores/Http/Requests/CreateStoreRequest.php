@@ -22,7 +22,6 @@ class CreateStoreRequest extends FormRequest
             'name_en' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:1000'],
             'contact_phone' => ['nullable', 'string', 'max:20'],
-            'whatsapp_phone' => ['nullable', 'string', 'max:20'],
             'address_text' => ['nullable', 'string', 'max:500'],
             'latitude' => ['nullable', 'numeric', 'between:-90,90'],
             'longitude' => ['nullable', 'numeric', 'between:-180,180'],

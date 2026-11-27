@@ -35,4 +35,3 @@ class StoreMarketRequest extends FormRequest
         ];
     }
 }
-

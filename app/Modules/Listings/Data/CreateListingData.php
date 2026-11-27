@@ -9,6 +9,7 @@ readonly class CreateListingData
 {
     /**
      * @param  array<string>  $mediaKeys
+     * @param  array<mixed>  $colorStocks
      */
     public function __construct(
         public int $productVariantId,
@@ -23,6 +24,7 @@ readonly class CreateListingData
         public ?string $warrantyTermsEn = null,
         public array $mediaKeys = [],
         public bool $submitForReview = true,
+        public array $colorStocks = [],
     ) {}
 
     public static function fromRequest(Request $request): self

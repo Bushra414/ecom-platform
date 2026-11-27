@@ -16,11 +16,8 @@
 
     <title>{{ ($openRegister ?? false) ? __('auth.register_meta_title') : __('auth.meta_title') }}</title>
 
-    <!-- Google Fonts: Cairo (Arabic), Plus Jakarta Sans & Material Symbols -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+    <!-- Fonts: Cairo (Arabic), Plus Jakarta Sans & Material Symbols (Local/Offline) -->
+    <link rel="stylesheet" href="{{ asset('css/fonts.css') }}">
 
     @if (LaravelLocalization::getCurrentLocaleDirection() === 'rtl')
         <link rel="stylesheet" href="{{ asset('css/rtl.css') }}">
@@ -132,7 +129,8 @@
         }
     </style>
 
-    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <!-- Tailwind CSS (Local/Offline) -->
+    <script src="{{ asset('js/vendor/tailwindcss.js') }}"></script>
     <script id="tailwind-config">
         tailwind.config = {
             darkMode: "class",
@@ -232,7 +230,7 @@
 
     <!-- Top Navigation Bar -->
     <header class="fixed top-0 left-0 right-0 z-50 bg-[#051424]/90 backdrop-blur-md border-b border-surface-container-highest/40">
-        <div class="max-w-7xl mx-auto h-16 px-gutter flex items-center justify-between">
+        <div class="max-w-7xl mx-auto h-14 px-gutter flex items-center justify-between">
             <div class="flex items-center gap-space-md">
                 <a class="inline-flex items-center gap-2 text-on-surface-variant hover:text-primary transition-colors font-label-md text-label-md px-3 py-1.5 rounded-lg hover:bg-surface-container-low" 
                    href="{{ LaravelLocalization::localizeURL(route('store.index')) }}">
@@ -278,13 +276,13 @@
                 : 'customer';
     @endphp
 
-    <!-- Main Viewport Area -->
-    <main class="w-full pt-16 min-h-screen bg-background flex flex-col items-center justify-center p-4 sm:p-6 lg:p-10 relative overflow-hidden">
-        <!-- Disciplined Ambient Vignette (No Raw Neon Blobs) -->
+    <!-- Main Viewport Area (Zero-scroll fit on desktop/laptop) -->
+    <main class="w-full pt-14 min-h-screen md:h-screen md:overflow-hidden bg-background flex flex-col items-center justify-center px-4 py-3 sm:px-6 relative overflow-x-hidden">
+        <!-- Disciplined Ambient Vignette -->
         <div class="absolute inset-0 pointer-events-none opacity-40 bg-[radial-gradient(circle_at_50%_15%,rgba(245,158,11,0.08)_0%,transparent_60%),radial-gradient(circle_at_80%_85%,rgba(27,46,75,0.3)_0%,transparent_65%)]"></div>
 
         <!-- Master Bisecting Interactive Card Container -->
-        <div class="bisect-container relative w-full max-w-[1020px] min-h-[580px] rounded-2xl shadow-[0_24px_60px_-12px_rgba(0,0,0,0.7),0_0_0_1px_rgba(255,255,255,0.04)] border border-surface-container-highest/60 bg-[#0e1d2d] overflow-hidden container {{ $isRegisterMode ? 'active mode-register' : 'mode-signin' }}" id="authCard">
+        <div class="bisect-container relative w-full max-w-[980px] min-h-[480px] lg:min-h-[500px] rounded-2xl shadow-[0_24px_60px_-12px_rgba(0,0,0,0.7),0_0_0_1px_rgba(255,255,255,0.04)] border border-surface-container-highest/60 bg-[#0e1d2d] overflow-hidden container {{ $isRegisterMode ? 'active mode-register' : 'mode-signin' }}" id="authCard">
             <!-- Luminous Bisecting Beam & Ambient Mask Layer -->
             <div class="diagonal-beam" id="diagonalBeam"></div>
             <div class="diagonal-backdrop" id="diagonalBackdrop"></div>
@@ -308,36 +306,36 @@
             </div>
 
             <!-- Inner Content Grid (Stable 50% / 50% split with ZERO column class swapping) -->
-            <div class="relative z-20 w-full min-h-[580px] grid grid-cols-1 md:grid-cols-2">
+            <div class="relative z-20 w-full min-h-[480px] lg:min-h-[500px] grid grid-cols-1 md:grid-cols-2">
 
                 <!-- ==================== LEFT COLUMN CONTAINER ==================== -->
-                <div class="flex flex-col justify-center p-6 sm:p-10 lg:p-12 relative order-1" id="leftSection">
+                <div class="flex flex-col justify-center p-5 sm:p-7 lg:px-10 lg:py-7 relative order-1" id="leftSection">
 
                     <!-- STATE 1: SIGN IN FORM (Visible in Sign-in mode) -->
-                    <div class="panel-motion w-full max-w-[420px] mx-auto {{ $isRegisterMode ? 'hidden opacity-0 -translate-x-6 pointer-events-none' : 'opacity-100 translate-x-0' }}" id="signInFormPanel">
-                        <div class="mb-5">
-                            <h1 class="font-display-lg text-display-lg text-on-surface tracking-tight font-bold">{{ __('auth.sign_in_heading') }}</h1>
-                            <p class="font-body-md text-xs text-on-surface-variant mt-1">{{ __('auth.sign_in_subheading') }}</p>
+                    <div class="panel-motion w-full max-w-[400px] mx-auto {{ $isRegisterMode ? 'hidden opacity-0 -translate-x-6 pointer-events-none' : 'opacity-100 translate-x-0' }}" id="signInFormPanel">
+                        <div class="mb-3.5">
+                            <h1 class="font-display-lg text-[26px] leading-tight text-on-surface tracking-tight font-bold">{{ __('auth.sign_in_heading') }}</h1>
+                            <p class="font-body-md text-xs text-on-surface-variant mt-0.5">{{ __('auth.sign_in_subheading') }}</p>
                         </div>
 
                         @if (session('status'))
-                            <div class="mb-4 p-3 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs font-medium">
+                            <div class="mb-3 p-2.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs font-medium">
                                 {{ session('status') }}
                             </div>
                         @endif
 
-                        <x-auth-error-alert id="signin-error-alert" variant="store" :active="! $isRegisterMode" />
+                        <x-auth-error-alert id="signin-error-alert" variant="store" :active="! $isRegisterMode" spacing="mb-3" />
 
-                        <form class="space-y-4" id="signinForm" action="{{ LaravelLocalization::localizeURL(route('login')) }}" method="POST">
+                        <form class="space-y-3" id="signinForm" action="{{ LaravelLocalization::localizeURL(route('login')) }}" method="POST">
                             @csrf
                             <input type="hidden" name="portal" id="portal-hidden-input" value="{{ request('portal', 'customer') }}">
 
                             <!-- Email / Phone Identifier -->
-                            <div class="space-y-1.5">
+                            <div class="space-y-1">
                                 <label class="block font-label-md text-xs text-on-surface-variant font-medium" for="signinIdentifier">{{ __('auth.identifier_label') }}</label>
                                 <div class="relative flex items-center bg-[#071321] border {{ $errors->has('identifier') ? 'border-error' : 'border-surface-container-highest/70' }} rounded-lg transition-all focus-within:border-primary-container focus-within:ring-2 focus-within:ring-primary-container/20">
-                                    <span class="material-symbols-outlined text-outline absolute start-3.5 pointer-events-none text-[19px]">person</span>
-                                    <input class="w-full bg-transparent py-2.5 ps-11 pe-4 text-on-surface font-body-md text-sm placeholder:text-outline/60 focus:outline-none" 
+                                    <span class="material-symbols-outlined text-outline absolute start-3.5 pointer-events-none text-[18px]">person</span>
+                                    <input class="w-full bg-transparent py-2 ps-10 pe-4 text-on-surface font-body-md text-sm placeholder:text-outline/60 focus:outline-none" 
                                            id="signinIdentifier" 
                                            name="identifier" 
                                            placeholder="{{ __('auth.identifier_placeholder') }}" 
@@ -351,7 +349,7 @@
                             </div>
 
                             <!-- Password -->
-                            <div class="space-y-1.5">
+                            <div class="space-y-1">
                                 <div class="flex justify-between items-center">
                                     <label class="block font-label-md text-xs text-on-surface-variant font-medium" for="signinPassword">{{ __('auth.password_label') }}</label>
                                     @if (Route::has('password.request'))
@@ -361,16 +359,16 @@
                                     @endif
                                 </div>
                                 <div class="relative flex items-center bg-[#071321] border {{ $errors->has('password') ? 'border-error' : 'border-surface-container-highest/70' }} rounded-lg transition-all focus-within:border-primary-container focus-within:ring-2 focus-within:ring-primary-container/20">
-                                    <span class="material-symbols-outlined text-outline absolute start-3.5 pointer-events-none text-[19px]">lock</span>
-                                    <input class="w-full bg-transparent py-2.5 ps-11 pe-11 text-on-surface font-body-md text-sm placeholder:text-outline/60 focus:outline-none" 
+                                    <span class="material-symbols-outlined text-outline absolute start-3.5 pointer-events-none text-[18px]">lock</span>
+                                    <input class="w-full bg-transparent py-2 ps-10 pe-10 text-on-surface font-body-md text-sm placeholder:text-outline/60 focus:outline-none" 
                                            id="signinPassword" 
                                            name="password" 
                                            placeholder="••••••••••••" 
                                            required 
                                            type="password" 
                                            value="Merchant123!">
-                                    <button class="absolute end-3.5 text-outline hover:text-on-surface transition-colors p-1" onclick="togglePasswordVisibility('signinPassword', this)" type="button">
-                                        <span class="material-symbols-outlined text-[19px]">visibility</span>
+                                    <button class="absolute end-3 text-outline hover:text-on-surface transition-colors p-1" onclick="togglePasswordVisibility('signinPassword', this)" type="button">
+                                        <span class="material-symbols-outlined text-[18px]">visibility</span>
                                     </button>
                                 </div>
                                 @error('password')
@@ -379,8 +377,8 @@
                             </div>
 
                             <!-- Remember Me -->
-                            <div class="flex items-center justify-between pt-0.5">
-                                <label class="flex items-center gap-2.5 cursor-pointer select-none">
+                            <div class="flex items-center justify-between">
+                                <label class="flex items-center gap-2 cursor-pointer select-none">
                                     <input class="w-4 h-4 rounded border-surface-container-highest bg-[#071321] accent-[#f59e0b] text-[#f59e0b] cursor-pointer focus:ring-0" 
                                            id="remember" 
                                            name="remember" 
@@ -392,7 +390,7 @@
                             </div>
 
                             <!-- Primary Submit Button -->
-                            <button class="w-full py-3 px-6 rounded-lg bg-primary-container hover:bg-[#d97706] active:scale-[0.98] text-on-primary-container font-headline-sm text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-2 shadow-[0_4px_14px_rgba(245,158,11,0.25)] hover:shadow-[0_6px_20px_rgba(245,158,11,0.35)] cursor-pointer" type="submit">
+                            <button class="w-full py-2.5 px-6 rounded-lg bg-primary-container hover:bg-[#d97706] active:scale-[0.98] text-on-primary-container font-headline-sm text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-2 shadow-[0_4px_14px_rgba(245,158,11,0.25)] hover:shadow-[0_6px_20px_rgba(245,158,11,0.35)] cursor-pointer" type="submit">
                                 <span>{{ __('auth.sign_in_button') }}</span>
                                 <span class="material-symbols-outlined text-[18px] {{ app()->getLocale() === 'ar' ? 'rotate-180' : '' }}">arrow_forward</span>
                             </button>
@@ -405,40 +403,35 @@
                         />
 
                         <!-- Toggle to Sign Up Link -->
-                        <div class="mt-4 text-center">
+                        <div class="mt-3 text-center">
                             <span class="font-body-md text-xs text-on-surface-variant">{{ __('auth.no_account') }} </span>
                             <button class="font-label-md text-xs font-semibold text-primary hover:text-primary-fixed-dim hover:underline transition-all cursor-pointer" onclick="toggleMode('register')" type="button">
                                 {{ __('auth.register_heading') }}
                             </button>
                         </div>
 
-                        <!-- Quick Demo Credentials Pill Switches -->
-                        <div class="mt-5 pt-3 border-t border-surface-container-highest/40 flex flex-col gap-1.5">
-                            <span class="font-label-sm text-[11px] text-outline font-medium">{{ app()->getLocale() === 'ar' ? 'بيانات تجريبية سريعة:' : 'Quick Demo Credentials:' }}</span>
-                            <div class="flex flex-wrap gap-2">
-                                <button class="px-2.5 py-1 rounded-md bg-[#071321] hover:bg-surface-container-high border border-surface-container-highest/70 text-secondary font-label-sm text-xs font-mono transition-colors flex items-center gap-1.5 cursor-pointer active:scale-95" onclick="fillCredentials('customer@shoppingstreets.eg', 'Customer123!')" type="button">
-                                    <span class="material-symbols-outlined text-[14px] text-primary">person</span>
-                                    <span>customer@shoppingstreets.eg</span>
+                        <!-- Quick Demo Credentials (Compact Single-Row Grid) -->
+                        <div class="mt-3.5 pt-2.5 border-t border-surface-container-highest/40 flex flex-col gap-1.5">
+                            <span class="font-label-sm text-[11px] text-outline font-medium">{{ app()->getLocale() === 'ar' ? 'دخول تجريبي سريع:' : 'Quick Demo Sign-In:' }}</span>
+                            <div class="grid grid-cols-2 gap-2">
+                                <button class="px-2.5 py-1.5 rounded-md bg-[#071321] hover:bg-surface-container-high border border-surface-container-highest/70 text-secondary font-label-sm text-[11px] transition-colors flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 truncate" onclick="fillCredentials('customer@shoppingstreets.eg', 'Customer123!')" type="button" title="customer@shoppingstreets.eg">
+                                    <span class="material-symbols-outlined text-[14px] text-primary shrink-0">person</span>
+                                    <span class="truncate">{{ app()->getLocale() === 'ar' ? 'حساب عميل' : 'Customer Demo' }}</span>
                                 </button>
-                                <button class="px-2.5 py-1 rounded-md bg-[#071321] hover:bg-surface-container-high border border-surface-container-highest/70 text-secondary font-label-sm text-xs font-mono transition-colors flex items-center gap-1.5 cursor-pointer active:scale-95" onclick="fillCredentials('merchant@shoppingstreets.eg', 'Merchant123!')" type="button">
-                                    <span class="material-symbols-outlined text-[14px] text-primary">storefront</span>
-                                    <span>merchant@shoppingstreets.eg</span>
+                                <button class="px-2.5 py-1.5 rounded-md bg-[#071321] hover:bg-surface-container-high border border-surface-container-highest/70 text-secondary font-label-sm text-[11px] transition-colors flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 truncate" onclick="fillCredentials('merchant@shoppingstreets.eg', 'Merchant123!')" type="button" title="merchant@shoppingstreets.eg">
+                                    <span class="material-symbols-outlined text-[14px] text-primary shrink-0">storefront</span>
+                                    <span class="truncate">{{ app()->getLocale() === 'ar' ? 'حساب تاجر' : 'Merchant Demo' }}</span>
                                 </button>
                             </div>
                         </div>
                     </div>
 
                     <!-- STATE 2: BRAND SHOWCASE (When in Register Mode, rendered in left column) -->
-                    <div class="panel-motion w-full max-w-[380px] mx-auto flex-col items-center justify-center text-center py-6 {{ $isRegisterMode ? 'flex opacity-100 translate-x-0' : 'hidden opacity-0 -translate-x-6 pointer-events-none' }}" id="leftBrandPanel">
-                        <!-- Architectural Badge with subtle glow -->
-                        <div class="relative mb-5 group select-none">
-                            <div class="absolute -inset-1 rounded-2xl bg-gradient-to-r from-amber-500/20 via-primary/30 to-amber-500/10 blur-md opacity-60 group-hover:opacity-90 transition-opacity duration-500"></div>
-                            <div class="relative w-44 h-24 flex items-center justify-center rounded-xl bg-[#071321]/90 border border-surface-container-highest/70 p-3 shadow-inner">
-                                <img alt="{{ app()->getLocale() === 'ar' ? 'شعبياتي' : 'Shaabyati' }}" 
-                                     class="max-h-full max-w-full object-contain filter drop-shadow transition-transform duration-500 group-hover:scale-105" 
-                                     src="{{ asset('images/shaabyati-badge.svg') }}"
-                                     onerror="this.onerror=null;this.src='https://lh3.googleusercontent.com/aida-public/AB6AXuALzac0PoXcLBzljNKKT28Ujkc8b_StwBw9OuX40kvnhEvGMvgf56_8f1aSLkMYfb3sjOyFJpyKSs2PnGgX00bk2z0bRpupIRHu5fc8aalDcQPEhpSoarQyX5WxkASy0QfXlFqYuqSTrMDCV44Y-0_di1YO_v79soRcZF5ln90TPkJ1i6ob4yTrjlhjznyGVNGs3qRCE1P8lMh3E-QT6z1y7SBdfXeK8QPmO2GyMwJU1A3i-7DewTuQ'">
-                            </div>
+                    <div class="panel-motion w-full max-w-[360px] mx-auto flex-col items-center justify-center text-center py-4 {{ $isRegisterMode ? 'flex opacity-100 translate-x-0' : 'hidden opacity-0 -translate-x-6 pointer-events-none' }}" id="leftBrandPanel">
+                        <div class="mb-4 select-none">
+                            <img alt="{{ app()->getLocale() === 'ar' ? 'شعبياتي' : 'Shaabyati' }}" 
+                                 class="h-16 w-auto object-contain mx-auto" 
+                                 src="{{ asset('images/shaabyati-badge.svg') }}">
                         </div>
 
                         <!-- Title & Egyptian Market Subtitle -->
@@ -465,19 +458,14 @@
                 </div>
 
                 <!-- ==================== RIGHT COLUMN CONTAINER ==================== -->
-                <div class="flex flex-col justify-center p-6 sm:p-10 lg:p-12 relative order-2" id="rightSection">
+                <div class="flex flex-col justify-center p-5 sm:p-7 lg:px-10 lg:py-7 relative order-2" id="rightSection">
 
                     <!-- STATE 1: BRAND SHOWCASE (When in Sign In Mode, rendered in right column) -->
-                    <div class="panel-motion w-full max-w-[380px] mx-auto flex-col items-center justify-center text-center py-6 {{ $isRegisterMode ? 'hidden opacity-0 translate-x-6 pointer-events-none' : 'flex opacity-100 translate-x-0' }}" id="rightBrandPanel">
-                        <!-- Architectural Badge with subtle glow -->
-                        <div class="relative mb-5 group select-none">
-                            <div class="absolute -inset-1 rounded-2xl bg-gradient-to-r from-amber-500/20 via-primary/30 to-amber-500/10 blur-md opacity-60 group-hover:opacity-90 transition-opacity duration-500"></div>
-                            <div class="relative w-44 h-24 flex items-center justify-center rounded-xl bg-[#071321]/90 border border-surface-container-highest/70 p-3 shadow-inner">
-                                <img alt="{{ app()->getLocale() === 'ar' ? 'شعبياتي' : 'Shaabyati' }}" 
-                                     class="max-h-full max-w-full object-contain filter drop-shadow transition-transform duration-500 group-hover:scale-105" 
-                                     src="{{ asset('images/shaabyati-badge.svg') }}"
-                                     onerror="this.onerror=null;this.src='https://lh3.googleusercontent.com/aida-public/AB6AXuALzac0PoXcLBzljNKKT28Ujkc8b_StwBw9OuX40kvnhEvGMvgf56_8f1aSLkMYfb3sjOyFJpyKSs2PnGgX00bk2z0bRpupIRHu5fc8aalDcQPEhpSoarQyX5WxkASy0QfXlFqYuqSTrMDCV44Y-0_di1YO_v79soRcZF5ln90TPkJ1i6ob4yTrjlhjznyGVNGs3qRCE1P8lMh3E-QT6z1y7SBdfXeK8QPmO2GyMwJU1A3i-7DewTuQ'">
-                            </div>
+                    <div class="panel-motion w-full max-w-[360px] mx-auto flex-col items-center justify-center text-center py-4 {{ $isRegisterMode ? 'hidden opacity-0 translate-x-6 pointer-events-none' : 'flex opacity-100 translate-x-0' }}" id="rightBrandPanel">
+                        <div class="mb-4 select-none">
+                            <img alt="{{ app()->getLocale() === 'ar' ? 'شعبياتي' : 'Shaabyati' }}" 
+                                 class="h-16 w-auto object-contain mx-auto" 
+                                 src="{{ asset('images/shaabyati-badge.svg') }}">
                         </div>
 
                         <!-- Title & Egyptian Market Subtitle -->
@@ -638,13 +626,13 @@
                                 </div>
 
                                 <div class="space-y-2">
-                                    <!-- WhatsApp Option -->
+                                    <!-- In-App Notifications Option -->
                                     <label class="flex items-center justify-between p-2.5 rounded-lg bg-[#071321] border border-surface-container-highest/60 hover:border-primary-container/40 transition-all cursor-pointer select-none">
                                         <div class="pe-2">
-                                            <span class="block text-xs font-semibold text-on-surface">{{ app()->getLocale() === 'ar' ? 'إشعارات واتساب لحالة الطلب واستلام الفرع' : 'WhatsApp Order & Pickup Updates' }}</span>
+                                            <span class="block text-xs font-semibold text-on-surface">{{ app()->getLocale() === 'ar' ? 'إشعارات التطبيق لحالة الطلب واستلام الفرع' : 'In-App Order & Pickup Updates' }}</span>
                                             <span class="block text-[11px] text-on-surface-variant mt-0.5">{{ app()->getLocale() === 'ar' ? 'كود OTP للاستلام الفوري ومتابعة تجهيز الطلب' : 'Shop pickup OTP code & order confirmation' }}</span>
                                         </div>
-                                        <input type="checkbox" name="whatsapp_orders" value="1" checked class="w-4 h-4 rounded border-surface-container-highest bg-[#091522] accent-[#f59e0b] text-[#f59e0b] cursor-pointer">
+                                        <input type="checkbox" name="in_app_orders" value="1" checked class="w-4 h-4 rounded border-surface-container-highest bg-[#091522] accent-[#f59e0b] text-[#f59e0b] cursor-pointer">
                                     </label>
 
                                     <!-- SMS Delivery Option -->
@@ -662,7 +650,7 @@
                                             <span class="block text-xs font-semibold text-on-surface">{{ app()->getLocale() === 'ar' ? 'عروض وتخفيضات محلات الشارع التجاري' : 'Exclusive Street Deals & Drops' }}</span>
                                             <span class="block text-[11px] text-on-surface-variant mt-0.5">{{ app()->getLocale() === 'ar' ? 'أقوى تصفيات محلات شارع عبد العزيز والبستان' : 'Deals & clearance drops from local shops' }}</span>
                                         </div>
-                                        <input type="checkbox" name="whatsapp_deals" value="1" class="w-4 h-4 rounded border-surface-container-highest bg-[#091522] accent-[#f59e0b] text-[#f59e0b] cursor-pointer">
+                                        <input type="checkbox" name="in_app_deals" value="1" class="w-4 h-4 rounded border-surface-container-highest bg-[#091522] accent-[#f59e0b] text-[#f59e0b] cursor-pointer">
                                     </label>
                                 </div>
 

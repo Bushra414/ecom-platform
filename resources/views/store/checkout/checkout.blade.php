@@ -183,6 +183,31 @@
                                     </span>
                                 </div>
 
+                                <div class="space-y-1.5 py-1 border-y border-outline-variant/20">
+                                    @foreach($storeGroup['items'] as $it)
+                                        @php
+                                            $prod = $it['product'];
+                                            $itColor = $it['selected_color'] ?? $it['cart_item']?->selected_color;
+                                            $pName = $prod ? ($isAr ? ($prod->name_ar ?: $prod->name_en) : ($prod->name_en ?: $prod->name_ar)) : 'Product';
+                                        @endphp
+                                        <div class="flex items-center justify-between text-xs text-on-surface">
+                                            <div class="flex items-center gap-2 truncate max-w-[70%]">
+                                                <span class="font-bold text-[#E89725]">{{ $it['quantity'] }}x</span>
+                                                <span class="truncate">{{ $pName }}</span>
+                                                @if(!empty($itColor) && (!empty($itColor['name']) || !empty($itColor['hex'])))
+                                                    <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-white border border-outline-variant/30 text-[10px]">
+                                                        @if(!empty($itColor['hex']))
+                                                            <span class="w-2.5 h-2.5 rounded-full border border-black/10" style="background-color: {{ $itColor['hex'] }}"></span>
+                                                        @endif
+                                                        <span>{{ $itColor['name'] ?? '' }}</span>
+                                                    </span>
+                                                @endif
+                                            </div>
+                                            <span class="font-semibold">{{ $quote['currency'] }} {{ number_format($it['line_total'], 2) }}</span>
+                                        </div>
+                                    @endforeach
+                                </div>
+
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                     <label class="flex items-start gap-2.5 p-3 rounded-xl border border-outline-variant/40 bg-white cursor-pointer hover:border-[#E89725] transition">
                                         <input type="radio"

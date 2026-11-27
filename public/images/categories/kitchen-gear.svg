@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <rect width="240" height="240" fill="#F4F6FA"/>
+  <ellipse cx="120" cy="188" rx="74" ry="8" fill="#CBD5E1" opacity="0.65"/>
+  <!-- Espresso Machine -->
+  <rect x="52" y="68" width="78" height="114" rx="10" fill="#1E293B"/>
+  <rect x="60" y="76" width="62" height="24" rx="4" fill="#CBD5E1"/>
+  <circle cx="91" cy="88" r="7" fill="#091426" stroke="#FEA619" stroke-width="2"/>
+  <rect x="74" y="138" width="34" height="28" rx="4" fill="#FFFFFF"/>
+  <path d="M108 144h6c4 0 6 3 6 7s-2 7-6 7h-6" stroke="#FFFFFF" stroke-width="3"/>
+  <!-- Blender -->
+  <path d="M148 82h34l-6 66h-22l-6-66z" fill="#E0F2FE" stroke="#94A3B8" stroke-width="2"/>
+  <rect x="148" y="74" width="34" height="8" rx="3" fill="#091426"/>
+  <rect x="144" y="148" width="42" height="34" rx="6" fill="#091426"/>
+  <circle cx="165" cy="165" r="7" fill="#FEA619"/>
+</svg>

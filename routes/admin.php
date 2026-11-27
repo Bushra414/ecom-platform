@@ -62,8 +62,10 @@ Route::middleware('admin.access')->group(function (): void {
         Route::get('/', [MerchantVerificationController::class, 'index'])->name('index');
         Route::get('/documents/{document}/preview', [MerchantDocumentAccessController::class, 'preview'])->name('documents.preview');
         Route::get('/documents/{document}/download', [MerchantDocumentAccessController::class, 'download'])->name('documents.download');
+        Route::get('/stores/{store}/photos/{type}', [MerchantDocumentAccessController::class, 'previewStorePhoto'])->name('stores.photos.preview');
         Route::get('/{merchant}', [MerchantVerificationController::class, 'show'])->name('show');
         Route::post('/{merchant}/decide', [MerchantVerificationController::class, 'decide'])->name('decide');
+        Route::post('/{merchant}/flag', [MerchantVerificationController::class, 'flagStage'])->name('flag');
     });
 
     // Product & Listing Moderation Queue
@@ -183,6 +185,8 @@ Route::middleware('admin.access')->group(function (): void {
 
         // Attributes & Filters
         Route::get('/attributes', [TaxonomyController::class, 'attributesIndex'])->name('attributes.index');
+        Route::get('/attributes/audit', [TaxonomyController::class, 'specificationAudit'])->name('attributes.audit');
+        Route::post('/attributes/clone-template', [TaxonomyController::class, 'attributesCloneTemplate'])->name('attributes.clone_template');
         Route::get('/attributes/create', [TaxonomyController::class, 'attributesCreate'])->name('attributes.create');
         Route::post('/attributes', [TaxonomyController::class, 'attributesStore'])->name('attributes.store');
         Route::get('/attributes/{attribute}/edit', [TaxonomyController::class, 'attributesEdit'])->name('attributes.edit');

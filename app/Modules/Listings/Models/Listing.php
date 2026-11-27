@@ -6,11 +6,13 @@ use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\Listings\Enums\ListingStatus;
 use App\Modules\Listings\Enums\ListingVisibility;
 use App\Modules\Listings\Enums\ProductCondition;
+use App\Modules\Marketing\Models\MerchantDiscount;
 use App\Modules\Merchants\Models\Merchant;
 use App\Modules\Stores\Models\Store;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -103,5 +105,37 @@ class Listing extends Model
     public function movements(): HasMany
     {
         return $this->hasMany(InventoryMovement::class)->latest('created_at');
+    }
+
+    public function discounts(): BelongsToMany
+    {
+        return $this->belongsToMany(MerchantDiscount::class, 'merchant_discount_listings')
+            ->withTimestamps();
+    }
+
+    public function getActiveDiscount(): ?MerchantDiscount
+    {
+        if ($this->relationLoaded('discounts')) {
+            return $this->discounts->first(fn ($d) => $d->isCurrentlyActive());
+        }
+
+        return $this->discounts()->active()->latest('id')->first();
+    }
+
+    public function getEffectivePriceAttribute(): float
+    {
+        $discount = $this->getActiveDiscount();
+        if ($discount) {
+            $factor = (100 - (float) $discount->discount_percentage) / 100;
+
+            return round((float) $this->price * $factor, 2);
+        }
+
+        return (float) $this->price;
+    }
+
+    public function getDiscountPercentageAttribute(): ?float
+    {
+        return $this->getActiveDiscount()?->discount_percentage;
     }
 }

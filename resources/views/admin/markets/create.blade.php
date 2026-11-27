@@ -142,51 +142,21 @@
 
             <div>
                 <label class="block text-xs font-semibold text-[#8B9EB7] mb-1.5">
-                    {{ app()->getLocale() === 'ar' ? 'صورة الغلاف / البانر' : 'Banner Image' }}
+                    {{ app()->getLocale() === 'ar' ? 'صورة الحي التجاري للعرض في الواجهة (16:10)' : 'Storefront District Image (16:10)' }}
                 </label>
+                <div id="district-create-preview-wrap" class="hidden mb-3 relative w-52 aspect-[16/10] rounded-xl overflow-hidden border border-[#1e3557] bg-[#0a1424]">
+                    <img id="district-create-preview" src="" alt="Preview" class="w-full h-full object-cover">
+                </div>
                 <input type="file" name="banner_image" accept="image/*"
-                       class="w-full text-xs text-[#8B9EB7] file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-[#182a45] file:text-white hover:file:bg-[#1e3557]">
+                       onchange="if (this.files && this.files[0]) { const img = document.getElementById('district-create-preview'); const wrap = document.getElementById('district-create-preview-wrap'); img.src = URL.createObjectURL(this.files[0]); wrap.classList.remove('hidden'); }"
+                       class="w-full text-xs text-[#8B9EB7] file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-[#182a45] file:text-white hover:file:bg-[#1e3557] cursor-pointer">
+                <p class="text-[11px] text-[#5D7290] mt-1.5">
+                    {{ app()->getLocale() === 'ar' ? 'الصيغ المدعومة: JPG, PNG, WebP (بحد أقصى 4 ميجابايت). ستظهر الصورة في قسم الشوارع التجارية بالمتجر.' : 'Supported: JPG, PNG, WebP (max 4MB). Displayed on the storefront Commercial Districts section.' }}
+                </p>
             </div>
         </div>
 
-        <!-- Geography & Coordinates Card -->
-        <div class="p-6 rounded-2xl bg-[#132238] border border-[#1e3557] space-y-4">
-            <h2 class="text-sm font-bold text-white border-b border-[#1e3557] pb-3 flex items-center gap-2">
-                <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
-                {{ app()->getLocale() === 'ar' ? 'الموقع الجغرافي والحدود' : 'Geographical Location & Boundaries' }}
-            </h2>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                    <label class="block text-xs font-semibold text-[#8B9EB7] mb-1.5">
-                        {{ app()->getLocale() === 'ar' ? 'خط العرض (Latitude)' : 'Latitude' }}
-                    </label>
-                    <input type="text" name="latitude" value="{{ old('latitude') }}"
-                           placeholder="30.0444"
-                           class="w-full px-3.5 py-2.5 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white text-xs placeholder-[#5D7290] focus:border-[#E89725] focus:ring-1 focus:ring-[#E89725] outline-none font-mono">
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-[#8B9EB7] mb-1.5">
-                        {{ app()->getLocale() === 'ar' ? 'خط الطول (Longitude)' : 'Longitude' }}
-                    </label>
-                    <input type="text" name="longitude" value="{{ old('longitude') }}"
-                           placeholder="31.2357"
-                           class="w-full px-3.5 py-2.5 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white text-xs placeholder-[#5D7290] focus:border-[#E89725] focus:ring-1 focus:ring-[#E89725] outline-none font-mono">
-                </div>
-            </div>
-
-            <div>
-                <label class="block text-xs font-semibold text-[#8B9EB7] mb-1.5">
-                    {{ app()->getLocale() === 'ar' ? 'إحداثيات المضلع الجغرافي (JSON Polygon Boundaries)' : 'Geographical Boundary Coordinates (JSON)' }}
-                </label>
-                <textarea name="boundary_coordinates" rows="3"
-                          placeholder='[[30.045, 31.235], [30.046, 31.237], [30.042, 31.238], [30.041, 31.234]]'
-                          class="w-full px-3.5 py-2 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white text-xs font-mono placeholder-[#5D7290] focus:border-[#E89725] focus:ring-1 focus:ring-[#E89725] outline-none">{{ old('boundary_coordinates') }}</textarea>
-                <span class="text-[11px] text-[#5D7290] mt-1 block">
-                    {{ app()->getLocale() === 'ar' ? 'ملاحظة: حدود السوق تستخدم للتعريف الجغرافي وربط المتاجر، ولا تقيّد أهلية توصيل الطلبات.' : 'Note: District boundaries are used for store organization and visualization, and do not restrict delivery eligibility.' }}
-                </span>
-            </div>
-        </div>
+        @include('admin.markets._google-maps-location', ['market' => null])
 
         <!-- Assigned Categories & Specialties -->
         <div class="p-6 rounded-2xl bg-[#132238] border border-[#1e3557] space-y-4">

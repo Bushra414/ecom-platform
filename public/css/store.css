@@ -315,3 +315,68 @@ input[type="range"] {
     }
 }
 
+/* ==========================================================================
+   Electronics Hub (Noon-Inspired Studio Bento & Carousel)
+   ========================================================================== */
+.noon-section-heading {
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #0e1b2e;
+    text-shadow: 2px 0 0 rgba(14, 27, 46, 0.06), -2px 0 0 rgba(232, 151, 37, 0.1);
+}
+
+[dir="rtl"] .noon-section-heading {
+    letter-spacing: normal;
+    text-transform: none;
+    text-shadow: none;
+}
+
+.noon-category-strip-bg {
+    background: linear-gradient(90deg, #eaf2ff 0%, #f7f8fc 50%, #fcecef 100%);
+}
+
+.noon-warm-glow {
+    background: radial-gradient(circle at 50% 48%, #fff1d6 0%, #ffffff 72%);
+}
+
+.noon-blush-glow {
+    background: radial-gradient(circle at 50% 45%, #fdecef 0%, #ffffff 74%);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
+.no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+
+/* ==========================================================================
+   Department-Specific Hub Themes (Shaabyati Brand Palette)
+   ========================================================================== */
+.hub-mens-hero {
+    background: linear-gradient(125deg, #0e1b2e 0%, #132238 65%, #1e3557 100%);
+}
+
+.hub-womens-atelier {
+    background: radial-gradient(circle at 85% 20%, #f6ebd6 0%, #f8f9ff 58%, #ffffff 100%);
+}
+
+.hub-kids-studio {
+    background: linear-gradient(90deg, #eff4ff 0%, #f6ebd6 55%, #f8f9ff 100%);
+}
+
+.hub-appliances-steel {
+    background: linear-gradient(120deg, #eff4ff 0%, #ffffff 55%, #f6ebd6 100%);
+}
+
+.hub-appliances-hero-warm {
+    background: linear-gradient(105deg, #f6ebd6 0%, #faf3e6 50%, #eff4ff 100%);
+}
+
+.font-editorial-serif {
+    font-family: 'Playfair Display', Georgia, 'Times New Roman', serif;
+}
+

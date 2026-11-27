@@ -66,7 +66,7 @@ class ProductClaimAndCreateTest extends TestCase
     {
         [$user, $merchant, $store] = $this->createMerchantUser();
 
-        $category = Category::where('slug', 'mobile-phones')->firstOrFail();
+        $category = Category::where('slug', 'smartphones')->first() ?? Category::where('slug', 'mobile-phones')->firstOrFail();
         $catalogProduct = Product::create([
             'name_ar' => 'آيفون 16 برو ماكس',
             'name_en' => 'iPhone 16 Pro Max',
@@ -113,7 +113,7 @@ class ProductClaimAndCreateTest extends TestCase
     {
         [$user, $merchant, $store] = $this->createMerchantUser();
 
-        $category = Category::where('slug', 'mobile-phones')->firstOrFail();
+        $category = Category::where('slug', 'smartphones')->first() ?? Category::where('slug', 'mobile-phones')->firstOrFail();
         $catalogProduct = Product::create([
             'name_ar' => 'آيفون 15',
             'name_en' => 'iPhone 15',
@@ -154,8 +154,9 @@ class ProductClaimAndCreateTest extends TestCase
     {
         [$user, $merchant, $store] = $this->createMerchantUser();
 
-        $category = Category::where('slug', 'mobile-phones')->firstOrFail();
-        $storageAttr = CategoryAttribute::where('category_id', $category->id)->where('code', 'storage')->first();
+        $category = Category::where('slug', 'smartphones')->first() ?? Category::where('slug', 'mobile-phones')->firstOrFail();
+        $storageAttr = $category->effectiveAttributes()->firstWhere('code', 'storage')
+            ?? CategoryAttribute::where('category_id', $category->id)->where('code', 'storage')->first();
 
         $response = $this->actingAs($user)
             ->withSession(['active_store_id' => $store->id])
@@ -212,7 +213,7 @@ class ProductClaimAndCreateTest extends TestCase
         ));
         $store->update(['verification_status' => StoreVerificationStatus::Draft]);
 
-        $category = Category::where('slug', 'mobile-phones')->firstOrFail();
+        $category = Category::where('slug', 'smartphones')->first() ?? Category::where('slug', 'mobile-phones')->firstOrFail();
 
         // 1. Viewing create page shows lock card notice
         $viewResponse = $this->actingAs($user)
@@ -249,7 +250,7 @@ class ProductClaimAndCreateTest extends TestCase
         $admin = User::factory()->create(['name' => 'Admin Moderator']);
         $admin->assignRole('super_admin');
 
-        $category = Category::where('slug', 'mobile-phones')->firstOrFail();
+        $category = Category::where('slug', 'smartphones')->first() ?? Category::where('slug', 'mobile-phones')->firstOrFail();
         $catalogProduct = Product::create([
             'name_ar' => 'سماعة سوني لاسلكية',
             'name_en' => 'Sony Wireless Headphones',

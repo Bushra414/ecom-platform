@@ -3,6 +3,7 @@
 namespace App\Modules\Orders\Services;
 
 use App\Models\User;
+use App\Modules\Merchants\Models\Merchant;
 use App\Modules\Orders\Enums\LedgerEntryType;
 use App\Modules\Orders\Models\MerchantFinancialLedger;
 use App\Modules\Orders\Models\PlatformCommissionConfig;
@@ -114,6 +115,9 @@ class OrderFulfillmentService
 
         $paymentMethod = $suborder->order?->payment_method ?? 'cash_on_delivery';
 
+        // Acquire row-level lock on merchant to strictly serialize ledger updates and prevent balance race conditions
+        Merchant::query()->where('id', $suborder->merchant_id)->lockForUpdate()->first();
+
         // Retrieve last running balances for merchant
         $lastLedger = MerchantFinancialLedger::where('merchant_id', $suborder->merchant_id)->latest('id')->first();
         $currentRunningNet = $lastLedger ? (float) $lastLedger->running_balance_net : 0.0;
@@ -221,6 +225,9 @@ class OrderFulfillmentService
      */
     protected function reverseCommissionForRefund(RefundRequest $refundRequest, Suborder $suborder): void
     {
+        // Acquire row-level lock on merchant to strictly serialize ledger updates and prevent balance race conditions
+        Merchant::query()->where('id', $suborder->merchant_id)->lockForUpdate()->first();
+
         $lastLedger = MerchantFinancialLedger::where('merchant_id', $suborder->merchant_id)->latest('id')->first();
         $currentRunningNet = $lastLedger ? (float) $lastLedger->running_balance_net : 0.0;
         $currentRunningCodDebt = $lastLedger ? (float) $lastLedger->running_balance_cod_debt : 0.0;

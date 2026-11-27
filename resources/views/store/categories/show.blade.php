@@ -10,43 +10,31 @@
 @section('title', $catName . ' — Shaabyati Egypt')
 
 @section('content')
-<div class="max-w-[1440px] mx-auto px-gutter-desktop py-space-md">
+<div class="max-w-[1440px] mx-auto px-3 sm:px-gutter-desktop py-space-md">
     <!-- Breadcrumb -->
     @include('store.components.breadcrumb', [
         'items' => [
-            ['label' => __('All Categories'), 'url' => route($lp.'categories.index')],
+            ['label' => __('Home'), 'url' => route($lp.'store.index')],
             ['label' => $catName, 'url' => '']
         ]
     ])
 
-    <!-- Category Hero Spotlight Banner -->
-    <div class="relative bg-primary rounded-2xl overflow-hidden text-on-primary my-space-md shadow-md min-h-[220px] flex items-center p-space-lg sm:p-space-xl">
-        <div class="absolute inset-0 bg-cover bg-center opacity-30 mix-blend-overlay" style="background-image: url('{{ $category['image'] }}');"></div>
-        <div class="absolute inset-0 bg-gradient-to-r from-primary via-primary/95 to-transparent"></div>
-
-        <div class="relative z-10 max-w-2xl">
-            <div class="flex items-center gap-2 mb-space-xs">
-                <span class="w-8 h-8 rounded-lg bg-secondary-container text-on-secondary-container flex items-center justify-center">
-                    <span class="material-symbols-outlined text-lg">{{ $category['icon'] }}</span>
-                </span>
-                <span class="font-label-badge text-label-badge text-secondary-container font-bold uppercase tracking-wider">
-                    {{ __('Official Department Hub') }}
-                </span>
-            </div>
-            <h1 class="font-headline-xl text-headline-xl text-on-primary font-extrabold tracking-tight">
-                {{ $catName }}
-            </h1>
-            @if ($catDeal)
-                <p class="font-body-lg text-body-lg text-secondary-container mt-1 font-semibold flex items-center gap-1.5">
-                    <span class="material-symbols-outlined text-base">verified</span>
-                    {{ $catDeal }}
-                </p>
-            @endif
-            <p class="font-body-md text-body-md text-on-primary-container mt-2">
-                {{ __('Shop from verified authorized merchants with express shipping across Cairo, Giza, and Alexandria.') }}
-            </p>
-        </div>
-    </div>
+    @if ($category['slug'] === 'electronics')
+        @include('store.sections.category-strip')
+        @include('store.sections.mobiles-bento')
+        @include('store.sections.best-selling-mobiles', ['bestSellingMobiles' => $bestSellingMobiles ?? collect()])
+        @include('store.sections.laptops-bento')
+    @elseif ($category['slug'] === 'mens-clothing')
+        @include('store.sections.fashion-mens', ['categoryListings' => $categoryListings ?? collect()])
+    @elseif ($category['slug'] === 'womens-clothing')
+        @include('store.sections.fashion-womens', ['categoryListings' => $categoryListings ?? collect()])
+    @elseif ($category['slug'] === 'kids-clothing')
+        @include('store.sections.fashion-children', ['categoryListings' => $categoryListings ?? collect()])
+    @elseif ($category['slug'] === 'fashion-clothing')
+        @include('store.sections.fashion-gateway')
+    @elseif ($category['slug'] === 'home-appliances')
+        @include('store.sections.home-appliances-hub', ['categoryListings' => $categoryListings ?? collect()])
+    @endif
 
     <!-- Subcategories Visual Grid -->
     <div class="my-space-lg">

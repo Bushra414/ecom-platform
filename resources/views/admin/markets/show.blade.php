@@ -88,6 +88,20 @@
         </div>
     </div>
 
+    @if($market->banner_image_key)
+        @php
+            $adminBannerUrl = (str_starts_with($market->banner_image_key, 'http://') || str_starts_with($market->banner_image_key, 'https://'))
+                ? $market->banner_image_key
+                : asset('storage/' . ltrim($market->banner_image_key, '/'));
+        @endphp
+        <div class="rounded-2xl overflow-hidden border border-[#1e3557] bg-[#132238] h-48 sm:h-60 relative">
+            <img src="{{ $adminBannerUrl }}" alt="{{ $market->name_en ?: $market->name_ar }}" class="w-full h-full object-cover">
+            <div class="absolute bottom-3 start-3 px-3 py-1 rounded-lg bg-[#0E1B2E]/80 backdrop-blur-sm text-[11px] font-semibold text-white border border-white/10">
+                {{ app()->getLocale() === 'ar' ? 'صورة العرض في المتجر' : 'Storefront District Image' }}
+            </div>
+        </div>
+    @endif
+
     <!-- Overview Grid -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
         <!-- Main Info -->

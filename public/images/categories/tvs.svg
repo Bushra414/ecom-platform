@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <rect width="240" height="240" fill="#F4F6FA"/>
+  <ellipse cx="120" cy="186" rx="74" ry="8" fill="#CBD5E1" opacity="0.6"/>
+  <path d="M98 168l-6 14h56l-6-14H98z" fill="#1E293B"/>
+  <rect x="28" y="54" width="184" height="112" rx="6" fill="#091426"/>
+  <rect x="33" y="59" width="174" height="102" rx="3" fill="url(#tvGrad)"/>
+  <path d="M33 125c35-28 70-12 105-32 25-14 45-8 69 4v64H33v-36z" fill="url(#tvWave)" opacity="0.85"/>
+  <defs>
+    <linearGradient id="tvGrad" x1="33" y1="59" x2="207" y2="161" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0F172A"/>
+      <stop offset="0.5" stop-color="#1E3A8A"/>
+      <stop offset="1" stop-color="#FEA619"/>
+    </linearGradient>
+    <linearGradient id="tvWave" x1="33" y1="90" x2="207" y2="161" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#38BDF8"/>
+      <stop offset="0.5" stop-color="#818CF8"/>
+      <stop offset="1" stop-color="#F59E0B"/>
+    </linearGradient>
+  </defs>
+</svg>

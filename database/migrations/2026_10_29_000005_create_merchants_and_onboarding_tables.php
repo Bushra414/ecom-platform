@@ -72,6 +72,7 @@ return new class extends Migration
             $table->foreignId('merchant_id')->constrained('merchants')->cascadeOnDelete();
             $table->foreignId('reviewer_id')->constrained('users')->restrictOnDelete();
             $table->string('decision', 32); // approved|rejected|needs_changes
+            $table->string('stage', 32)->nullable();
             $table->text('reason')->nullable();
             $table->timestamp('created_at')->useCurrent();
 

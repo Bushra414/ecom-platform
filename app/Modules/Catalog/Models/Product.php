@@ -7,6 +7,7 @@ use App\Modules\Catalog\Enums\CatalogStatus;
 use App\Modules\Listings\Enums\ListingStatus;
 use App\Modules\Listings\Models\Listing;
 use App\Modules\Listings\Models\ProductMatchRequest;
+use App\Services\ProductImageResolver;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -22,12 +23,14 @@ class Product extends Model
 
     protected $fillable = [
         'public_id',
+        'slug',
         'brand_id',
         'primary_category_id',
         'name_ar',
         'name_en',
         'model',
         'colors',
+        'color_variant_state',
         'description_ar',
         'description_en',
         'catalog_status',
@@ -47,10 +50,38 @@ class Product extends Model
             if (empty($product->public_id)) {
                 $product->public_id = (string) Str::ulid();
             }
+            if (empty($product->slug)) {
+                $product->slug = static::generateUniqueSlug(
+                    (string) ($product->name_en ?: $product->name_ar ?: 'product'),
+                    $product->public_id
+                );
+            }
             if (empty($product->catalog_status)) {
                 $product->catalog_status = CatalogStatus::Active;
             }
         });
+    }
+
+    public static function generateUniqueSlug(string $source, ?string $fallbackId = null): string
+    {
+        $base = Str::slug($source);
+        if ($base === '') {
+            $base = 'product-'.strtolower((string) ($fallbackId ?: Str::random(8)));
+        }
+
+        $candidate = $base;
+        $suffix = 2;
+        while (static::withTrashed()->where('slug', $candidate)->exists()) {
+            $candidate = $base.'-'.$suffix;
+            $suffix++;
+        }
+
+        return $candidate;
+    }
+
+    public function getUrlSlugAttribute(): string
+    {
+        return $this->slug ?: $this->public_id;
     }
 
     public function getRouteKeyName(): string
@@ -66,6 +97,24 @@ class Product extends Model
     public function getDescriptionAttribute(): ?string
     {
         return app()->getLocale() === 'ar' ? ($this->description_ar ?: $this->description_en) : ($this->description_en ?: $this->description_ar);
+    }
+
+    public function getPrimaryImageUrlAttribute(): ?string
+    {
+        if ($this->relationLoaded('variants')) {
+            foreach ($this->variants as $variant) {
+                if ($variant->relationLoaded('listings')) {
+                    foreach ($variant->listings as $listing) {
+                        $media = $listing->relationLoaded('media') ? $listing->media->first() : $listing->media()->first();
+                        if ($media && ! empty($media->object_key)) {
+                            return ProductImageResolver::resolve($media->object_key);
+                        }
+                    }
+                }
+            }
+        }
+
+        return null;
     }
 
     public function attributeValues(): HasMany
@@ -143,6 +192,7 @@ class Product extends Model
                 'name_en' => $this->name_en,
                 'model' => $this->model,
                 'colors' => $this->colors,
+                'color_variant_state' => $this->color_variant_state,
                 'description_ar' => $this->description_ar,
                 'description_en' => $this->description_en,
                 'catalog_status' => CatalogStatus::Provisional,

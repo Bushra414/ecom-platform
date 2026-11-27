@@ -21,7 +21,6 @@ class UpdateStoreRequest extends FormRequest
             'name_en' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:1000'],
             'contact_phone' => ['nullable', 'string', 'max:20'],
-            'whatsapp_phone' => ['nullable', 'string', 'max:20'],
             'category_ids' => ['nullable', 'array'],
             'category_ids.*' => ['integer', 'exists:categories,id'],
             'primary_category_id' => ['nullable', 'integer', 'exists:categories,id'],

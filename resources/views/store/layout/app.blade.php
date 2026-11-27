@@ -18,11 +18,8 @@
     <meta name="twitter:image" content="{{ asset('og-image.png') }}">
     <title>@yield('title', 'Shaabyati — Enterprise Marketplace & Shopping Hub')</title>
 
-    <!-- Google Fonts: Plus Jakarta Sans & Cairo & Material Symbols -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+    <!-- Fonts: Plus Jakarta Sans & Cairo & Material Symbols (Local/Offline) -->
+    <link rel="stylesheet" href="{{ asset('css/fonts.css') }}">
 
     <!-- Storefront Core Stylesheet -->
     <link rel="stylesheet" href="{{ asset('css/store.css') }}">
@@ -31,8 +28,8 @@
         <link rel="stylesheet" href="{{ asset('css/rtl.css') }}">
     @endif
 
-    <!-- Tailwind Play CDN & Custom Extended Config -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tailwind Standalone (Local/Offline) & Custom Extended Config -->
+    <script src="{{ asset('js/vendor/tailwindcss.js') }}"></script>
     <script src="{{ asset('js/store-tailwind.js') }}"></script>
 
     @stack('styles')
@@ -45,7 +42,7 @@
     @include('store.layout.header')
 
     <!-- Main Content Slot -->
-    <main class="w-full pt-28 bg-surface flex-1">
+    <main class="w-full pt-[152px] md:pt-28 bg-surface flex-1">
         @yield('content')
     </main>
 

@@ -183,18 +183,18 @@ class AuthWebTest extends TestCase
             'phone' => '+201055443322',
             'password' => 'SafePass123!',
             'password_confirmation' => 'SafePass123!',
-            'whatsapp_orders' => '1',
+            'in_app_orders' => '1',
             'sms_delivery' => '1',
-            'whatsapp_deals' => '1',
+            'in_app_deals' => '1',
         ]);
 
         $response->assertRedirect('/customer/dashboard');
 
         $user = User::where('email', 'notif.customer@shoppingstreets.eg')->first();
         $this->assertNotNull($user);
-        $this->assertTrue($user->getPreference('notifications.whatsapp_orders'));
+        $this->assertTrue($user->getPreference('notifications.in_app_orders'));
         $this->assertTrue($user->getPreference('notifications.sms_delivery'));
-        $this->assertTrue($user->getPreference('notifications.whatsapp_deals'));
+        $this->assertTrue($user->getPreference('notifications.in_app_deals'));
     }
 
     public function test_customer_registration_uses_default_notifications_when_omitted(): void
@@ -211,9 +211,9 @@ class AuthWebTest extends TestCase
 
         $user = User::where('email', 'default.notif@shoppingstreets.eg')->first();
         $this->assertNotNull($user);
-        $this->assertTrue($user->getPreference('notifications.whatsapp_orders'));
+        $this->assertTrue($user->getPreference('notifications.in_app_orders'));
         $this->assertTrue($user->getPreference('notifications.sms_delivery'));
-        $this->assertFalse($user->getPreference('notifications.whatsapp_deals'));
+        $this->assertFalse($user->getPreference('notifications.in_app_deals'));
     }
 
     public function test_merchant_register_screen_can_be_rendered(): void

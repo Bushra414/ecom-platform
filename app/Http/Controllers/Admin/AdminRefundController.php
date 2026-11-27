@@ -20,12 +20,17 @@ class AdminRefundController extends Controller
 
         $refunds = $query->latest()->paginate(15);
 
+        $statusCounts = RefundRequest::query()
+            ->selectRaw('status, count(*) as count')
+            ->groupBy('status')
+            ->pluck('count', 'status');
+
         $counts = [
-            'all' => RefundRequest::count(),
-            'pending' => RefundRequest::where('status', 'pending')->count(),
-            'under_review' => RefundRequest::where('status', 'under_review')->count(),
-            'approved' => RefundRequest::where('status', 'approved')->count(),
-            'rejected' => RefundRequest::where('status', 'rejected')->count(),
+            'all' => (int) $statusCounts->sum(),
+            'pending' => (int) ($statusCounts['pending'] ?? 0),
+            'under_review' => (int) ($statusCounts['under_review'] ?? 0),
+            'approved' => (int) ($statusCounts['approved'] ?? 0),
+            'rejected' => (int) ($statusCounts['rejected'] ?? 0),
         ];
 
         return view('admin.refunds.index', compact('refunds', 'status', 'counts'));

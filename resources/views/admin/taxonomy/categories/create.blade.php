@@ -37,10 +37,10 @@
                 <div class="sm:col-span-2">
                     <label class="block text-xs font-semibold text-[#8B9EB7] mb-1.5">{{ app()->getLocale() === 'ar' ? 'القسم الأب (Parent Category)' : 'Parent Category' }}</label>
                     <select name="parent_id" class="w-full px-3.5 py-2.5 rounded-xl bg-[#0E1B2E] border border-[#1e3557] text-white text-sm focus:border-[#E89725] outline-none">
-                        <option value="">{{ app()->getLocale() === 'ar' ? '-- قسم رئيسي مستقل (Root Category) --' : '-- Root Category (No Parent) --' }}</option>
-                        @foreach($rootCategories as $rc)
-                            <option value="{{ $rc->id }}" {{ old('parent_id') == $rc->id ? 'selected' : '' }}>
-                                {{ $rc->name }}
+                        <option value="">{{ app()->getLocale() === 'ar' ? '-- قسم رئيسي مستقل (Root Department) --' : '-- Root Department (No Parent) --' }}</option>
+                        @foreach($selectorCategories as $catOption)
+                            <option value="{{ $catOption['id'] }}" {{ old('parent_id') == $catOption['id'] ? 'selected' : '' }}>
+                                {{ str_repeat('— ', $catOption['depth'] ?? 0) }} {{ app()->getLocale() === 'ar' ? $catOption['name_ar'] : $catOption['name_en'] }}
                             </option>
                         @endforeach
                     </select>
@@ -65,16 +65,40 @@
                 </div>
 
                 <div>
+                    <label class="block text-xs font-semibold text-[#8B9EB7] mb-1.5">{{ app()->getLocale() === 'ar' ? 'رمز الأيقونة (Material Icon)' : 'Material Icon' }}</label>
+                    <input type="text" name="icon" value="{{ old('icon') }}" placeholder="e.g. devices, tv, smartphone"
+                           class="w-full px-3.5 py-2.5 rounded-xl bg-[#0E1B2E] border border-[#1e3557] text-white text-sm font-mono focus:border-[#E89725] outline-none">
+                </div>
+
+                <div>
                     <label class="block text-xs font-semibold text-[#8B9EB7] mb-1.5">{{ app()->getLocale() === 'ar' ? 'الترتيب' : 'Sort Order' }}</label>
                     <input type="number" name="sort_order" value="{{ old('sort_order', 0) }}" min="0"
                            class="w-full px-3.5 py-2.5 rounded-xl bg-[#0E1B2E] border border-[#1e3557] text-white text-sm focus:border-[#E89725] outline-none">
                 </div>
 
-                <div class="sm:col-span-2 pt-2">
-                    <label class="flex items-center gap-2.5 text-xs text-white font-medium cursor-pointer">
+                <div>
+                    <label class="block text-xs font-semibold text-[#8B9EB7] mb-1.5">{{ app()->getLocale() === 'ar' ? 'الوصف بالعربية' : 'Description (Arabic)' }}</label>
+                    <input type="text" name="description_ar" value="{{ old('description_ar') }}"
+                           class="w-full px-3.5 py-2.5 rounded-xl bg-[#0E1B2E] border border-[#1e3557] text-white text-sm focus:border-[#E89725] outline-none">
+                </div>
+
+                <div class="sm:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+                    <label class="flex items-center gap-2.5 text-xs text-white font-medium cursor-pointer p-3 rounded-xl bg-[#0E1B2E] border border-[#1e3557]">
                         <input type="checkbox" name="is_active" value="1" {{ old('is_active', '1') ? 'checked' : '' }}
-                               class="w-4 h-4 rounded text-[#E89725] focus:ring-[#E89725] bg-[#0E1B2E] border-[#1e3557]">
-                        <span>{{ app()->getLocale() === 'ar' ? 'التصنيف مفعل ويظهر في المتجر وكتالوج التجار' : 'Active and visible across marketplace' }}</span>
+                               class="w-4 h-4 rounded text-[#E89725] focus:ring-[#E89725] bg-[#132238] border-[#1e3557]">
+                        <span>{{ app()->getLocale() === 'ar' ? 'مفعل في المنصة (Active)' : 'Active Status' }}</span>
+                    </label>
+
+                    <label class="flex items-center gap-2.5 text-xs text-white font-medium cursor-pointer p-3 rounded-xl bg-[#0E1B2E] border border-[#1e3557]">
+                        <input type="checkbox" name="is_assignable" value="1" {{ old('is_assignable', '1') ? 'checked' : '' }}
+                               class="w-4 h-4 rounded text-[#E89725] focus:ring-[#E89725] bg-[#132238] border-[#1e3557]">
+                        <span>{{ app()->getLocale() === 'ar' ? 'قابل لإسناد المنتجات (Assignable Leaf)' : 'Assignable for Products' }}</span>
+                    </label>
+
+                    <label class="flex items-center gap-2.5 text-xs text-white font-medium cursor-pointer p-3 rounded-xl bg-[#0E1B2E] border border-[#1e3557]">
+                        <input type="checkbox" name="is_nav_visible" value="1" {{ old('is_nav_visible', '1') ? 'checked' : '' }}
+                               class="w-4 h-4 rounded text-[#E89725] focus:ring-[#E89725] bg-[#132238] border-[#1e3557]">
+                        <span>{{ app()->getLocale() === 'ar' ? 'يظهر في قائمة التصفح (Nav Visible)' : 'Visible in Navigation' }}</span>
                     </label>
                 </div>
             </div>

@@ -42,15 +42,28 @@ class CustomerSettingsController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
-            'phone' => ['required', 'string', 'regex:/^(\+?20|0)?1[0125][0-9]{8}$/'],
+            'phone' => [
+                'required',
+                'string',
+                'regex:/^(\+?20|0)?1[0125][0-9]{8}$/',
+                Rule::unique('users', 'phone')->ignore($user->id),
+            ],
             'national_id' => ['nullable', 'string', 'size:14'],
             'gender' => ['nullable', 'in:male,female'],
             'birthdate' => ['nullable', 'date'],
         ]);
 
         $user->name = $validated['name'];
-        $user->email = $validated['email'];
-        $user->phone = $validated['phone'];
+
+        if ($validated['email'] !== $user->email) {
+            $user->email = $validated['email'];
+            $user->email_verified_at = null;
+        }
+
+        if ($validated['phone'] !== $user->phone) {
+            $user->phone = $validated['phone'];
+            $user->phone_verified_at = null;
+        }
 
         $prefs = $user->preferences ?? [];
         if (isset($validated['national_id'])) {

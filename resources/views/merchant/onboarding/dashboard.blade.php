@@ -50,7 +50,7 @@
                         {{ __('merchant.onboarding.hub.banner_desc') }}
                     </p>
                 </div>
-
+                
                 @if($nextAction)
                     <div class="flex-shrink-0 pt-2 sm:pt-0">
                         <a href="{{ route($lp . $nextAction['route']) }}"
@@ -110,14 +110,19 @@
                     @endforeach
                 </div>
 
-                @if(($reg['status'] ?? '') !== 'completed')
-                    <div class="pt-1 flex justify-end">
-                        <a href="{{ route($lp.'merchant.onboarding.store') }}" class="text-xs text-[#FEA619] hover:text-amber-300 font-bold flex items-center gap-1">
+                <div class="pt-1 flex justify-end">
+                    @if(($reg['status'] ?? '') === 'completed')
+                        <a href="{{ route($lp.'merchant.onboarding.business') }}" class="px-3.5 py-1.5 rounded-lg bg-[#0B1B30] hover:bg-[#10243E] border border-[#1A304E] text-xs font-bold text-slate-200 flex items-center gap-1.5 transition-colors">
+                            <span class="material-symbols-outlined text-sm text-[#FEA619]">edit</span>
+                            <span>{{ __('merchant.onboarding.hub.m1_cta_edit') }}</span>
+                        </a>
+                    @else
+                        <a href="{{ route($lp.'merchant.onboarding.business') }}" class="px-4 py-2 rounded-lg bg-[#FEA619] hover:bg-[#e59514] text-xs font-bold text-[#051424] flex items-center gap-1.5 transition-colors">
                             <span>{{ __('merchant.onboarding.hub.m1_cta') }}</span>
                             <span class="material-symbols-outlined text-sm rtl:rotate-180">arrow_forward</span>
                         </a>
-                    </div>
-                @endif
+                    @endif
+                </div>
             </div>
 
             <!-- Milestone 2: Store Publication & Street Map Pinning -->
@@ -183,14 +188,23 @@
                 @endif
 
                 <div class="pt-1 flex items-center justify-end gap-3">
-                    <a href="{{ route($lp.'merchant.onboarding.store') }}" class="px-4 py-2 rounded-lg bg-[#0B1B30] hover:bg-[#10243E] border border-[#1A304E] text-xs font-bold text-slate-200 flex items-center gap-1.5 transition-colors">
-                        <span class="material-symbols-outlined text-sm text-[#FEA619]">pin_drop</span>
-                        <span>{{ __('merchant.onboarding.hub.m2_cta_location') }}</span>
-                    </a>
-                    <a href="{{ route($lp.'merchant.onboarding.verification') }}" class="px-4 py-2 rounded-lg bg-[#FEA619] hover:bg-[#e59514] text-xs font-bold text-[#051424] flex items-center gap-1.5 transition-colors">
-                        <span>{{ __('merchant.onboarding.hub.m2_cta_verification') }}</span>
-                        <span class="material-symbols-outlined text-sm rtl:rotate-180">arrow_forward</span>
-                    </a>
+                    @if(($pub['status'] ?? '') === 'completed')
+                        <a href="{{ route($lp.'merchant.onboarding.store') }}" class="px-3.5 py-1.5 rounded-lg bg-[#0B1B30] hover:bg-[#10243E] border border-[#1A304E] text-xs font-bold text-slate-200 flex items-center gap-1.5 transition-colors">
+                            <span class="material-symbols-outlined text-sm text-[#FEA619]">edit</span>
+                            <span>{{ __('merchant.onboarding.hub.m2_cta_edit') }}</span>
+                        </a>
+                        @if(($sell['status'] ?? '') !== 'completed' && ($sell['status'] ?? '') !== 'pending_verification')
+                            <a href="{{ route($lp.'merchant.onboarding.verification') }}" class="px-4 py-2 rounded-lg bg-[#FEA619] hover:bg-[#e59514] text-xs font-bold text-[#051424] flex items-center gap-1.5 transition-colors">
+                                <span>{{ __('merchant.onboarding.hub.m2_cta_verification') }}</span>
+                                <span class="material-symbols-outlined text-sm rtl:rotate-180">arrow_forward</span>
+                            </a>
+                        @endif
+                    @else
+                        <a href="{{ route($lp.'merchant.onboarding.store') }}" class="px-4 py-2 rounded-lg bg-[#FEA619] hover:bg-[#e59514] text-xs font-bold text-[#051424] flex items-center gap-1.5 transition-colors">
+                            <span class="material-symbols-outlined text-sm text-[#051424]">pin_drop</span>
+                            <span>{{ __('merchant.onboarding.hub.m2_cta_location') }}</span>
+                        </a>
+                    @endif
                 </div>
             </div>
 
@@ -217,6 +231,16 @@
                                 <span class="material-symbols-outlined text-sm">verified</span>
                                 <span>{{ __('merchant.onboarding.hub.m3_completed') }}</span>
                             </span>
+                        @elseif(($sell['status'] ?? '') === 'needs_changes')
+                            <span class="px-3 py-1 rounded-md text-xs font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30 flex items-center gap-1">
+                                <span class="material-symbols-outlined text-sm">edit_document</span>
+                                <span>{{ __('merchant.onboarding.hub.m3_needs_changes') }}</span>
+                            </span>
+                        @elseif(($sell['status'] ?? '') === 'rejected')
+                            <span class="px-3 py-1 rounded-md text-xs font-semibold bg-rose-500/15 text-rose-400 border border-rose-500/30 flex items-center gap-1">
+                                <span class="material-symbols-outlined text-sm">cancel</span>
+                                <span>{{ __('merchant.onboarding.hub.m3_rejected') }}</span>
+                            </span>
                         @elseif(($sell['status'] ?? '') === 'pending_verification')
                             <span class="px-3 py-1 rounded-md text-xs font-semibold bg-sky-500/15 text-sky-400 border border-sky-500/30 flex items-center gap-1">
                                 <span class="material-symbols-outlined text-sm">schedule</span>
@@ -229,6 +253,45 @@
                         @endif
                     </div>
                 </div>
+
+                @php
+                    $latestReview = $merchant->verificationReviews()->latest()->first();
+                @endphp
+
+                <!-- Failed Stage Alert Callouts in Milestone 3 -->
+                @if(($sell['status'] ?? '') === 'needs_changes')
+                    <div class="bg-amber-950/40 border border-amber-500/30 rounded-xl p-4 text-xs space-y-2 text-amber-200">
+                        <div class="flex items-center gap-2 font-bold text-amber-300">
+                            <span class="material-symbols-outlined text-base">warning</span>
+                            <span>{{ __('merchant.onboarding.hub.m3_needs_changes') }}</span>
+                        </div>
+                        <p class="text-amber-200/90 leading-relaxed">
+                            {{ __('merchant.onboarding.hub.m3_blocker_needs_changes') }}
+                        </p>
+                        @if($latestReview && $latestReview->reason)
+                            <div class="bg-[#0B1B30] p-3 rounded-lg border border-[#1A304E] text-slate-200 text-xs">
+                                <span class="font-bold text-[#FEA619] block mb-1">{{ __('merchant.onboarding.hub.m3_reviewer_feedback') }}</span>
+                                <p>{{ $latestReview->reason }}</p>
+                            </div>
+                        @endif
+                    </div>
+                @elseif(($sell['status'] ?? '') === 'rejected')
+                    <div class="bg-rose-950/40 border border-rose-500/30 rounded-xl p-4 text-xs space-y-2 text-rose-200">
+                        <div class="flex items-center gap-2 font-bold text-rose-300">
+                            <span class="material-symbols-outlined text-base">error</span>
+                            <span>{{ __('merchant.onboarding.hub.m3_rejected') }}</span>
+                        </div>
+                        <p class="text-rose-200/90 leading-relaxed">
+                            {{ __('merchant.onboarding.hub.m3_blocker_rejected') }}
+                        </p>
+                        @if($latestReview && $latestReview->reason)
+                            <div class="bg-[#0B1B30] p-3 rounded-lg border border-[#1A304E] text-slate-200 text-xs">
+                                <span class="font-bold text-rose-400 block mb-1">{{ __('merchant.onboarding.hub.m3_reviewer_feedback') }}</span>
+                                <p>{{ $latestReview->reason }}</p>
+                            </div>
+                        @endif
+                    </div>
+                @endif
 
                 <!-- Steps Checklist -->
                 <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
@@ -243,10 +306,27 @@
                 </div>
 
                 <div class="pt-1 flex justify-end">
-                    <a href="{{ route($lp.'merchant.onboarding.verification') }}" class="px-4 py-2 rounded-lg bg-[#FEA619] hover:bg-[#e59514] text-xs font-bold text-[#051424] flex items-center gap-1.5 transition-colors">
-                        <span class="material-symbols-outlined text-base">upload_file</span>
-                        <span>{{ __('merchant.onboarding.hub.m3_cta') }}</span>
-                    </a>
+                    @if(($sell['status'] ?? '') === 'needs_changes')
+                        <a href="{{ route($lp.'merchant.onboarding.verification') }}" class="px-4 py-2 rounded-lg bg-[#FEA619] hover:bg-[#e59514] text-xs font-bold text-[#051424] flex items-center gap-1.5 transition-colors">
+                            <span class="material-symbols-outlined text-base">edit_document</span>
+                            <span>{{ __('merchant.onboarding.hub.m3_cta_resubmit') }}</span>
+                        </a>
+                    @elseif(($sell['status'] ?? '') === 'rejected')
+                        <a href="tel:+201008894432" class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-xs font-bold text-white flex items-center gap-1.5 transition-colors">
+                            <span class="material-symbols-outlined text-base">support_agent</span>
+                            <span>{{ __('merchant.onboarding.hub.m3_cta_support') }}</span>
+                        </a>
+                    @elseif(($sell['status'] ?? '') === 'completed' || ($sell['status'] ?? '') === 'pending_verification')
+                        <a href="{{ route($lp.'merchant.onboarding.verification') }}" class="px-3.5 py-1.5 rounded-lg bg-[#0B1B30] hover:bg-[#10243E] border border-[#1A304E] text-xs font-bold text-slate-200 flex items-center gap-1.5 transition-colors">
+                            <span class="material-symbols-outlined text-sm text-[#FEA619]">visibility</span>
+                            <span>{{ __('merchant.onboarding.hub.m3_cta_manage') }}</span>
+                        </a>
+                    @else
+                        <a href="{{ route($lp.'merchant.onboarding.verification') }}" class="px-4 py-2 rounded-lg bg-[#FEA619] hover:bg-[#e59514] text-xs font-bold text-[#051424] flex items-center gap-1.5 transition-colors">
+                            <span class="material-symbols-outlined text-base">upload_file</span>
+                            <span>{{ __('merchant.onboarding.hub.m3_cta') }}</span>
+                        </a>
+                    @endif
                 </div>
             </div>
 

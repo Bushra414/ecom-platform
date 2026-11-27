@@ -32,16 +32,32 @@ class FinanceController extends Controller
         $ledgers = $ledgerQuery->paginate(20);
 
         // Aggregate Financial Metrics
-        $totalGrossSales = MerchantFinancialLedger::where('merchant_id', $merchantId)
+        $salesGross = MerchantFinancialLedger::where('merchant_id', $merchantId)
             ->whereIn('entry_type', [LedgerEntryType::OrderCredit, LedgerEntryType::CommissionObligation])
             ->sum('gross_amount');
 
+        $refundedGross = MerchantFinancialLedger::where('merchant_id', $merchantId)
+            ->whereIn('entry_type', [LedgerEntryType::CommissionReversal, LedgerEntryType::RefundDebit])
+            ->sum('gross_amount');
+
+        $totalGrossSales = max(0.0, $salesGross - $refundedGross);
+
         $totalCommission = MerchantFinancialLedger::where('merchant_id', $merchantId)
-            ->whereIn('entry_type', [LedgerEntryType::OrderCredit, LedgerEntryType::CommissionObligation])
+            ->whereIn('entry_type', [
+                LedgerEntryType::OrderCredit,
+                LedgerEntryType::CommissionObligation,
+                LedgerEntryType::CommissionReversal,
+                LedgerEntryType::RefundDebit,
+            ])
             ->sum('commission_amount');
 
         $totalNetEarnings = MerchantFinancialLedger::where('merchant_id', $merchantId)
-            ->whereIn('entry_type', [LedgerEntryType::OrderCredit, LedgerEntryType::CommissionObligation])
+            ->whereIn('entry_type', [
+                LedgerEntryType::OrderCredit,
+                LedgerEntryType::CommissionObligation,
+                LedgerEntryType::CommissionReversal,
+                LedgerEntryType::RefundDebit,
+            ])
             ->sum('net_merchant_amount');
 
         // Current Outstanding Balances from latest ledger row

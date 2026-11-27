@@ -3,6 +3,7 @@
 namespace App\Modules\Stores\Models;
 
 use App\Modules\Catalog\Models\Category;
+use App\Modules\Stores\Services\StoreCategoryEligibilityService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -57,11 +58,22 @@ class StoreType extends Model
     public function categories(): BelongsToMany
     {
         return $this->belongsToMany(Category::class, 'store_type_categories')
+            ->withPivot('include_descendants')
             ->withTimestamps();
     }
 
     public function stores(): HasMany
     {
         return $this->hasMany(Store::class);
+    }
+
+    /**
+     * Get all permitted preset category IDs (including all descendant subcategories when enabled).
+     *
+     * @return array<int>
+     */
+    public function getPresetCategoryIds(): array
+    {
+        return app(StoreCategoryEligibilityService::class)->getPermittedCategoryIdsForStoreType($this);
     }
 }

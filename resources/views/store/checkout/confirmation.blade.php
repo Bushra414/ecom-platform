@@ -70,7 +70,17 @@
                 <ul class="space-y-2 text-xs text-on-surface-variant">
                     @foreach($suborder->items as $item)
                         <li class="flex items-center justify-between">
-                            <span>{{ $item->quantity }}x {{ $isAr ? ($item->product_name_ar ?: $item->product_name_en) : ($item->product_name_en ?: $item->product_name_ar) }}</span>
+                            <span class="flex items-center gap-2">
+                                <span>{{ $item->quantity }}x {{ $isAr ? ($item->product_name_ar ?: $item->product_name_en) : ($item->product_name_en ?: $item->product_name_ar) }}</span>
+                                @if(!empty($item->selected_color) && (!empty($item->selected_color['name']) || !empty($item->selected_color['hex'])))
+                                    <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-white border border-outline-variant/30 text-[10px]">
+                                        @if(!empty($item->selected_color['hex']))
+                                            <span class="w-2.5 h-2.5 rounded-full border border-black/10" style="background-color: {{ $item->selected_color['hex'] }}"></span>
+                                        @endif
+                                        <span>{{ $item->selected_color['name'] ?? '' }}</span>
+                                    </span>
+                                @endif
+                            </span>
                             <span class="font-semibold text-[#0E1B2E]">{{ $order->currency ?? 'EGP' }} {{ number_format((float) $item->total_price, 2) }}</span>
                         </li>
                     @endforeach

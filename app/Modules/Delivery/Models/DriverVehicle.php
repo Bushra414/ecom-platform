@@ -74,4 +74,3 @@ class DriverVehicle extends Model
         return $this->verification_status === VehicleVerificationStatus::Verified;
     }
 }
-

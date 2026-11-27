@@ -108,7 +108,8 @@ class CatalogAndListingTest extends TestCase
             businessType: BusinessType::Retail
         ));
 
-        $category = Category::where('slug', 'home-appliances')->firstOrFail();
+        $category = Category::where('slug', 'kitchen-appliances')->first()
+            ?? Category::where('is_assignable', true)->firstOrFail();
 
         $response = $this->withHeader('Authorization', 'Bearer '.$token)
             ->postJson("/api/v1/merchant/businesses/{$merchant->public_id}/catalog/proposals", [

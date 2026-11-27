@@ -55,7 +55,7 @@
         <div class="flex items-center gap-4">
             <div class="w-14 h-14 rounded-2xl bg-[#0a1424] border border-[#1e3557] flex items-center justify-center text-[#E89725] font-bold text-lg flex-shrink-0 shadow-inner overflow-hidden">
                 @if($listing->media->isNotEmpty() && $listing->media->first()->object_key)
-                    <img src="{{ Storage::url($listing->media->first()->object_key) }}" alt="" class="w-full h-full object-cover" onerror="this.remove()">
+                    <img src="{{ $listing->media->first()->url }}" alt="" class="w-full h-full object-cover" onerror="this.remove()">
                 @else
                     <svg class="w-7 h-7 text-[#5D7290]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                         <path d="m20.59 13.41-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
@@ -140,7 +140,7 @@
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
                         @foreach($listing->media as $media)
                             <div class="aspect-square rounded-xl bg-[#0a1424] border border-[#1e3557] overflow-hidden relative group">
-                                <img src="{{ Storage::url($media->object_key) }}" alt="Listing Media" class="w-full h-full object-cover" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'100\' height=\'100\' fill=\'%235D7290\'><text x=\'50%\' y=\'50%\' text-anchor=\'middle\' dominant-baseline=\'middle\' font-size=\'10\'>Asset Unavailable</text></svg>'">
+                                <img src="{{ $media->url }}" alt="Listing Media" class="w-full h-full object-cover" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'100\' height=\'100\' fill=\'%235D7290\'><text x=\'50%\' y=\'50%\' text-anchor=\'middle\' dominant-baseline=\'middle\' font-size=\'10\'>Asset Unavailable</text></svg>'">
                                 <span class="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/70 text-[9px] text-[#CBD7E8]">
                                     #{{ $media->sort_order }}
                                 </span>

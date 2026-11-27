@@ -117,6 +117,13 @@ class MarketDistrictController extends Controller
     {
         $data = $request->validated();
 
+        if ($request->boolean('remove_banner_image') && ! $request->hasFile('banner_image')) {
+            if ($market->banner_image_key && Storage::disk('public')->exists($market->banner_image_key)) {
+                Storage::disk('public')->delete($market->banner_image_key);
+            }
+            $data['banner_image_key'] = null;
+        }
+
         if ($request->hasFile('banner_image')) {
             if ($market->banner_image_key && Storage::disk('public')->exists($market->banner_image_key)) {
                 Storage::disk('public')->delete($market->banner_image_key);
@@ -132,7 +139,7 @@ class MarketDistrictController extends Controller
         }
 
         $categoryIds = $data['category_ids'] ?? [];
-        unset($data['category_ids'], $data['banner_image']);
+        unset($data['category_ids'], $data['banner_image'], $data['remove_banner_image']);
 
         $market->update($data);
         $market->categories()->sync($categoryIds);

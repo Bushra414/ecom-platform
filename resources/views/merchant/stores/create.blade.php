@@ -49,26 +49,70 @@
     <form method="POST" action="{{ route($lp.'merchant.stores.store') }}" enctype="multipart/form-data" class="space-y-6">
         @csrf
 
-        <!-- 1. Store Type Selection -->
-        <div class="p-6 rounded-2xl bg-[#132238] border border-[#1e3557] space-y-4">
+        <!-- 1. Store Type Selection & Category Presets -->
+        <div class="p-6 rounded-2xl bg-[#132238] border border-[#1e3557] space-y-4" id="store-type-category-section"
+             data-type-presets='@json($storeTypes->mapWithKeys(fn($t) => [$t->id => $t->getPresetCategoryIds()]))'>
             <h2 class="text-base font-bold text-white flex items-center gap-2">
                 <span class="w-6 h-6 rounded-lg bg-[#E89725]/10 text-[#E89725] text-xs font-bold flex items-center justify-center border border-[#E89725]/20">1</span>
-                <span>{{ app()->getLocale() === 'ar' ? 'نوع النشاط التجاري للمتجر' : 'Store & Business Type' }}</span>
+                <span>{{ app()->getLocale() === 'ar' ? 'نوع النشاط التجاري وتصنيفات المتجر' : 'Store Type & Category Presets' }}</span>
             </h2>
             <p class="text-xs text-[#8B9EB7]">
-                {{ app()->getLocale() === 'ar' ? 'يحدد نوع المتجر الأقسام المتاحة والخصائص الفنية التي تظهر عند إضافة المنتجات.' : 'Store type dictates available product categories, dynamic specs, and storefront filters.' }}
+                {{ app()->getLocale() === 'ar' ? 'اختيار نوع المتجر يحدد تلقائياً حزمة الأقسام المسموح بيعها في هذا المتجر.' : 'Selecting a store type automatically defines the eligible category preset for this storefront.' }}
             </p>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2">
                 @foreach($storeTypes as $type)
                     <label class="relative flex items-start gap-3 p-4 rounded-xl border border-[#1e3557] bg-[#0E1B2E] cursor-pointer hover:border-[#E89725]/50 transition has-[:checked]:border-[#E89725] has-[:checked]:bg-[#E89725]/5">
-                        <input type="radio" name="store_type_id" value="{{ $type->id }}" class="mt-1 text-[#E89725] focus:ring-[#E89725] bg-[#182a45] border-[#1e3557]" {{ old('store_type_id', $storeTypes->first()?->id) == $type->id ? 'checked' : '' }} required>
+                        <input type="radio" name="store_type_id" value="{{ $type->id }}" class="mt-1 text-[#E89725] focus:ring-[#E89725] bg-[#182a45] border-[#1e3557] store-type-radio" {{ old('store_type_id', $storeTypes->first()?->id) == $type->id ? 'checked' : '' }} required>
                         <div class="space-y-0.5">
                             <div class="text-sm font-bold text-white">{{ $type->name }}</div>
                             <div class="text-[11px] text-[#8B9EB7] leading-relaxed">{{ $type->description }}</div>
                         </div>
                     </label>
                 @endforeach
+            </div>
+
+            <!-- Category Eligibility Scope Toggle -->
+            <div class="pt-2 border-t border-[#1e3557]/60">
+                <label class="block text-xs font-semibold text-[#8B9EB7] mb-2">
+                    {{ app()->getLocale() === 'ar' ? 'نطاق الأقسام المسموح بيعها في هذا المتجر' : 'Category Eligibility Scope' }}
+                </label>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+                    <label class="flex items-start gap-3 p-3 rounded-xl border border-[#1e3557] bg-[#0E1B2E] cursor-pointer hover:border-[#E89725]/50 transition has-[:checked]:border-[#E89725] has-[:checked]:bg-[#E89725]/10">
+                        <input type="radio" name="category_scope" value="preset" class="mt-0.5 text-[#E89725] focus:ring-[#E89725] bg-[#182a45] border-[#1e3557] category-scope-radio" {{ old('category_scope', 'preset') === 'preset' ? 'checked' : '' }}>
+                        <div>
+                            <span class="text-xs font-bold text-white block">{{ app()->getLocale() === 'ar' ? 'تلقائي: جميع أقسام نوع المتجر (موصى به)' : 'Preset: All Permitted Categories (Recommended)' }}</span>
+                            <span class="text-[11px] text-[#8B9EB7] block mt-0.5">{{ app()->getLocale() === 'ar' ? 'يشمل تلقائياً جميع الأقسام المسموح بها لنوع النشاط مع فروعها الحالية والمستقبلية.' : 'Automatically includes all allowed categories and descendant branches.' }}</span>
+                        </div>
+                    </label>
+                    <label class="flex items-start gap-3 p-3 rounded-xl border border-[#1e3557] bg-[#0E1B2E] cursor-pointer hover:border-[#E89725]/50 transition has-[:checked]:border-[#E89725] has-[:checked]:bg-[#E89725]/10">
+                        <input type="radio" name="category_scope" value="custom" class="mt-0.5 text-[#E89725] focus:ring-[#E89725] bg-[#182a45] border-[#1e3557] category-scope-radio" {{ old('category_scope') === 'custom' ? 'checked' : '' }}>
+                        <div>
+                            <span class="text-xs font-bold text-white block">{{ app()->getLocale() === 'ar' ? 'مخصص: تحديد أقسام معينة يدوياً' : 'Custom: Select Specific Categories' }}</span>
+                            <span class="text-[11px] text-[#8B9EB7] block mt-0.5">{{ app()->getLocale() === 'ar' ? 'اختر يدوياً الأقسام التي ترغب بعرضها فقط من ضمن الحزمة المسموح بها.' : 'Manually pick specific categories from the permitted preset list.' }}</span>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Commercial Categories Multi-Select -->
+            <div class="pt-1" id="custom-categories-container" style="{{ old('category_scope', 'preset') === 'preset' ? 'display: none;' : '' }}">
+                <div class="flex items-center justify-between mb-2">
+                    <label class="block text-xs font-semibold text-[#8B9EB7]">
+                        {{ app()->getLocale() === 'ar' ? 'الأقسام والتصنيفات المحددة لهذا المتجر' : 'Selected Product Categories' }}
+                    </label>
+                    <span class="text-[10px] text-[#FEA619] bg-[#FEA619]/10 px-2 py-0.5 rounded border border-[#FEA619]/20 font-bold">
+                        {{ app()->getLocale() === 'ar' ? 'محددة من حزمة نوع المتجر' : 'Filtered by Store Type' }}
+                    </span>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5" id="category-checkboxes-container">
+                    @foreach($categories as $cat)
+                        <label data-category-id="{{ $cat->id }}" class="category-checkbox-wrapper flex items-center gap-2 p-2.5 rounded-xl border border-[#1e3557] bg-[#0E1B2E] hover:border-[#E89725]/40 cursor-pointer transition has-[:checked]:border-[#E89725] has-[:checked]:bg-[#E89725]/10">
+                            <input type="checkbox" name="category_ids[]" value="{{ $cat->id }}" class="category-item-checkbox rounded text-[#E89725] focus:ring-[#E89725] bg-[#182a45] border-[#1e3557]" {{ in_array($cat->id, (array) old('category_ids', [])) ? 'checked' : '' }}>
+                            <span class="text-xs font-medium text-white truncate">{{ app()->getLocale() === 'ar' ? $cat->name_ar : ($cat->name_en ?? $cat->name_ar) }}</span>
+                        </label>
+                    @endforeach
+                </div>
             </div>
         </div>
 
@@ -96,14 +140,9 @@
                     <textarea name="description" rows="2" class="w-full px-3.5 py-2 rounded-xl bg-[#0E1B2E] border border-[#1e3557] text-white text-sm focus:outline-none focus:border-[#E89725]">{{ old('description') }}</textarea>
                 </div>
 
-                <div>
+                <div class="sm:col-span-2">
                     <label class="block text-xs font-semibold text-[#8B9EB7] mb-1.5">{{ app()->getLocale() === 'ar' ? 'هاتف التواصل بالمحل' : 'Contact Phone' }}</label>
                     <input type="text" name="contact_phone" value="{{ old('contact_phone') }}" dir="ltr"
-                           class="w-full px-3.5 py-2.5 rounded-xl bg-[#0E1B2E] border border-[#1e3557] text-white text-sm focus:outline-none focus:border-[#E89725]">
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-[#8B9EB7] mb-1.5">{{ app()->getLocale() === 'ar' ? 'واتساب المبيعات' : 'WhatsApp Phone' }}</label>
-                    <input type="text" name="whatsapp_phone" value="{{ old('whatsapp_phone') }}" dir="ltr"
                            class="w-full px-3.5 py-2.5 rounded-xl bg-[#0E1B2E] border border-[#1e3557] text-white text-sm focus:outline-none focus:border-[#E89725]">
                 </div>
             </div>
@@ -150,20 +189,28 @@
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                     <label class="block text-xs font-semibold text-[#8B9EB7] mb-1.5">{{ app()->getLocale() === 'ar' ? 'الشارع / السوق التجاري *' : 'Commercial Market *' }}</label>
-                    <select name="market_id" required class="w-full px-3.5 py-2.5 rounded-xl bg-[#0E1B2E] border border-[#1e3557] text-white text-sm focus:outline-none focus:border-[#fea619]">
+                    <select name="market_id" id="market_select" required class="w-full px-3.5 py-2.5 rounded-xl bg-[#0E1B2E] border border-[#1e3557] text-white text-sm focus:outline-none focus:border-[#fea619]">
+                        <option value="" disabled {{ old('market_id') ? '' : 'selected' }}>{{ app()->getLocale() === 'ar' ? '-- اختر السوق التجاري --' : '-- Select Commercial Market --' }}</option>
                         @foreach($markets as $market)
-                            <option value="{{ $market->id }}" {{ old('market_id') == $market->id ? 'selected' : '' }}>
+                            <option value="{{ $market->id }}"
+                                    data-city-id="{{ $market->city_id }}"
+                                    data-gov-id="{{ $market->city?->governorate_id }}"
+                                    data-city-name="{{ $market->city?->name }}"
+                                    {{ old('market_id') == $market->id ? 'selected' : '' }}>
                                 {{ $market->name }}
+                                @if(app()->getLocale() === 'ar' && $market->name_en)
+                                    ({{ $market->name_en }})
+                                @endif
                             </option>
                         @endforeach
                     </select>
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-[#8B9EB7] mb-1.5">{{ app()->getLocale() === 'ar' ? 'المحافظة' : 'Governorate' }}</label>
-                    <select name="governorate_id" class="w-full px-3.5 py-2.5 rounded-xl bg-[#0E1B2E] border border-[#1e3557] text-white text-sm focus:outline-none focus:border-[#fea619]">
+                    <select name="governorate_id" id="governorate_select" class="w-full px-3.5 py-2.5 rounded-xl bg-[#0E1B2E] border border-[#1e3557] text-white text-sm focus:outline-none focus:border-[#fea619]">
                         <option value="">{{ app()->getLocale() === 'ar' ? '-- اختر المحافظة --' : '-- Select Governorate --' }}</option>
                         @foreach($governorates as $gov)
                             <option value="{{ $gov->id }}" {{ old('governorate_id') == $gov->id ? 'selected' : '' }}>
@@ -172,14 +219,11 @@
                         @endforeach
                     </select>
                 </div>
-                <div>
-                    <label class="block text-xs font-semibold text-[#8B9EB7] mb-1.5">{{ app()->getLocale() === 'ar' ? 'الحي / المنطقة' : 'District' }}</label>
-                    <input type="text" name="district" id="store-district-input" value="{{ old('district') }}"
-                           class="w-full px-3.5 py-2.5 rounded-xl bg-[#0E1B2E] border border-[#1e3557] text-white text-sm focus:outline-none focus:border-[#fea619]"
-                           placeholder="مثلاً: العتبة، الموسكي">
-                </div>
 
-                <div class="sm:col-span-3">
+                <!-- Hidden district input for automated geographic resolution -->
+                <input type="hidden" name="district" id="store-district-input" value="{{ old('district') }}">
+
+                <div class="sm:col-span-2">
                     <label class="block text-xs font-semibold text-[#8B9EB7] mb-1.5">{{ app()->getLocale() === 'ar' ? 'العنوان التفصيلي للمحل *' : 'Full Street Address *' }}</label>
                     <input type="text" name="address_text" id="store-address-input" value="{{ old('address_text') }}" required
                            class="w-full px-3.5 py-2.5 rounded-xl bg-[#0E1B2E] border border-[#1e3557] text-white text-sm focus:outline-none focus:border-[#fea619]"
@@ -189,47 +233,20 @@
                 <input type="hidden" name="latitude" id="store-lat-input" value="{{ old('latitude', '30.049444') }}">
                 <input type="hidden" name="longitude" id="store-lng-input" value="{{ old('longitude', '31.248611') }}">
                 <input type="hidden" name="plus_code" id="store-plus-code-input" value="{{ old('plus_code') }}">
-
-                <!-- Plus Code Doorstep Accuracy -->
-                <div class="sm:col-span-3">
-                    <div class="p-3.5 rounded-xl bg-[#0E1B2E] border border-[#1e3557] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                        <div class="flex items-center gap-3">
-                            <div class="w-8 h-8 rounded-lg bg-[#FEA619]/10 border border-[#FEA619]/30 flex items-center justify-center flex-shrink-0">
-                                <span class="material-symbols-outlined text-[#FEA619] text-base">explore</span>
-                            </div>
-                            <div>
-                                <div class="flex items-center gap-2">
-                                    <span class="text-xs font-bold text-white">{{ app()->getLocale() === 'ar' ? 'رمز بلس كود للعنوان الفائق الدقة (Plus Code)' : 'Google Plus Code Doorstep Accuracy' }}</span>
-                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                                        {{ app()->getLocale() === 'ar' ? 'دقة ٣ أمتار' : '3m Doorstep Accuracy' }}
-                                    </span>
-                                </div>
-                                <p class="text-[11px] text-[#8B9EB7] mt-0.5">
-                                    {{ app()->getLocale() === 'ar' ? 'يُولد تلقائياً من خريطة جوجل لتمكين مناديب الشحن وسيارات التوصيل من الوصول لباب محلك مباشرة.' : 'Automatically generated from Google Maps so couriers navigate directly to your doorstep.' }}
-                                </p>
-                            </div>
-                        </div>
-                        <div class="flex items-center gap-2 self-stretch sm:self-auto justify-between sm:justify-end">
-                            <div class="px-3 py-1.5 rounded-lg bg-[#091426] border border-[#1e3557] font-mono text-xs font-bold text-[#FEA619] tracking-wider" dir="ltr" id="store-display-plus-code">
-                                {{ old('plus_code', '8G4P2QC9+XX') }}
-                            </div>
-                        </div>
-                    </div>
-                </div>
             </div>
         </div>
 
-        <!-- 4. Verification & Photos (Just Commercial Register) -->
+        <!-- 4. Photos (Storefront & Interior) -->
         <div class="p-6 rounded-2xl bg-[#132238] border border-[#1e3557] space-y-4">
             <h2 class="text-base font-bold text-white flex items-center gap-2">
                 <span class="w-6 h-6 rounded-lg bg-[#E89725]/10 text-[#E89725] text-xs font-bold flex items-center justify-center border border-[#E89725]/20">4</span>
-                <span>{{ app()->getLocale() === 'ar' ? 'صور المتجر ومستند السجل التجاري' : 'Store Photos & Commercial Register' }}</span>
+                <span>{{ app()->getLocale() === 'ar' ? 'صور المتجر' : 'Store Photos' }}</span>
             </h2>
             <p class="text-xs text-[#8B9EB7]">
-                {{ app()->getLocale() === 'ar' ? 'صور واجهة المحل والسجل التجاري مطلوبة لتوثيق هذا المتجر ليصبح نشطاً للجمهور.' : 'Storefront photo and Commercial Register are required for verification and public visibility.' }}
+                {{ app()->getLocale() === 'ar' ? 'صور واجهة المحل والمعروضات الداخلية مطلوبة لتوثيق هذا المتجر ليصبح نشطاً للجمهور.' : 'Storefront and interior photos are required for store verification and public visibility.' }}
             </p>
 
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
                 <div>
                     <label class="block text-xs font-semibold text-[#8B9EB7] mb-1.5">{{ app()->getLocale() === 'ar' ? 'صورة واجهة المحل (Storefront)' : 'Storefront Photo' }}</label>
                     <input type="file" name="storefront_file" accept="image/*"
@@ -239,11 +256,6 @@
                     <label class="block text-xs font-semibold text-[#8B9EB7] mb-1.5">{{ app()->getLocale() === 'ar' ? 'صورة داخلية للمحل' : 'Interior Photo' }}</label>
                     <input type="file" name="interior_file" accept="image/*"
                            class="w-full text-xs text-[#8B9EB7] file:mr-2 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#182a45] file:text-white hover:file:bg-[#1e3557]">
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-[#8B9EB7] mb-1.5">{{ app()->getLocale() === 'ar' ? 'السجل التجاري (Commercial Register)' : 'Commercial Register Document' }}</label>
-                    <input type="file" name="commercial_register_file" accept=".pdf,image/*"
-                           class="w-full text-xs text-[#8B9EB7] file:mr-2 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#182a45] file:text-[#E89725] hover:file:bg-[#1e3557]">
                 </div>
             </div>
         </div>
@@ -381,6 +393,88 @@
 <script src="{{ asset('js/google-maps-manager.js') }}"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+    // -------------------------------------------------------------
+    // Dynamic Store Type & Category Preset Auto-Filter
+    // -------------------------------------------------------------
+    const storeTypeSection = document.getElementById('store-type-category-section');
+    const typePresets = storeTypeSection ? JSON.parse(storeTypeSection.getAttribute('data-type-presets') || '{}') : {};
+    const categoryWrappers = document.querySelectorAll('.category-checkbox-wrapper');
+    const storeTypeRadios = document.querySelectorAll('.store-type-radio');
+
+    function applyStoreTypePreset(typeId, autoCheck = false) {
+        if (!typeId) return;
+        const allowedIds = (typePresets[typeId] || []).map(id => parseInt(id));
+
+        categoryWrappers.forEach(wrapper => {
+            const catId = parseInt(wrapper.getAttribute('data-category-id'));
+            const checkbox = wrapper.querySelector('.category-item-checkbox');
+            const isAllowed = allowedIds.length === 0 || allowedIds.includes(catId);
+
+            if (isAllowed) {
+                wrapper.classList.remove('hidden');
+                if (autoCheck) {
+                    checkbox.checked = true;
+                }
+            } else {
+                wrapper.classList.add('hidden');
+                checkbox.checked = false;
+            }
+        });
+    }
+
+    storeTypeRadios.forEach(radio => {
+        radio.addEventListener('change', function () {
+            if (this.checked) {
+                applyStoreTypePreset(this.value, true);
+            }
+        });
+        if (radio.checked) {
+            applyStoreTypePreset(radio.value, false);
+        }
+    });
+
+    const scopeRadios = document.querySelectorAll('.category-scope-radio');
+    const customContainer = document.getElementById('custom-categories-container');
+    scopeRadios.forEach(r => {
+        r.addEventListener('change', function() {
+            if (this.checked && this.value === 'custom') {
+                if (customContainer) customContainer.style.display = '';
+            } else if (this.checked && this.value === 'preset') {
+                if (customContainer) customContainer.style.display = 'none';
+            }
+        });
+    });
+
+    // -------------------------------------------------------------
+    // Commercial Market Auto-Sync
+    // -------------------------------------------------------------
+    const marketSelect = document.getElementById('market_select');
+    const govSelect = document.getElementById('governorate_select');
+    const districtInput = document.getElementById('store-district-input');
+
+    function syncMarketLocation() {
+        if (!marketSelect) return;
+        const selectedOpt = marketSelect.options[marketSelect.selectedIndex];
+        if (!selectedOpt || !selectedOpt.value) return;
+
+        const targetGovId = selectedOpt.getAttribute('data-gov-id');
+        const targetCityName = selectedOpt.getAttribute('data-city-name');
+
+        if (targetGovId && govSelect) {
+            govSelect.value = targetGovId;
+        }
+        if (districtInput && targetCityName && !districtInput.value) {
+            districtInput.value = targetCityName;
+        }
+    }
+
+    if (marketSelect) {
+        if (marketSelect.value) {
+            syncMarketLocation();
+        }
+        marketSelect.addEventListener('change', syncMarketLocation);
+    }
+
     const mapsApiKey = @json(config('services.google.maps_api_key'));
     const mapsMapId = @json(config('services.google.maps_map_id', 'DEMO_MAP_ID'));
     const currentLocale = @json(app()->getLocale());
@@ -441,6 +535,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function openModal() {
+        if (!modal) return;
         modal.classList.remove('hidden');
         document.body.classList.add('overflow-hidden');
         if (merchantMapPicker) {
@@ -449,6 +544,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function closeModal() {
+        if (!modal) return;
         modal.classList.add('hidden');
         document.body.classList.remove('overflow-hidden');
     }
@@ -456,12 +552,14 @@ document.addEventListener('DOMContentLoaded', function () {
     if (btnOpen) btnOpen.addEventListener('click', openModal);
     if (btnClose) btnClose.addEventListener('click', closeModal);
 
-    modal.addEventListener('click', function(e) {
-        if (e.target === modal) closeModal();
-    });
+    if (modal) {
+        modal.addEventListener('click', function(e) {
+            if (e.target === modal) closeModal();
+        });
+    }
 
     document.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
+        if (modal && e.key === 'Escape' && !modal.classList.contains('hidden')) {
             closeModal();
         }
     });

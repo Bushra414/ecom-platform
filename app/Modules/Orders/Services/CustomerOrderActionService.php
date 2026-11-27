@@ -137,7 +137,21 @@ class CustomerOrderActionService
             ]);
         }
 
-        $maxRefundable = (float) $suborder->total_amount;
+        $approvedRefundsTotal = (float) RefundRequest::query()
+            ->where('suborder_id', $suborder->id)
+            ->where('status', 'approved')
+            ->sum('amount');
+
+        $maxRefundable = max(0.0, round((float) $suborder->total_amount - $approvedRefundsTotal, 4));
+
+        if ($maxRefundable <= 0.0) {
+            throw ValidationException::withMessages([
+                'suborder' => [app()->getLocale() === 'ar'
+                    ? 'تم استرداد كامل قيمة هذه الشحنة بالفعل.'
+                    : 'This shipment has already been fully refunded.'],
+            ]);
+        }
+
         $requestedAmount = isset($data['amount']) && $data['amount'] !== '' && $data['amount'] !== null
             ? round((float) $data['amount'], 4)
             : $maxRefundable;
@@ -145,8 +159,8 @@ class CustomerOrderActionService
         if ($requestedAmount <= 0 || $requestedAmount > $maxRefundable + 0.01) {
             throw ValidationException::withMessages([
                 'amount' => [app()->getLocale() === 'ar'
-                    ? 'مبلغ الاسترجاع المطلوب يتجاوز إجمالي قيمة الشحنة.'
-                    : 'Requested refund amount exceeds the shipment total.'],
+                    ? 'مبلغ الاسترجاع المطلوب يتجاوز المبلغ المتبقي القابل للاسترجاع من الشحنة.'
+                    : 'Requested refund amount exceeds the remaining refundable shipment total.'],
             ]);
         }
 

@@ -11,13 +11,13 @@
     <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
     <link rel="manifest" href="{{ asset('site.webmanifest') }}">
     <meta name="theme-color" content="#0E1B2E">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Fonts: Cairo & Plus Jakarta Sans & Material Symbols (Local/Offline) -->
+    <link rel="stylesheet" href="{{ asset('css/fonts.css') }}">
     @if(LaravelLocalization::getCurrentLocaleDirection() === 'rtl')
     <link rel="stylesheet" href="{{ asset('css/rtl.css') }}">
     @endif
-    <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+    <!-- Tailwind CSS (Local/Offline) -->
+    <script src="{{ asset('js/vendor/tailwindcss.js') }}"></script>
     <script>
         tailwind.config = {
             darkMode: 'class',

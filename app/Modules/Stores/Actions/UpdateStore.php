@@ -25,9 +25,6 @@ class UpdateStore
             if ($data->contactPhone !== null) {
                 $updates['contact_phone'] = $data->contactPhone;
             }
-            if ($data->whatsappPhone !== null) {
-                $updates['whatsapp_phone'] = $data->whatsappPhone;
-            }
 
             if (! empty($updates)) {
                 $store->update($updates);

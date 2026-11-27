@@ -18,8 +18,10 @@ return new class extends Migration
             $table->foreignId('primary_category_id')->constrained('categories')->restrictOnDelete();
             $table->string('name_ar');
             $table->string('name_en')->nullable();
+            $table->string('slug')->nullable()->unique();
             $table->string('model')->nullable();
             $table->json('colors')->nullable();
+            $table->string('color_variant_state', 32)->default('none');
             $table->text('description_ar')->nullable();
             $table->text('description_en')->nullable();
             $table->string('catalog_status', 32)->default('active'); // active|provisional|rejected|merged
@@ -29,6 +31,11 @@ return new class extends Migration
 
             $table->index(['primary_category_id', 'catalog_status']);
             $table->index(['catalog_status', 'created_at']);
+            $table->index('color_variant_state');
+            $table->index(['brand_id', 'catalog_status'], 'idx_products_brand_status');
+            $table->index('model', 'idx_products_model');
+            $table->index(['catalog_status', 'name_en'], 'idx_products_status_name_en');
+            $table->index(['catalog_status', 'name_ar'], 'idx_products_status_name_ar');
         });
 
         Schema::create('product_categories', function (Blueprint $table): void {
@@ -71,6 +78,7 @@ return new class extends Migration
 
             $table->index(['product_id', 'category_attribute_id']);
             $table->index(['category_attribute_id', 'value_number'], 'idx_pav_attr_val_num');
+            $table->index(['category_attribute_id', 'value_boolean'], 'idx_pav_attr_val_bool');
         });
     }
 

@@ -19,6 +19,7 @@ class DriverManagementTest extends TestCase
     use RefreshDatabase;
 
     private User $admin;
+
     private VehicleType $vehicleType;
 
     protected function setUp(): void
@@ -260,4 +261,3 @@ class DriverManagementTest extends TestCase
         $this->assertEquals(VehicleVerificationStatus::Rejected, $vehicle->verification_status);
     }
 }
-

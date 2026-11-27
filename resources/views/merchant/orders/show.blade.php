@@ -209,9 +209,19 @@
                     @foreach($suborder->items as $item)
                         <div class="py-3.5 flex items-center justify-between text-xs gap-3">
                             <div>
-                                <div class="font-bold text-white text-sm">{{ $item->product_name_ar }}</div>
+                                <div class="font-bold text-white text-sm flex items-center gap-2 flex-wrap">
+                                    <span>{{ app()->getLocale() === 'ar' ? $item->product_name_ar : ($item->product_name_en ?: $item->product_name_ar) }}</span>
+                                    @if(!empty($item->selected_color) && (!empty($item->selected_color['name']) || !empty($item->selected_color['hex'])))
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#0E1B2E] border border-[#1e3557] text-[11px] text-gray-300">
+                                            @if(!empty($item->selected_color['hex']))
+                                                <span class="w-2.5 h-2.5 rounded-full border border-black/20" style="background-color: {{ $item->selected_color['hex'] }}"></span>
+                                            @endif
+                                            <span>{{ $item->selected_color['name'] ?? '' }}</span>
+                                        </span>
+                                    @endif
+                                </div>
                                 <div class="text-[11px] text-[#8B9EB7] mt-0.5">
-                                    {{ $item->product_name_en }} &bull; {{ number_format($item->unit_price, 2) }} EGP &times; {{ $item->quantity }}
+                                    {{ app()->getLocale() === 'ar' ? $item->product_name_en : $item->product_name_ar }} &bull; {{ number_format($item->unit_price, 2) }} EGP &times; {{ $item->quantity }}
                                 </div>
                             </div>
                             <div class="font-bold text-white text-sm text-end">{{ number_format($item->total_price, 2) }} EGP</div>

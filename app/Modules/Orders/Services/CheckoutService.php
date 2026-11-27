@@ -3,6 +3,8 @@
 namespace App\Modules\Orders\Services;
 
 use App\Models\User;
+use App\Modules\Delivery\Models\DeliveryPricingConfig;
+use App\Modules\Delivery\Models\VehicleType;
 use App\Modules\Delivery\Services\DeliveryPricingService;
 use App\Modules\Delivery\Services\RouteDistanceService;
 use App\Modules\Listings\Enums\ListingStatus;
@@ -38,6 +40,9 @@ class CheckoutService
     {
         $summary = $this->cartService->summarize($cart);
 
+        $activePricingConfig = DeliveryPricingConfig::query()->where('is_active', true)->latest('id')->first();
+        $activeVehicleType = VehicleType::query()->where('is_active', true)->orderBy('sort_order')->orderBy('id')->first();
+
         $fallbackCourierFee = (float) config('storefront.fallback_courier_fee', 50.00);
         $selectedTypes = [];
         $totalShipping = 0.0;
@@ -46,6 +51,8 @@ class CheckoutService
             $address,
             $storeFulfillments,
             $fallbackCourierFee,
+            $activePricingConfig,
+            $activeVehicleType,
             &$selectedTypes,
             &$totalShipping
         ): array {
@@ -95,6 +102,8 @@ class CheckoutService
                         distanceKm: $distanceKm,
                         durationMinutes: $durationMinutes,
                         coordinates: $coords,
+                        vehicleType: $activeVehicleType,
+                        pricingConfig: $activePricingConfig,
                         persist: false
                     );
 
@@ -261,7 +270,7 @@ class CheckoutService
                         ]);
                     }
 
-                    $unitPrice = round((float) $listing->price, 4);
+                    $unitPrice = round((float) $listing->effective_price, 4);
                     $lineTotal = round($unitPrice * $cartItem->quantity, 4);
                     $storeSubtotal += $lineTotal;
 
@@ -272,6 +281,7 @@ class CheckoutService
                         'quantity' => $cartItem->quantity,
                         'unit_price' => $unitPrice,
                         'total_price' => $lineTotal,
+                        'selected_color' => $cartItem->selected_color,
                     ];
                 }
 
@@ -388,6 +398,7 @@ class CheckoutService
                         'unit_price' => $itemData['unit_price'],
                         'quantity' => $itemData['quantity'],
                         'total_price' => $itemData['total_price'],
+                        'selected_color' => $itemData['selected_color'] ?? null,
                     ]);
 
                     $before = $listing->stock_quantity;

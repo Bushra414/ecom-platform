@@ -52,6 +52,12 @@ class EvaluateStorePublicationEligibility
             $blockers[] = 'STORE_SUSPENDED';
         }
 
+        // Rule 6: Merchant owner phone number must be verified via OTP
+        $owner = $merchant?->user ?? $merchant?->users()->wherePivot('role', 'owner')->first();
+        if (! $owner || empty($owner->phone_verified_at)) {
+            $blockers[] = 'MERCHANT_PHONE_NOT_VERIFIED';
+        }
+
         $eligible = empty($blockers);
 
         return [

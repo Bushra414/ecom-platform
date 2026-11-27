@@ -1,13 +1,19 @@
 @props([
-    'category',
-    'subcategory',
-    'facets',
-    'activeFilters' => []
+    'category' => null,
+    'subcategory' => null,
+    'facets' => [],
+    'activeFilters' => [],
+    'formAction' => null,
+    'clearUrl' => null,
+    'hideBrands' => false,
 ])
 
 @php
     $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
+    $resolvedAction = $formAction ?? ($category && $subcategory ? route($lp.'categories.subcategory', ['category' => $category['slug'], 'subcategory' => $subcategory['slug']]) : url()->current());
+    $resolvedClearUrl = $clearUrl ?? $resolvedAction;
     $selectedBrands = (array) ($activeFilters['brands'] ?? []);
+    $selectedCategory = $activeFilters['category'] ?? '';
     $minPrice = $activeFilters['min_price'] ?? '';
     $maxPrice = $activeFilters['max_price'] ?? '';
     $minRating = $activeFilters['min_rating'] ?? '';
@@ -23,13 +29,13 @@
             <span class="material-symbols-outlined text-primary text-xl">tune</span>
             <span>{{ __('Shopping Filters') }}</span>
         </h3>
-        <a href="{{ route($lp.'categories.subcategory', ['category' => $category['slug'], 'subcategory' => $subcategory['slug']]) }}"
+        <a href="{{ $resolvedClearUrl }}"
            class="font-body-sm text-body-sm text-error hover:underline font-semibold">
             {{ __('Clear All') }}
         </a>
     </div>
 
-    <form method="GET" action="{{ route($lp.'categories.subcategory', ['category' => $category['slug'], 'subcategory' => $subcategory['slug']]) }}" id="shopping-filters-form" data-loader-id="products-catalog-loader" class="space-y-space-lg">
+    <form method="GET" action="{{ $resolvedAction }}" id="shopping-filters-form" data-loader-id="products-catalog-loader" class="space-y-space-lg">
         <!-- Preserve Search Query & Sort -->
         @if (!empty($activeFilters['q']))
             <input type="hidden" name="q" value="{{ $activeFilters['q'] }}">
@@ -41,20 +47,75 @@
             <input type="hidden" name="view" value="{{ request('view') }}">
         @endif
 
-        <!-- 1. Categories Hierarchy -->
-        <div>
-            <h4 class="font-headline-sm text-headline-sm text-primary mb-space-xs">{{ __('Department') }}</h4>
-            <div class="text-body-sm text-on-surface-variant space-y-1">
-                <a href="{{ route($lp.'categories.show', ['category' => $category['slug']]) }}" class="flex items-center gap-1 font-semibold text-primary hover:underline">
-                    <span class="material-symbols-outlined text-xs rtl-flip">arrow_back</span>
-                    <span>{{ app()->getLocale() === 'ar' ? $category['name_ar'] : $category['name'] }}</span>
-                </a>
-                <div class="pl-space-md rtl:pl-0 rtl:pr-space-md font-bold text-on-surface flex items-center gap-1 text-secondary">
-                    <span class="material-symbols-outlined text-xs">arrow_right</span>
-                    <span>{{ app()->getLocale() === 'ar' ? $subcategory['name_ar'] : $subcategory['name'] }}</span>
+        <!-- 1. Categories Hierarchy (Subcategory Mode) or Dynamic Category Selector (Search/Brand Mode) -->
+        @if ($category && $subcategory)
+            <div>
+                <h4 class="font-headline-sm text-headline-sm text-primary mb-space-xs">{{ __('Department') }}</h4>
+                <div class="text-body-sm text-on-surface-variant space-y-1">
+                    <a href="{{ route($lp.'categories.show', ['category' => $category['slug']]) }}" class="flex items-center gap-1 font-semibold text-primary hover:underline">
+                        <span class="material-symbols-outlined text-xs rtl-flip">arrow_back</span>
+                        <span>{{ app()->getLocale() === 'ar' ? $category['name_ar'] : $category['name'] }}</span>
+                    </a>
+                    <div class="pl-space-md rtl:pl-0 rtl:pr-space-md font-bold text-on-surface flex items-center gap-1 text-secondary">
+                        <span class="material-symbols-outlined text-xs">arrow_right</span>
+                        <span>{{ app()->getLocale() === 'ar' ? $subcategory['name_ar'] : $subcategory['name'] }}</span>
+                    </div>
                 </div>
             </div>
-        </div>
+        @elseif (!empty($facets['categories']))
+            <div>
+                <h4 class="font-headline-sm text-headline-sm text-on-surface mb-space-sm">{{ __('Category') }}</h4>
+                <div class="space-y-2 max-h-48 overflow-y-auto pr-1">
+                    <label class="flex items-center justify-between text-body-sm text-on-surface hover:text-primary cursor-pointer select-none">
+                        <div class="flex items-center gap-2">
+                            <input type="radio" name="category" value=""
+                                {{ empty($selectedCategory) ? 'checked' : '' }}
+                                onchange="this.form.submit()"
+                                class="text-secondary focus:ring-secondary">
+                            <span class="font-medium">{{ __('All Categories') }}</span>
+                        </div>
+                    </label>
+                    @foreach ($facets['categories'] as $catItem)
+                        <label class="flex items-center justify-between text-body-sm text-on-surface hover:text-primary cursor-pointer select-none">
+                            <div class="flex items-center gap-2">
+                                <input type="radio" name="category" value="{{ $catItem['slug'] }}"
+                                    {{ $selectedCategory === $catItem['slug'] ? 'checked' : '' }}
+                                    onchange="this.form.submit()"
+                                    class="text-secondary focus:ring-secondary">
+                                <span class="font-medium">{{ app()->getLocale() === 'ar' ? $catItem['name_ar'] : $catItem['name_en'] }}</span>
+                            </div>
+                            <span class="text-xs text-outline font-normal">({{ $catItem['count'] }})</span>
+                        </label>
+                    @endforeach
+                </div>
+            </div>
+        @endif
+
+        <!-- 1.1 Subcategories Facet -->
+        @if (!empty($facets['subcategories']))
+            <div class="pt-space-md border-t border-surface-container">
+                <h4 class="font-headline-sm text-headline-sm text-on-surface mb-space-sm flex items-center justify-between">
+                    <span>{{ __('Subcategories') }}</span>
+                </h4>
+                <div class="space-y-2 max-h-48 overflow-y-auto pr-1">
+                    @php
+                        $selectedSubcategories = (array) ($activeFilters['subcategories'] ?? []);
+                    @endphp
+                    @foreach ($facets['subcategories'] as $subItem)
+                        <label class="flex items-center justify-between text-body-sm text-on-surface hover:text-primary cursor-pointer select-none">
+                            <div class="flex items-center gap-2">
+                                <input type="checkbox" name="subcategories[]" value="{{ $subItem['slug'] }}"
+                                    {{ in_array($subItem['slug'], $selectedSubcategories, true) ? 'checked' : '' }}
+                                    onchange="this.form.submit()"
+                                    class="rounded border-outline text-secondary focus:ring-secondary w-4 h-4">
+                                <span class="font-medium">{{ app()->getLocale() === 'ar' ? $subItem['name_ar'] : $subItem['name_en'] }}</span>
+                            </div>
+                            <span class="text-xs text-outline font-normal">({{ $subItem['count'] }})</span>
+                        </label>
+                    @endforeach
+                </div>
+            </div>
+        @endif
 
         <!-- 2. Price Range (EGP) -->
         <div class="pt-space-md border-t border-surface-container">
@@ -80,7 +141,7 @@
         </div>
 
         <!-- 3. Brand Checkboxes -->
-        @if (!empty($facets['brands']))
+        @if (!$hideBrands && !empty($facets['brands']))
             <div class="pt-space-md border-t border-surface-container">
                 <h4 class="font-headline-sm text-headline-sm text-on-surface mb-space-sm">{{ __('Brand') }}</h4>
                 <div class="space-y-2 max-h-48 overflow-y-auto pr-1">
@@ -107,13 +168,16 @@
                     $attrCode = $attrFacet['code'];
                     $selectedAttrVals = (array) ($activeFilters['attrs'][$attrCode] ?? []);
                 @endphp
-                <div class="pt-space-md border-t border-surface-container">
-                    <h4 class="font-headline-sm text-headline-sm text-on-surface mb-space-sm flex items-center justify-between">
-                        <span>{{ app()->getLocale() === 'ar' ? $attrFacet['name_ar'] : $attrFacet['name_en'] }}</span>
-                        @if(!empty($attrFacet['unit']))
-                            <span class="text-[10px] text-outline font-normal px-1.5 py-0.5 rounded bg-surface-container">({{ $attrFacet['unit'] }})</span>
-                        @endif
-                    </h4>
+                <details open class="group pt-space-md border-t border-surface-container">
+                    <summary class="font-headline-sm text-headline-sm text-on-surface mb-space-sm flex items-center justify-between cursor-pointer list-none select-none">
+                        <span class="flex items-center gap-1.5">
+                            <span>{{ app()->getLocale() === 'ar' ? $attrFacet['name_ar'] : $attrFacet['name_en'] }}</span>
+                            @if(!empty($attrFacet['unit']))
+                                <span class="text-[10px] text-outline font-normal px-1.5 py-0.5 rounded bg-surface-container">({{ $attrFacet['unit'] }})</span>
+                            @endif
+                        </span>
+                        <span class="material-symbols-outlined text-base text-outline transition-transform group-open:rotate-180">expand_more</span>
+                    </summary>
 
                     @if ($attrFacet['filter_type'] === 'boolean_pill')
                         <div class="flex items-center gap-2">
@@ -168,8 +232,60 @@
                             @endforeach
                         </div>
                     @endif
-                </div>
+                </details>
             @endforeach
+        @endif
+
+        <!-- 3.2 Stores & Sellers -->
+        @if (!empty($facets['stores']))
+            <div class="pt-space-md border-t border-surface-container">
+                <h4 class="font-headline-sm text-headline-sm text-on-surface mb-space-sm flex items-center justify-between">
+                    <span>{{ __('Stores & Sellers') }}</span>
+                </h4>
+                <div class="space-y-2 max-h-48 overflow-y-auto pr-1">
+                    @php
+                        $selectedStores = (array) ($activeFilters['stores'] ?? []);
+                    @endphp
+                    @foreach ($facets['stores'] as $st)
+                        <label class="flex items-center justify-between text-body-sm text-on-surface hover:text-primary cursor-pointer select-none">
+                            <div class="flex items-center gap-2">
+                                <input type="checkbox" name="stores[]" value="{{ $st['slug'] }}"
+                                    {{ in_array($st['slug'], $selectedStores, true) ? 'checked' : '' }}
+                                    onchange="this.form.submit()"
+                                    class="rounded border-outline text-secondary focus:ring-secondary w-4 h-4">
+                                <span class="font-medium">{{ app()->getLocale() === 'ar' ? $st['name_ar'] : $st['name_en'] }}</span>
+                            </div>
+                            <span class="text-xs text-outline font-normal">({{ $st['count'] }})</span>
+                        </label>
+                    @endforeach
+                </div>
+            </div>
+        @endif
+
+        <!-- 3.3 Districts & Markets -->
+        @if (!empty($facets['markets']))
+            <div class="pt-space-md border-t border-surface-container">
+                <h4 class="font-headline-sm text-headline-sm text-on-surface mb-space-sm flex items-center justify-between">
+                    <span>{{ __('Districts & Markets') }}</span>
+                </h4>
+                <div class="space-y-2 max-h-48 overflow-y-auto pr-1">
+                    @php
+                        $selectedMarkets = (array) ($activeFilters['markets'] ?? []);
+                    @endphp
+                    @foreach ($facets['markets'] as $mkt)
+                        <label class="flex items-center justify-between text-body-sm text-on-surface hover:text-primary cursor-pointer select-none">
+                            <div class="flex items-center gap-2">
+                                <input type="checkbox" name="markets[]" value="{{ $mkt['slug'] }}"
+                                    {{ in_array($mkt['slug'], $selectedMarkets, true) ? 'checked' : '' }}
+                                    onchange="this.form.submit()"
+                                    class="rounded border-outline text-secondary focus:ring-secondary w-4 h-4">
+                                <span class="font-medium">{{ app()->getLocale() === 'ar' ? $mkt['name_ar'] : $mkt['name_en'] }}</span>
+                            </div>
+                            <span class="text-xs text-outline font-normal">({{ $mkt['count'] }})</span>
+                        </label>
+                    @endforeach
+                </div>
+            </div>
         @endif
 
         <!-- 4. Fulfillment & Speed -->

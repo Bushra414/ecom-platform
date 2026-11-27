@@ -3,19 +3,16 @@
 namespace App\Http\Controllers\Merchant;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Merchant\Concerns\HasActiveStore;
 use App\Modules\Listings\Enums\ListingStatus;
 use App\Modules\Listings\Models\InventoryMovement;
 use App\Modules\Listings\Models\Listing;
-use App\Modules\Merchants\Models\Merchant;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class InventoryController extends Controller
 {
-    protected function getMerchant(Request $request): ?Merchant
-    {
-        return $request->user()?->merchantMemberships()->first()?->merchant;
-    }
+    use HasActiveStore;
 
     public function index(Request $request): View
     {
@@ -34,6 +31,8 @@ class InventoryController extends Controller
     public function history(Request $request, Listing $listing): View
     {
         $merchant = $this->getMerchant($request);
+
+        abort_if(! $merchant || $listing->merchant_id !== $merchant->id, 403, 'Unauthorized inventory access.');
 
         $movements = InventoryMovement::query()
             ->where('listing_id', $listing->id)

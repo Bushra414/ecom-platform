@@ -12,7 +12,6 @@ use App\Modules\Delivery\Models\Driver;
 use App\Modules\Delivery\Models\DriverVehicle;
 use App\Modules\Delivery\Models\VehicleType;
 use App\Services\Delivery\ProximityMatchingService;
-use App\Services\Delivery\RouteDistanceService;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -22,7 +21,9 @@ class ProximityMatchingTest extends TestCase
     use RefreshDatabase;
 
     private User $admin;
+
     private VehicleType $motorcycle;
+
     private VehicleType $cargoVan;
 
     protected function setUp(): void
@@ -424,4 +425,3 @@ class ProximityMatchingTest extends TestCase
         $response->assertSee('30.0444');
     }
 }
-

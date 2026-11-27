@@ -41,6 +41,9 @@ class OnboardingProgressResource extends JsonResource
         if ($primaryStore && $primaryStore->market && $primaryStore->market->status !== 'active') {
             $pubBlockers[] = 'MARKET_INACTIVE';
         }
+        if (empty($request->user()?->phone_verified_at)) {
+            $pubBlockers[] = 'MERCHANT_PHONE_NOT_VERIFIED';
+        }
 
         $pubStatus = $storePublished ? 'completed' : ($storeProfileComplete ? 'ready_for_review' : 'in_progress');
 
@@ -51,14 +54,24 @@ class OnboardingProgressResource extends JsonResource
         $sellingEligible = $verApproved && $paymentActivated;
 
         $sellBlockers = [];
-        if (! $verApproved) {
+        if ($this->verification_status === VerificationStatus::NeedsChanges) {
+            $sellBlockers[] = 'VERIFICATION_NEEDS_CHANGES';
+        } elseif ($this->verification_status === VerificationStatus::Rejected) {
+            $sellBlockers[] = 'VERIFICATION_REJECTED';
+        } elseif (! $verApproved) {
             $sellBlockers[] = 'VERIFICATION_NOT_APPROVED';
         }
         if (! $paymentActivated) {
             $sellBlockers[] = 'PAYMENT_NOT_ACTIVATED';
         }
 
-        $sellStatus = $sellingEligible ? 'completed' : ($verSubmitted ? 'pending_verification' : 'not_started');
+        $sellStatus = match ($this->verification_status) {
+            VerificationStatus::Approved => $sellingEligible ? 'completed' : 'pending_activation',
+            VerificationStatus::NeedsChanges => 'needs_changes',
+            VerificationStatus::Rejected => 'rejected',
+            VerificationStatus::Pending => 'pending_verification',
+            default => 'not_started',
+        };
 
         // Determine recommended next action
         $nextAction = match (true) {
@@ -75,6 +88,16 @@ class OnboardingProgressResource extends JsonResource
             ! $verSubmitted => [
                 'key' => 'submit_verification',
                 'label' => __('merchant.onboarding.hub.action_submit_verification'),
+                'route' => 'merchant.onboarding.verification',
+            ],
+            $this->verification_status === VerificationStatus::NeedsChanges => [
+                'key' => 'resubmit_verification',
+                'label' => __('merchant.onboarding.hub.action_resubmit_verification'),
+                'route' => 'merchant.onboarding.verification',
+            ],
+            $this->verification_status === VerificationStatus::Rejected => [
+                'key' => 'contact_support',
+                'label' => __('merchant.onboarding.hub.action_contact_support'),
                 'route' => 'merchant.onboarding.verification',
             ],
             ! $verApproved => [

@@ -89,4 +89,3 @@ class Driver extends Model
         return $this->account_status === DriverAccountStatus::Active;
     }
 }
-

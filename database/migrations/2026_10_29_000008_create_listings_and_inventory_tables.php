@@ -129,6 +129,30 @@ return new class extends Migration
             $table->index(['store_id', 'created_at']);
             $table->index(['merchant_id', 'created_at']);
         });
+
+        Schema::create('merchant_discounts', function (Blueprint $table): void {
+            $table->id();
+            $table->char('public_id', 26)->unique();
+            $table->foreignId('merchant_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('store_id')->constrained()->cascadeOnDelete();
+            $table->string('title')->nullable();
+            $table->decimal('discount_percentage', 5, 2);
+            $table->boolean('is_active')->default(true);
+            $table->timestamp('starts_at')->nullable();
+            $table->timestamp('ends_at')->nullable();
+            $table->timestamps();
+
+            $table->index(['store_id', 'is_active']);
+        });
+
+        Schema::create('merchant_discount_listings', function (Blueprint $table): void {
+            $table->id();
+            $table->foreignId('merchant_discount_id')->constrained('merchant_discounts')->cascadeOnDelete();
+            $table->foreignId('listing_id')->constrained('listings')->cascadeOnDelete();
+            $table->timestamps();
+
+            $table->unique(['merchant_discount_id', 'listing_id'], 'md_listing_uniq');
+        });
     }
 
     /**
@@ -136,6 +160,8 @@ return new class extends Migration
      */
     public function down(): void
     {
+        Schema::dropIfExists('merchant_discount_listings');
+        Schema::dropIfExists('merchant_discounts');
         Schema::dropIfExists('inventory_movements');
         Schema::dropIfExists('catalog_proposals');
         Schema::dropIfExists('product_match_requests');

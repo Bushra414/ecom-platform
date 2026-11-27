@@ -13,6 +13,7 @@
     colors: {{ json_encode($colors ?: []) }},
     newColorName: '',
     newColorHex: '#1E293B',
+    newColorStock: 1,
     colorSource: 'default',
     colorStatusLabel: '',
     colorError: '',
@@ -54,6 +55,37 @@
         'options' => $a->options_json,
     ])) }},
     loadingAttributes: false,
+
+    // Brand Management (Hybrid Dropdown + Custom Text)
+    brandMode: '{{ old('brand_name') ? 'custom' : 'select' }}',
+    selectedBrandId: '{{ old('brand_id', $product->brand_id ?? '') }}',
+    customBrandName: '{{ addslashes(old('brand_name', '')) }}',
+    brandsList: {{ json_encode($brands->map(fn($b) => ['id' => $b->id, 'name' => $b->name])) }},
+    brandSuggestions: [],
+    filterBrandSuggestions() {
+        const q = (this.customBrandName || '').trim().toLowerCase();
+        if (!q) {
+            this.brandSuggestions = [];
+            return;
+        }
+        this.brandSuggestions = this.brandsList.filter(b => b.name.toLowerCase().includes(q));
+    },
+    selectBrandSuggestion(b) {
+        this.selectedBrandId = b.id;
+        this.customBrandName = '';
+        this.brandMode = 'select';
+        this.brandSuggestions = [];
+    },
+    switchToCustom() {
+        this.brandMode = 'custom';
+        this.selectedBrandId = '';
+        this.brandSuggestions = [];
+    },
+    switchToSelect() {
+        this.brandMode = 'select';
+        this.customBrandName = '';
+        this.brandSuggestions = [];
+    },
 
     searchColorPizza(name) {
         clearTimeout(this.pizzaSearchTimeout);
@@ -118,6 +150,7 @@
         this.colorError = '';
         const hex = (this.newColorHex || '').trim().toUpperCase();
         const name = (this.newColorName || '').trim();
+        const stock = Math.max(0, parseInt(this.newColorStock) || 0);
         if (!name) {
             this.colorError = '{{ $locale === 'ar' ? 'يرجى كتابة اسم اللون' : 'Please enter a color name' }}';
             return;
@@ -131,8 +164,9 @@
             this.colorError = '{{ $locale === 'ar' ? 'هذا اللون مضاف بالفعل' : 'This color is already added' }}';
             return;
         }
-        this.colors.push({ name: name, hex: hex });
+        this.colors.push({ name: name, hex: hex, stock: stock });
         this.newColorName = '';
+        this.newColorStock = 1;
         this.colorStatusLabel = '';
         this.colorSource = 'default';
     },
@@ -301,6 +335,18 @@
         </div>
     </div>
 
+    @if(!empty($colorVariantState) && $colorVariantState === 'partial')
+        <div class="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs flex items-start gap-3">
+            <span class="material-symbols-outlined text-amber-400 shrink-0 mt-0.5">warning</span>
+            <div>
+                <strong class="font-bold block">{{ $locale === 'ar' ? 'تحديث المخزون لكل لون مطلوب' : 'Color Inventory Setup Required' }}</strong>
+                <p class="mt-0.5 text-amber-200/80">
+                    {{ $locale === 'ar' ? 'هذا المنتج يحتوي على عدة ألوان مسجلة ولكن لم يتم ضبط مخزون منفصل لكل لون بعد. يرجى تحديد كمية المخزون المتاحة لكل لون أدناه لتفعيل إدارة المخزون المستقلة.' : 'This product has multiple colors without independent stock allocations. Please specify the stock for each color below to activate per-color inventory.' }}
+                </p>
+            </div>
+        </div>
+    @endif
+
     <!-- Main Edit Form -->
     <form action="{{ route($lp . 'merchant.products.update', $listing) }}"
           method="POST"
@@ -341,16 +387,73 @@
                            class="w-full py-2.5 px-3 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white outline-none focus:border-[#E89725]">
                 </div>
 
+                <!-- Brand (Hybrid Dropdown + Custom Text) -->
                 <div>
-                    <label class="block text-[#8B9EB7] mb-1 font-semibold">{{ $locale === 'ar' ? 'العلامة التجارية (Brand)' : 'Brand' }}</label>
-                    <select name="brand_id" class="w-full py-2.5 px-3 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white outline-none focus:border-[#E89725]">
-                        <option value="">{{ $locale === 'ar' ? '-- بدون علامة تجارية محددة --' : '-- No Specific Brand --' }}</option>
-                        @foreach($brands as $brand)
-                            <option value="{{ $brand->id }}" {{ (string)old('brand_id', $product->brand_id) === (string)$brand->id ? 'selected' : '' }}>
-                                {{ $brand->name }}
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="block font-semibold text-[#8B9EB7]">{{ $locale === 'ar' ? 'العلامة التجارية (Brand)' : 'Brand' }}</label>
+                        <button type="button"
+                                @click="brandMode === 'select' ? switchToCustom() : switchToSelect()"
+                                class="text-[11px] font-medium text-[#E89725] hover:underline flex items-center gap-1">
+                            <span x-show="brandMode === 'select'">{{ $locale === 'ar' ? '+ كتابة ماركة جديدة' : '+ Enter custom brand' }}</span>
+                            <span x-show="brandMode === 'custom'" x-cloak>{{ $locale === 'ar' ? '← اختيار من القائمة' : '← Select from list' }}</span>
+                        </button>
+                    </div>
+
+                    <!-- Dropdown Select Mode -->
+                    <div x-show="brandMode === 'select'">
+                        <select name="brand_id"
+                                x-model="selectedBrandId"
+                                @change="if ($event.target.value === '__custom__') { switchToCustom(); }"
+                                class="w-full py-2.5 px-3 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white outline-none focus:border-[#E89725]">
+                            <option value="">{{ $locale === 'ar' ? '-- بدون علامة تجارية محددة --' : '-- No Specific Brand --' }}</option>
+                            @foreach($brands as $brand)
+                                <option value="{{ $brand->id }}" {{ (string)old('brand_id', $product->brand_id) === (string)$brand->id ? 'selected' : '' }}>
+                                    {{ $brand->name }}
+                                </option>
+                            @endforeach
+                            <option value="__custom__" class="text-[#E89725] font-semibold">
+                                {{ $locale === 'ar' ? '+ ماركة أخرى (كتابة يدوية)...' : '+ Other / Enter New Brand...' }}
                             </option>
-                        @endforeach
-                    </select>
+                        </select>
+                    </div>
+
+                    <!-- Custom Text Input Mode with Live Matching -->
+                    <div x-show="brandMode === 'custom'" x-cloak class="relative space-y-1">
+                        <div class="relative">
+                            <input type="text"
+                                   name="brand_name"
+                                   x-model="customBrandName"
+                                   @input="filterBrandSuggestions()"
+                                   placeholder="{{ $locale === 'ar' ? 'اكتب اسم الماركة (مثال: Realme, Oppo, Baseus)' : 'Type brand name (e.g. Realme, Oppo, Baseus)' }}"
+                                   class="w-full py-2.5 px-3 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white outline-none focus:border-[#E89725] text-xs">
+                            <button type="button"
+                                    x-show="customBrandName"
+                                    @click="customBrandName = ''; brandSuggestions = []"
+                                    class="absolute ltr:right-3 rtl:left-3 top-2.5 text-[#8B9EB7] hover:text-white text-xs">
+                                ✕
+                            </button>
+                        </div>
+
+                        <!-- Live Existing Brand Suggestions to avoid typos/duplicates -->
+                        <div x-show="brandSuggestions.length > 0" x-cloak
+                             class="absolute z-20 w-full mt-1 bg-[#0E1B2E] border border-[#1e3557] rounded-xl shadow-xl overflow-hidden max-h-36 overflow-y-auto">
+                            <div class="p-2 text-[10px] text-[#8B9EB7] bg-[#132238] border-b border-[#1e3557]">
+                                {{ $locale === 'ar' ? 'ماركات مسجلة مشابهة (انقر للاختيار):' : 'Matching existing brands (click to choose):' }}
+                            </div>
+                            <template x-for="sug in brandSuggestions" :key="sug.id">
+                                <button type="button"
+                                        @click="selectBrandSuggestion(sug)"
+                                        class="w-full text-start px-3 py-1.5 text-xs text-white hover:bg-[#182a45] hover:text-[#E89725] flex items-center justify-between transition">
+                                    <span x-text="sug.name"></span>
+                                    <span class="text-[10px] text-[#8B9EB7]">{{ $locale === 'ar' ? 'ماركة معتمدة' : 'Verified Brand' }}</span>
+                                </button>
+                            </template>
+                        </div>
+
+                        <p class="text-[10px] text-[#8B9EB7]">
+                            {{ $locale === 'ar' ? 'سيتم إنشاء الماركة ومراجعتها واعتمادها من الإدارة مع المنتج.' : 'New brand will be submitted and verified during listing review.' }}
+                        </p>
+                    </div>
                 </div>
 
                 <div>
@@ -362,24 +465,33 @@
                            class="w-full py-2.5 px-3 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white outline-none focus:border-[#E89725]">
                 </div>
 
-                <!-- Category Switcher -->
+                <!-- Category Switcher (Hierarchical & Validated) -->
                 <div class="md:col-span-2">
-                    <label class="block text-[#8B9EB7] mb-1 font-semibold">{{ $locale === 'ar' ? 'تصنيف القسم (Category)' : 'Category' }}</label>
+                    <label class="block text-[#8B9EB7] mb-1 font-semibold">{{ $locale === 'ar' ? 'تصنيف وقسم المنتج (Category)' : 'Category' }}</label>
                     <select name="primary_category_id"
                             @change="onCategoryChanged($event.target.value)"
                             class="w-full py-2.5 px-3 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white outline-none focus:border-[#E89725]">
-                        @foreach($categories as $cat)
-                            <option value="{{ $cat->id }}" {{ (string)old('primary_category_id', $product->primary_category_id) === (string)$cat->id ? 'selected' : '' }}>
-                                {{ $cat->name }}
-                            </option>
-                            @if($cat->children->isNotEmpty())
-                                @foreach($cat->children as $child)
-                                    <option value="{{ $child->id }}" {{ (string)old('primary_category_id', $product->primary_category_id) === (string)$child->id ? 'selected' : '' }}>
-                                        &nbsp;&nbsp;↳ {{ $child->name }}
-                                    </option>
-                                @endforeach
-                            @endif
-                        @endforeach
+                        <option value="">{{ $locale === 'ar' ? '-- اختر القسم المناسب للمنتج --' : '-- Select Product Category --' }}</option>
+                        @if(isset($selectorCategories))
+                            @foreach($selectorCategories as $catItem)
+                                <option value="{{ $catItem['id'] }}"
+                                        {{ (string)old('primary_category_id', $product->primary_category_id) === (string)$catItem['id'] ? 'selected' : '' }}
+                                        {{ !$catItem['is_assignable'] ? 'disabled class=text-slate-500 font-bold bg-[#070e1a]' : 'class=text-white' }}>
+                                    {!! str_repeat('&nbsp;&nbsp;&nbsp;&nbsp;', $catItem['depth'] ?? 0) !!}
+                                    @if(($catItem['depth'] ?? 0) > 0) ↳ @endif
+                                    {{ $locale === 'ar' ? $catItem['name_ar'] : ($catItem['name_en'] ?: $catItem['name_ar']) }}
+                                    @if(!$catItem['is_assignable'])
+                                        ({{ $locale === 'ar' ? 'قسم رئيسي للتنظيم' : 'Parent Category' }})
+                                    @endif
+                                </option>
+                            @endforeach
+                        @else
+                            @foreach($categories as $cat)
+                                <option value="{{ $cat->id }}" {{ (string)old('primary_category_id', $product->primary_category_id) === (string)$cat->id ? 'selected' : '' }}>
+                                    {{ $cat->name }}
+                                </option>
+                            @endforeach
+                        @endif
                     </select>
                 </div>
 
@@ -421,6 +533,10 @@
                         <span class="w-3.5 h-3.5 rounded-full border border-white/20 shrink-0" :style="{ backgroundColor: col.hex }"></span>
                         <span class="font-medium" x-text="col.name"></span>
                         <span class="text-[10px] text-[#8B9EB7] font-mono" x-text="col.hex"></span>
+                        <div class="flex items-center gap-1 ms-1 px-1.5 py-0.5 rounded bg-[#0a1424] border border-[#1e3557]">
+                            <span class="text-[10px] text-[#8B9EB7]">{{ $locale === 'ar' ? 'المخزون:' : 'Stock:' }}</span>
+                            <input type="number" min="0" x-model.number="col.stock" class="w-12 text-center text-xs font-bold text-[#E89725] bg-transparent focus:outline-none">
+                        </div>
                         <button type="button" @click="removeColor(idx)" class="text-[#8B9EB7] hover:text-rose-400 ms-0.5 transition" title="{{ $locale === 'ar' ? 'حذف' : 'Remove' }}">
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                 <line x1="18" y1="6" x2="6" y2="18"></line>
@@ -438,8 +554,8 @@
             <!-- 2. Unified Input Bar (12-Column Grid, all h-10) -->
             <div class="space-y-3">
                 <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
-                    <!-- Color Name Input (6 cols) -->
-                    <div class="sm:col-span-6">
+                    <!-- Color Name Input (5 cols) -->
+                    <div class="sm:col-span-5">
                         <div class="flex items-center justify-between mb-1.5">
                             <label class="text-xs font-medium text-[#8B9EB7]">{{ $locale === 'ar' ? 'اسم اللون' : 'Color Name' }}</label>
                             <span x-show="colorStatusLabel" x-cloak
@@ -486,16 +602,25 @@
                         </div>
                     </div>
 
-                    <!-- Add Button (3 cols) -->
-                    <div class="sm:col-span-3">
+                    <!-- Initial Stock Input (2 cols) -->
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-medium text-[#8B9EB7] mb-1.5">{{ $locale === 'ar' ? 'الكمية' : 'Stock' }}</label>
+                        <input type="number"
+                               min="0"
+                               x-model.number="newColorStock"
+                               class="w-full h-10 px-3 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white text-xs text-center font-bold focus:border-[#E89725] focus:outline-none transition">
+                    </div>
+
+                    <!-- Add Button (2 cols) -->
+                    <div class="sm:col-span-2">
                         <button type="button"
                                 @click="addColor()"
-                                class="w-full h-10 px-4 rounded-xl font-semibold bg-[#E89725] hover:bg-[#d48518] text-[#0E1B2E] text-xs transition flex items-center justify-center gap-1.5">
+                                class="w-full h-10 px-3 rounded-xl font-semibold bg-[#E89725] hover:bg-[#d48518] text-[#0E1B2E] text-xs transition flex items-center justify-center gap-1.5">
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                 <line x1="12" y1="5" x2="12" y2="19"></line>
                                 <line x1="5" y1="12" x2="19" y2="12"></line>
                             </svg>
-                            <span>{{ $locale === 'ar' ? 'إضافة اللون' : 'Add Color' }}</span>
+                            <span>{{ $locale === 'ar' ? 'إضافة' : 'Add' }}</span>
                         </button>
                     </div>
                 </div>
@@ -588,14 +713,33 @@
                         $savedRaw = $savedAttributes[$attr->id] ?? null;
                     @endphp
                     <div>
-                        <label class="block text-[#8B9EB7] mb-1 font-semibold">
-                            {{ $attr->name }}
-                            @if($attr->unit)
-                                <span class="text-[#E89725] font-mono">({{ $attr->unit }})</span>
-                            @endif
-                            @if($attr->is_required)
-                                <span class="text-rose-400">*</span>
-                            @endif
+                        <label class="block text-[#8B9EB7] mb-1 font-semibold flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-1 flex-wrap">
+                                <span>{{ $attr->name }}</span>
+                                @if($attr->unit)
+                                    <span class="text-[#E89725] font-mono">({{ $attr->unit }})</span>
+                                @endif
+                                @if($attr->is_required || $attr->requirement_level === 'required')
+                                    <span class="text-rose-400 font-bold">*</span>
+                                @endif
+                            </div>
+                            <div class="flex items-center gap-1 shrink-0">
+                                @if($attr->requirement_level === 'recommended')
+                                    <span class="text-[9px] text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/20 font-bold">
+                                        {{ $locale === 'ar' ? 'موصى به' : 'Recommended' }}
+                                    </span>
+                                @endif
+                                @if($attr->spec_group_en || $attr->spec_group_ar)
+                                    <span class="text-[9px] text-sky-300 bg-sky-500/10 px-1.5 py-0.5 rounded border border-sky-500/20">
+                                        {{ $attr->spec_group }}
+                                    </span>
+                                @endif
+                                @if($product && $attr->category_id !== $product->primary_category_id)
+                                    <span class="text-[9px] text-amber-400/90 bg-amber-400/10 px-1.5 py-0.5 rounded border border-amber-400/20">
+                                        {{ $locale === 'ar' ? 'موروث' : 'Inherited' }}
+                                    </span>
+                                @endif
+                            </div>
                         </label>
 
                         @if($attr->type->value === 'boolean')
@@ -735,23 +879,22 @@
                 </div>
 
                 <div>
-                    <label class="block text-[#8B9EB7] mb-1 font-semibold">{{ $locale === 'ar' ? 'السعر المقارن قبل الخصم (اختياري)' : 'Compare at Price' }}</label>
-                    <input type="number"
-                           step="0.5"
-                           name="compare_at_price"
-                           value="{{ old('compare_at_price', $listing->compare_at_price) }}"
-                           placeholder="0.00"
-                           class="w-full py-2.5 px-3 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white outline-none focus:border-[#E89725]">
-                </div>
-
-                <div>
-                    <label class="block text-[#8B9EB7] mb-1 font-semibold">{{ $locale === 'ar' ? 'الكمية المتوفرة بالمخزون في الفرع *' : 'Available Branch Stock *' }}</label>
-                    <input type="number"
-                           name="stock_quantity"
-                           value="{{ old('stock_quantity', $listing->stock_quantity) }}"
-                           required
-                           min="0"
-                           class="w-full py-2.5 px-3 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white font-bold outline-none focus:border-[#E89725]">
+                    <div x-show="colors.length > 0">
+                        <label class="block text-[#8B9EB7] mb-1 font-semibold">{{ $locale === 'ar' ? 'إجمالي المخزون (محسوب من الألوان)' : 'Total Stock (from colors)' }}</label>
+                        <div class="w-full py-2.5 px-3 rounded-xl bg-[#0a1424] border border-[#1e3557] text-[#E89725] font-bold text-sm flex items-center justify-between">
+                            <span x-text="colors.reduce((sum, c) => sum + (parseInt(c.stock) || 0), 0) + ' {{ $locale === 'ar' ? 'قطعة' : 'units' }}'"></span>
+                            <span class="text-[10px] text-[#8B9EB7] font-normal">{{ $locale === 'ar' ? 'موزع حسب الألوان' : 'Color breakdown' }}</span>
+                        </div>
+                        <input type="hidden" name="stock_quantity" :value="colors.reduce((sum, c) => sum + (parseInt(c.stock) || 0), 0)">
+                    </div>
+                    <div x-show="colors.length === 0">
+                        <label class="block text-[#8B9EB7] mb-1 font-semibold">{{ $locale === 'ar' ? 'الكمية المتوفرة بالمخزون في الفرع *' : 'Available Branch Stock *' }}</label>
+                        <input type="number"
+                               name="stock_quantity"
+                               value="{{ old('stock_quantity', $listing->stock_quantity) }}"
+                               min="0"
+                               class="w-full py-2.5 px-3 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white font-bold outline-none focus:border-[#E89725]">
+                    </div>
                 </div>
 
                 <div>

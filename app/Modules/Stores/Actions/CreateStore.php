@@ -43,7 +43,6 @@ class CreateStore
                 'name_en' => $data->nameEn,
                 'description' => $data->description,
                 'contact_phone' => $data->contactPhone,
-                'whatsapp_phone' => $data->whatsappPhone,
                 'logo_key' => $data->logoKey,
                 'storefront_photo_key' => $data->storefrontPhotoKey,
                 'interior_photo_key' => $data->interiorPhotoKey,
@@ -51,6 +50,7 @@ class CreateStore
                 'status' => StoreStatus::Draft,
                 'verification_status' => StoreVerificationStatus::Draft,
                 'visibility' => StoreVisibility::Hidden,
+                'category_scope' => $data->categoryScope,
             ]);
 
             // Save address and coordinates if provided
@@ -64,10 +64,14 @@ class CreateStore
                 ]);
             }
 
-            // Sync categories if provided
-            if (! empty($data->categoryIds)) {
+            // Sync categories if provided, or default to store type preset
+            $categoryIds = ! empty($data->categoryIds)
+                ? $data->categoryIds
+                : ($store->storeType ? $store->storeType->categories()->pluck('categories.id')->all() : []);
+
+            if (! empty($categoryIds)) {
                 $syncData = [];
-                foreach ($data->categoryIds as $catId) {
+                foreach ($categoryIds as $catId) {
                     $syncData[$catId] = [
                         'is_primary' => ($catId === $data->primaryCategoryId),
                     ];

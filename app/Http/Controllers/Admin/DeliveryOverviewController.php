@@ -49,4 +49,3 @@ class DeliveryOverviewController extends Controller
         ));
     }
 }
-

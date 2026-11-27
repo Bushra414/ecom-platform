@@ -82,8 +82,8 @@
                 <a href="{{ route($lp.'store.index') }}" class="px-6 py-3 rounded-xl bg-[#E89725] hover:bg-[#f5a438] text-[#0E1B2E] font-bold text-sm transition shadow-sm">
                     {{ $isAr ? 'تصفح العروض الآن' : 'Explore Marketplace' }}
                 </a>
-                <a href="{{ route($lp.'categories.index') }}" class="px-6 py-3 rounded-xl border border-outline-variant/50 text-[#0E1B2E] hover:bg-surface-container-low font-bold text-sm transition">
-                    {{ $isAr ? 'الأقسام والأسواق' : 'Browse Categories' }}
+                <a href="{{ route($lp.'shops.index') }}" class="px-6 py-3 rounded-xl border border-outline-variant/50 text-[#0E1B2E] hover:bg-surface-container-low font-bold text-sm transition">
+                    {{ $isAr ? 'تصفح المحلات' : 'Browse Stores' }}
                 </a>
             </div>
         </div>
@@ -105,14 +105,24 @@
                                 </div>
                                 <div>
                                     @if($storeObj && $storeObj->slug)
-                                        <a href="{{ route($lp.'stores.show', $storeObj->slug) }}" class="font-bold text-sm hover:text-[#E89725] transition">
-                                            {{ $storeTitle }}
+                                        <a href="{{ route($lp.'shops.show', $storeObj->slug) }}" class="font-bold text-sm hover:text-[#E89725] transition flex items-center gap-1.5">
+                                            <span>{{ $storeTitle }}</span>
+                                            <span class="material-symbols-outlined text-xs">open_in_new</span>
                                         </a>
                                     @else
                                         <span class="font-bold text-sm">{{ $storeTitle }}</span>
                                     @endif
                                     @if($marketTitle)
-                                        <p class="text-xs text-slate-300">{{ $marketTitle }}</p>
+                                        <div class="flex items-center gap-1 text-xs text-slate-300 mt-0.5">
+                                            <span class="material-symbols-outlined text-xs text-[#E89725]">location_city</span>
+                                            @if($storeObj?->market?->slug)
+                                                <a href="{{ route($lp.'districts.show', $storeObj->market->slug) }}" class="text-[#8B9EB7] hover:text-[#E89725] underline">
+                                                    {{ $marketTitle }}
+                                                </a>
+                                            @else
+                                                <span>{{ $marketTitle }}</span>
+                                            @endif
+                                        </div>
                                     @endif
                                 </div>
                             </div>
@@ -131,7 +141,8 @@
                                     $productName = $product
                                         ? ($isAr ? ($product->name_ar ?: $product->name_en) : ($product->name_en ?: $product->name_ar))
                                         : ($isAr ? 'منتج غير متاح' : 'Unavailable Product');
-                                    $mediaUrl = $listing?->media?->first() ? \Illuminate\Support\Facades\Storage::url($listing->media->first()->object_key) : null;
+                                    $firstListingMedia = $listing?->media?->first();
+                                    $mediaUrl = $firstListingMedia ? \App\Services\ProductImageResolver::resolve($firstListingMedia->object_key) : $product?->primary_image_url;
                                 @endphp
                                 <div class="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 {{ $item['has_issue'] ? 'bg-rose-50/50' : '' }}">
                                     <div class="flex items-start gap-4 min-w-0 flex-1">
@@ -145,7 +156,7 @@
 
                                         <div class="min-w-0 flex-1 space-y-1">
                                             @if($product)
-                                                <a href="{{ route($lp.'products.show', $product->public_id) }}" class="font-bold text-sm sm:text-base text-[#0E1B2E] hover:text-[#E89725] transition line-clamp-2">
+                                                <a href="{{ route($lp.'products.show', $product->url_slug) }}" class="font-bold text-sm sm:text-base text-[#0E1B2E] hover:text-[#E89725] transition line-clamp-2">
                                                     {{ $productName }}
                                                 </a>
                                             @else
@@ -153,6 +164,15 @@
                                             @endif
 
                                             <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-on-surface-variant">
+                                                @php $selColor = $item['selected_color'] ?? $cartItem->selected_color; @endphp
+                                                @if(!empty($selColor) && (!empty($selColor['name']) || !empty($selColor['hex'])))
+                                                    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-surface-container-low text-on-surface font-semibold text-[11px] border border-outline-variant/30">
+                                                        @if(!empty($selColor['hex']))
+                                                            <span class="w-3 h-3 rounded-full border border-black/10 shadow-xs" style="background-color: {{ $selColor['hex'] }}"></span>
+                                                        @endif
+                                                        <span>{{ $selColor['name'] ?? '' }}</span>
+                                                    </span>
+                                                @endif
                                                 @if($listing?->variant?->variant_name)
                                                     <span>{{ $listing->variant->variant_name }}</span>
                                                 @endif

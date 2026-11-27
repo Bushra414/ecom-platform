@@ -90,19 +90,28 @@
                     <p class="text-xs text-[#8B9EB7]">{{ app()->getLocale() === 'ar' ? 'حدد التصنيفات التي يستطيع التاجر المسجل تحت هذا النشاط عرض وتقديم منتجاته فيها.' : 'Select categories available to merchants of this store type.' }}</p>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 p-4 rounded-xl bg-[#0E1B2E] border border-[#1e3557] max-h-64 overflow-y-auto">
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 p-4 rounded-xl bg-[#0E1B2E] border border-[#1e3557] max-h-80 overflow-y-auto">
                     @foreach($categories as $cat)
-                        <label class="flex items-start gap-2.5 p-2 rounded-lg hover:bg-[#132238] cursor-pointer text-xs">
-                            <input type="checkbox" name="category_ids[]" value="{{ $cat->id }}"
-                                   {{ in_array($cat->id, old('category_ids', [])) ? 'checked' : '' }}
-                                   class="mt-0.5 rounded text-[#E89725] focus:ring-[#E89725] bg-[#132238] border-[#1e3557]">
-                            <div>
-                                <span class="font-bold text-white block">{{ $cat->name }}</span>
-                                @if($cat->children->isNotEmpty())
-                                    <span class="text-[10px] text-[#5D7290]">{{ $cat->children->pluck('name')->implode(', ') }}</span>
-                                @endif
-                            </div>
-                        </label>
+                        <div class="p-2.5 rounded-lg bg-[#132238]/60 border border-[#1e3557]/60 text-xs space-y-1.5">
+                            <label class="flex items-start gap-2.5 cursor-pointer font-bold text-white">
+                                <input type="checkbox" name="category_ids[]" value="{{ $cat->id }}"
+                                       {{ in_array($cat->id, old('category_ids', [])) ? 'checked' : '' }}
+                                       class="mt-0.5 rounded text-[#E89725] focus:ring-[#E89725] bg-[#0E1B2E] border-[#1e3557]">
+                                <span>{{ $cat->name }} <span class="text-[10px] text-[#5D7290] font-normal">({{ app()->getLocale() === 'ar' ? 'قسم رئيسي' : 'Root' }})</span></span>
+                            </label>
+                            @if($cat->children->isNotEmpty())
+                                <div class="ps-5 pt-1 space-y-1 border-t border-[#1e3557]/40">
+                                    @foreach($cat->children as $child)
+                                        <label class="flex items-center gap-2 cursor-pointer text-[#8B9EB7] hover:text-white text-[11px]">
+                                            <input type="checkbox" name="category_ids[]" value="{{ $child->id }}"
+                                                   {{ in_array($child->id, old('category_ids', [])) ? 'checked' : '' }}
+                                                   class="rounded text-[#E89725] focus:ring-[#E89725] bg-[#0E1B2E] border-[#1e3557]">
+                                            <span>{{ $child->name }}</span>
+                                        </label>
+                                    @endforeach
+                                </div>
+                            @endif
+                        </div>
                     @endforeach
                 </div>
             </div>

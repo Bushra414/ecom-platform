@@ -6,6 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Modules\Catalog\Enums\AttributeInputType;
 use App\Modules\Catalog\Models\Category;
 use App\Modules\Catalog\Models\CategoryAttribute;
+use App\Modules\Catalog\Models\Product;
+use App\Modules\Catalog\Services\CategoryHierarchyService;
+use App\Modules\Catalog\Services\CategorySpecificationService;
 use App\Modules\Stores\Models\StoreType;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -92,7 +95,15 @@ class TaxonomyController extends Controller
         ]);
 
         if ($request->has('category_ids')) {
-            $storeType->categories()->sync((array) $request->input('category_ids'));
+            $catIds = (array) $request->input('category_ids', []);
+            $includeDescendantsIds = (array) $request->input('include_descendants_ids', []);
+            $syncData = [];
+            foreach ($catIds as $catId) {
+                $syncData[$catId] = [
+                    'include_descendants' => in_array($catId, $includeDescendantsIds, false) || in_array((string) $catId, $includeDescendantsIds, true),
+                ];
+            }
+            $storeType->categories()->sync($syncData);
         }
 
         return localized_redirect('admin.taxonomy.store_types.index')
@@ -101,10 +112,12 @@ class TaxonomyController extends Controller
 
     public function storeTypesEdit(StoreType $storeType): View
     {
-        $categories = Category::whereNull('parent_id')->with('children')->orderBy('sort_order')->get();
-        $selectedCategoryIds = $storeType->categories()->pluck('categories.id')->toArray();
+        $categories = Category::whereNull('parent_id')->with('children.children')->orderBy('sort_order')->get();
+        $selectedCategories = $storeType->categories()->withPivot('include_descendants')->get();
+        $selectedCategoryIds = $selectedCategories->pluck('id')->toArray();
+        $includeDescendantsMap = $selectedCategories->pluck('pivot.include_descendants', 'id')->toArray();
 
-        return view('admin.taxonomy.store-types.edit', compact('storeType', 'categories', 'selectedCategoryIds'));
+        return view('admin.taxonomy.store-types.edit', compact('storeType', 'categories', 'selectedCategoryIds', 'includeDescendantsMap'));
     }
 
     public function storeTypesUpdate(Request $request, StoreType $storeType): RedirectResponse
@@ -120,6 +133,7 @@ class TaxonomyController extends Controller
             'is_active' => ['nullable', 'boolean'],
             'category_ids' => ['nullable', 'array'],
             'category_ids.*' => ['integer', 'exists:categories,id'],
+            'include_descendants_ids' => ['nullable', 'array'],
         ]);
 
         $slug = $request->filled('slug')
@@ -137,7 +151,15 @@ class TaxonomyController extends Controller
             'is_active' => $request->boolean('is_active', true),
         ]);
 
-        $storeType->categories()->sync((array) $request->input('category_ids', []));
+        $catIds = (array) $request->input('category_ids', []);
+        $includeDescendantsIds = (array) $request->input('include_descendants_ids', []);
+        $syncData = [];
+        foreach ($catIds as $catId) {
+            $syncData[$catId] = [
+                'include_descendants' => in_array($catId, $includeDescendantsIds, false) || in_array((string) $catId, $includeDescendantsIds, true),
+            ];
+        }
+        $storeType->categories()->sync($syncData);
 
         return localized_redirect('admin.taxonomy.store_types.index')
             ->with('success', __('تم تحديث بيانات نوع المتجر والتصنيفات المسموح بها بنجاح.'));
@@ -182,10 +204,10 @@ class TaxonomyController extends Controller
 
     public function categoriesCreate(): View
     {
-        $rootCategories = Category::whereNull('parent_id')->orderBy('sort_order')->get();
+        $selectorCategories = app(CategoryHierarchyService::class)->flattenTreeForSelector();
         $storeTypes = StoreType::where('is_active', true)->orderBy('sort_order')->get();
 
-        return view('admin.taxonomy.categories.create', compact('rootCategories', 'storeTypes'));
+        return view('admin.taxonomy.categories.create', compact('selectorCategories', 'storeTypes'));
     }
 
     public function categoriesStore(Request $request): RedirectResponse
@@ -197,6 +219,11 @@ class TaxonomyController extends Controller
             'slug' => ['nullable', 'string', 'max:100', 'unique:categories,slug'],
             'sort_order' => ['nullable', 'integer', 'min:0'],
             'is_active' => ['nullable', 'boolean'],
+            'is_assignable' => ['nullable', 'boolean'],
+            'is_nav_visible' => ['nullable', 'boolean'],
+            'icon' => ['nullable', 'string', 'max:50'],
+            'description_ar' => ['nullable', 'string', 'max:500'],
+            'description_en' => ['nullable', 'string', 'max:500'],
             'store_type_ids' => ['nullable', 'array'],
             'store_type_ids.*' => ['integer', 'exists:store_types,id'],
         ]);
@@ -212,6 +239,11 @@ class TaxonomyController extends Controller
             'slug' => $slug,
             'sort_order' => (int) $request->input('sort_order', 0),
             'is_active' => $request->boolean('is_active', true),
+            'is_assignable' => $request->boolean('is_assignable', true),
+            'is_nav_visible' => $request->boolean('is_nav_visible', true),
+            'icon' => $request->input('icon'),
+            'description_ar' => $request->input('description_ar'),
+            'description_en' => $request->input('description_en'),
         ]);
 
         if ($request->has('store_type_ids')) {
@@ -224,11 +256,11 @@ class TaxonomyController extends Controller
 
     public function categoriesEdit(Category $category): View
     {
-        $rootCategories = Category::whereNull('parent_id')->where('id', '!=', $category->id)->orderBy('sort_order')->get();
+        $selectorCategories = app(CategoryHierarchyService::class)->flattenTreeForSelector();
         $storeTypes = StoreType::where('is_active', true)->orderBy('sort_order')->get();
         $selectedStoreTypeIds = $category->storeTypes()->pluck('store_types.id')->toArray();
 
-        return view('admin.taxonomy.categories.edit', compact('category', 'rootCategories', 'storeTypes', 'selectedStoreTypeIds'));
+        return view('admin.taxonomy.categories.edit', compact('category', 'selectorCategories', 'storeTypes', 'selectedStoreTypeIds'));
     }
 
     public function categoriesUpdate(Request $request, Category $category): RedirectResponse
@@ -240,21 +272,38 @@ class TaxonomyController extends Controller
             'slug' => ['nullable', 'string', 'max:100', 'unique:categories,slug,'.$category->id],
             'sort_order' => ['nullable', 'integer', 'min:0'],
             'is_active' => ['nullable', 'boolean'],
+            'is_assignable' => ['nullable', 'boolean'],
+            'is_nav_visible' => ['nullable', 'boolean'],
+            'icon' => ['nullable', 'string', 'max:50'],
+            'description_ar' => ['nullable', 'string', 'max:500'],
+            'description_en' => ['nullable', 'string', 'max:500'],
             'store_type_ids' => ['nullable', 'array'],
             'store_type_ids.*' => ['integer', 'exists:store_types,id'],
         ]);
+
+        $newParentId = $request->filled('parent_id') ? (int) $request->input('parent_id') : null;
+        if ($newParentId !== null && ! app(CategoryHierarchyService::class)->validateNoCycle($category->id, $newParentId)) {
+            return redirect()->back()
+                ->withInput()
+                ->withErrors(['parent_id' => __('لا يمكن تعيين هذا التصنيف كأب لأنه يؤدي إلى حلقة تكرارية غير صالحة.')]);
+        }
 
         $slug = $request->filled('slug')
             ? Str::slug($request->input('slug'))
             : $category->slug;
 
         $category->update([
-            'parent_id' => $request->filled('parent_id') ? (int) $request->input('parent_id') : null,
+            'parent_id' => $newParentId,
             'name_ar' => $request->input('name_ar'),
             'name_en' => $request->input('name_en'),
             'slug' => $slug,
             'sort_order' => (int) $request->input('sort_order', 0),
             'is_active' => $request->boolean('is_active', true),
+            'is_assignable' => $request->boolean('is_assignable', true),
+            'is_nav_visible' => $request->boolean('is_nav_visible', true),
+            'icon' => $request->input('icon'),
+            'description_ar' => $request->input('description_ar'),
+            'description_en' => $request->input('description_en'),
         ]);
 
         $category->storeTypes()->sync((array) $request->input('store_type_ids', []));
@@ -305,7 +354,10 @@ class TaxonomyController extends Controller
         $categories = Category::orderBy('name_ar')->get();
         $types = AttributeInputType::cases();
 
-        return view('admin.taxonomy.attributes.index', compact('attributes', 'categories', 'types', 'categoryId', 'type', 'isFilter'));
+        $selectedCategory = $categoryId ? Category::find($categoryId) : null;
+        $effectiveAttributes = $selectedCategory ? $selectedCategory->effectiveAttributes() : null;
+
+        return view('admin.taxonomy.attributes.index', compact('attributes', 'categories', 'types', 'categoryId', 'type', 'isFilter', 'selectedCategory', 'effectiveAttributes'));
     }
 
     public function attributesCreate(): View
@@ -323,9 +375,15 @@ class TaxonomyController extends Controller
             'code' => ['required', 'string', 'max:64', 'regex:/^[a-z0-9_]+$/'],
             'name_ar' => ['required', 'string', 'max:150'],
             'name_en' => ['required', 'string', 'max:150'],
+            'spec_group_en' => ['nullable', 'string', 'max:100'],
+            'spec_group_ar' => ['nullable', 'string', 'max:100'],
+            'spec_group_order' => ['nullable', 'integer', 'min:0'],
             'type' => ['required', 'string', 'in:text,number,select,multi_select,boolean,range,measurement,date'],
             'unit' => ['nullable', 'string', 'max:50'],
             'is_required' => ['nullable', 'boolean'],
+            'requirement_level' => ['nullable', 'string', 'in:required,recommended,optional'],
+            'help_text_en' => ['nullable', 'string', 'max:255'],
+            'help_text_ar' => ['nullable', 'string', 'max:255'],
             'is_variant_option' => ['nullable', 'boolean'],
             'is_filter' => ['nullable', 'boolean'],
             'filter_type' => ['nullable', 'string', 'in:checkbox,radio,range_slider,boolean_pill'],
@@ -333,6 +391,7 @@ class TaxonomyController extends Controller
             'is_searchable' => ['nullable', 'boolean'],
             'is_displayable' => ['nullable', 'boolean'],
             'is_merchant_editable' => ['nullable', 'boolean'],
+            'is_active' => ['nullable', 'boolean'],
             'default_value' => ['nullable', 'string', 'max:255'],
             'validation_rules' => ['nullable', 'string', 'max:255'],
             'sort_order' => ['nullable', 'integer', 'min:0'],
@@ -362,14 +421,22 @@ class TaxonomyController extends Controller
             }
         }
 
+        $requirementLevel = $request->input('requirement_level', $request->boolean('is_required') ? 'required' : 'optional');
+
         CategoryAttribute::create([
             'category_id' => (int) $request->input('category_id'),
             'code' => $request->input('code'),
             'name_ar' => $request->input('name_ar'),
             'name_en' => $request->input('name_en'),
+            'spec_group_en' => $request->input('spec_group_en'),
+            'spec_group_ar' => $request->input('spec_group_ar'),
+            'spec_group_order' => (int) $request->input('spec_group_order', 0),
             'type' => AttributeInputType::from($request->input('type')),
             'unit' => $request->input('unit'),
-            'is_required' => $request->boolean('is_required'),
+            'is_required' => $requirementLevel === 'required' || $request->boolean('is_required'),
+            'requirement_level' => $request->boolean('is_required') ? 'required' : $requirementLevel,
+            'help_text_en' => $request->input('help_text_en'),
+            'help_text_ar' => $request->input('help_text_ar'),
             'is_variant_option' => $request->boolean('is_variant_option'),
             'is_filter' => $request->boolean('is_filter', true),
             'filter_type' => $request->input('filter_type', 'checkbox'),
@@ -377,6 +444,7 @@ class TaxonomyController extends Controller
             'is_searchable' => $request->boolean('is_searchable', true),
             'is_displayable' => $request->boolean('is_displayable', true),
             'is_merchant_editable' => $request->boolean('is_merchant_editable', true),
+            'is_active' => $request->boolean('is_active', true),
             'default_value' => $request->input('default_value'),
             'validation_rules' => $request->input('validation_rules'),
             'options_json' => $options,
@@ -402,9 +470,15 @@ class TaxonomyController extends Controller
             'code' => ['required', 'string', 'max:64', 'regex:/^[a-z0-9_]+$/'],
             'name_ar' => ['required', 'string', 'max:150'],
             'name_en' => ['required', 'string', 'max:150'],
+            'spec_group_en' => ['nullable', 'string', 'max:100'],
+            'spec_group_ar' => ['nullable', 'string', 'max:100'],
+            'spec_group_order' => ['nullable', 'integer', 'min:0'],
             'type' => ['required', 'string', 'in:text,number,select,multi_select,boolean,range,measurement,date'],
             'unit' => ['nullable', 'string', 'max:50'],
             'is_required' => ['nullable', 'boolean'],
+            'requirement_level' => ['nullable', 'string', 'in:required,recommended,optional'],
+            'help_text_en' => ['nullable', 'string', 'max:255'],
+            'help_text_ar' => ['nullable', 'string', 'max:255'],
             'is_variant_option' => ['nullable', 'boolean'],
             'is_filter' => ['nullable', 'boolean'],
             'filter_type' => ['nullable', 'string', 'in:checkbox,radio,range_slider,boolean_pill'],
@@ -412,6 +486,7 @@ class TaxonomyController extends Controller
             'is_searchable' => ['nullable', 'boolean'],
             'is_displayable' => ['nullable', 'boolean'],
             'is_merchant_editable' => ['nullable', 'boolean'],
+            'is_active' => ['nullable', 'boolean'],
             'default_value' => ['nullable', 'string', 'max:255'],
             'validation_rules' => ['nullable', 'string', 'max:255'],
             'sort_order' => ['nullable', 'integer', 'min:0'],
@@ -440,14 +515,22 @@ class TaxonomyController extends Controller
             }
         }
 
+        $requirementLevel = $request->input('requirement_level', $request->boolean('is_required') ? 'required' : 'optional');
+
         $attribute->update([
             'category_id' => (int) $request->input('category_id'),
             'code' => $request->input('code'),
             'name_ar' => $request->input('name_ar'),
             'name_en' => $request->input('name_en'),
+            'spec_group_en' => $request->input('spec_group_en'),
+            'spec_group_ar' => $request->input('spec_group_ar'),
+            'spec_group_order' => (int) $request->input('spec_group_order', 0),
             'type' => AttributeInputType::from($request->input('type')),
             'unit' => $request->input('unit'),
-            'is_required' => $request->boolean('is_required'),
+            'is_required' => $requirementLevel === 'required' || $request->boolean('is_required'),
+            'requirement_level' => $request->boolean('is_required') ? 'required' : $requirementLevel,
+            'help_text_en' => $request->input('help_text_en'),
+            'help_text_ar' => $request->input('help_text_ar'),
             'is_variant_option' => $request->boolean('is_variant_option'),
             'is_filter' => $request->boolean('is_filter'),
             'filter_type' => $request->input('filter_type', 'checkbox'),
@@ -455,6 +538,7 @@ class TaxonomyController extends Controller
             'is_searchable' => $request->boolean('is_searchable'),
             'is_displayable' => $request->boolean('is_displayable'),
             'is_merchant_editable' => $request->boolean('is_merchant_editable'),
+            'is_active' => $request->boolean('is_active', true),
             'default_value' => $request->input('default_value'),
             'validation_rules' => $request->input('validation_rules'),
             'options_json' => $options,
@@ -472,5 +556,53 @@ class TaxonomyController extends Controller
 
         return localized_redirect('admin.taxonomy.attributes.index')
             ->with('success', __('تم حذف الخاصية وقيمها بنجاح.'));
+    }
+
+    /**
+     * Clone specification template attributes from one category to another.
+     */
+    public function attributesCloneTemplate(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'source_category_id' => ['required', 'integer', 'exists:categories,id'],
+            'target_category_id' => ['required', 'integer', 'exists:categories,id', 'different:source_category_id'],
+        ]);
+
+        $source = Category::findOrFail((int) $request->input('source_category_id'));
+        $target = Category::findOrFail((int) $request->input('target_category_id'));
+
+        $cloned = app(CategorySpecificationService::class)
+            ->cloneTemplate($source, $target);
+
+        return localized_redirect('admin.taxonomy.attributes.index', ['category_id' => $target->id])
+            ->with('success', app()->getLocale() === 'ar'
+                ? "تم نسخ {$cloned} مواصفة بنجاح من {$source->name} إلى {$target->name}."
+                : "Cloned {$cloned} specification attributes from {$source->name} to {$target->name}.");
+    }
+
+    /**
+     * Audit products for missing or incomplete category specifications.
+     */
+    public function specificationAudit(Request $request): View
+    {
+        $categoryId = $request->query('category_id');
+        $categories = Category::orderBy('name_ar')->get();
+
+        $products = Product::query()
+            ->with(['brand', 'primaryCategory', 'attributeValues'])
+            ->when($categoryId, fn ($q) => $q->where('primary_category_id', (int) $categoryId))
+            ->latest('id')
+            ->take(100)
+            ->get();
+
+        $specService = app(CategorySpecificationService::class);
+        $auditRows = $products->map(function ($product) use ($specService): array {
+            return [
+                'product' => $product,
+                'completeness' => $specService->calculateCompleteness($product),
+            ];
+        })->sortBy(fn (array $row): int => $row['completeness']['score'])->values();
+
+        return view('admin.taxonomy.attributes.audit', compact('auditRows', 'categories', 'categoryId'));
     }
 }

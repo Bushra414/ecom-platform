@@ -95,9 +95,9 @@ final class AuthenticateWithGoogle
                 'email_verified_at' => now(),
                 'preferences' => [
                     'notifications' => [
-                        'whatsapp_orders' => true,
+                        'in_app_orders' => true,
                         'sms_delivery' => true,
-                        'whatsapp_deals' => false,
+                        'in_app_deals' => false,
                         'email_invoices' => true,
                         'price_drop_alerts' => true,
                     ],

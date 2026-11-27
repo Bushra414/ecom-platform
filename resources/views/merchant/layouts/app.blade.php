@@ -13,17 +13,15 @@
     <link rel="manifest" href="{{ asset('site.webmanifest') }}">
     <meta name="theme-color" content="#0E1B2E">
 
-    <!-- Google Fonts: Cairo for Arabic & Inter for Latin -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Fonts: Cairo & Plus Jakarta Sans & Material Symbols (Local/Offline) -->
+    <link rel="stylesheet" href="{{ asset('css/fonts.css') }}">
 
     @if(LaravelLocalization::getCurrentLocaleDirection() === 'rtl')
         <link rel="stylesheet" href="{{ asset('css/rtl.css') }}">
     @endif
 
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+    <!-- Tailwind CSS (Local/Offline) -->
+    <script src="{{ asset('js/vendor/tailwindcss.js') }}"></script>
     <script>
         tailwind.config = {
             darkMode: 'class',
@@ -54,8 +52,8 @@
     <!-- Product Color Engine (Real-time typed color resolution) -->
     <script src="{{ asset('js/product-color-engine.js') }}"></script>
 
-    <!-- Alpine.js CDN -->
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
+    <!-- Alpine.js (Local/Offline) -->
+    <script defer src="{{ asset('js/vendor/alpine.min.js') }}"></script>
 
     <style>
         [x-cloak] {
@@ -146,6 +144,7 @@
                 $isDash = str_contains($currentRoute, 'merchant.dashboard');
                 $isOrders = str_contains($currentRoute, 'merchant.orders');
                 $isProducts = str_contains($currentRoute, 'merchant.products');
+                $isDiscounts = str_contains($currentRoute, 'merchant.discounts');
                 $isInventory = str_contains($currentRoute, 'merchant.inventory');
                 $isStores = str_contains($currentRoute, 'merchant.stores');
                 $isFinance = str_contains($currentRoute, 'merchant.finance');
@@ -186,7 +185,16 @@
                             <path d="m20.59 13.41-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
                             <line x1="7" x2="7.01" y1="7" y2="7"></line>
                         </svg>
-                        <span>{{ app()->getLocale() === 'ar' ? 'المنتجات والعروض' : 'Products & Offers' }}</span>
+                        <span>{{ app()->getLocale() === 'ar' ? 'المنتجات والكتالوج' : 'Products & Catalog' }}</span>
+                    </div>
+                </a>
+
+                <!-- Discounts & Special Offers -->
+                <a href="{{ route($lp.'merchant.discounts.index') }}"
+                   class="flex items-center justify-between px-3 py-2 rounded-xl transition group {{ $isDiscounts ? 'bg-[#E89725] text-[#0E1B2E] font-bold shadow-sm' : 'text-[#8B9EB7] hover:text-white hover:bg-[#182a45]' }}">
+                    <div class="flex items-center gap-3">
+                        <span class="material-symbols-outlined text-base {{ $isDiscounts ? 'text-[#0E1B2E]' : 'text-[#8B9EB7] group-hover:text-white' }}">percent</span>
+                        <span>{{ app()->getLocale() === 'ar' ? 'العروض والتخفيضات' : 'Discounts & Offers' }}</span>
                     </div>
                 </a>
 
@@ -353,6 +361,28 @@
 
         <!-- Main Body -->
         <main class="flex-1 p-4 sm:p-8 space-y-6 overflow-y-auto">
+            @if(empty(auth()->user()?->phone_verified_at))
+                <div class="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/40 text-amber-200 text-xs sm:text-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-md">
+                    <div class="flex items-center gap-3">
+                        <span class="material-symbols-outlined text-amber-400 text-2xl shrink-0">phonelink_lock</span>
+                        <div>
+                            <strong class="text-white block font-bold">
+                                {{ app()->getLocale() === 'ar' ? 'تأكيد رقم الهاتف مطلوب لتفعيل المتجر!' : 'Phone Verification Required to Launch Store!' }}
+                            </strong>
+                            <p class="text-[11px] sm:text-xs text-amber-300/80 mt-0.5">
+                                {{ app()->getLocale() === 'ar'
+                                    ? 'تم حفظ إعدادات حسابك بنجاح، ولكن متجرك غير ظاهر للعملاء ولن يستقبل أي طلبات حتى يتم تأكيد رقم هاتفك برمز OTP.'
+                                    : 'Your store setup is saved, but your store cannot be activated or receive customer orders until your phone number is verified via OTP.' }}
+                            </p>
+                        </div>
+                    </div>
+                    <a href="{{ route($lp.'merchant.onboarding.phone_otp') }}"
+                       class="px-4 py-2 rounded-xl bg-[#FEA619] hover:bg-[#fea619]/90 text-[#0E1B2E] font-bold text-xs transition shrink-0 flex items-center gap-1.5 shadow-sm">
+                        <span>{{ app()->getLocale() === 'ar' ? 'تأكيد الهاتف الآن' : 'Verify Phone Now' }}</span>
+                        <span class="material-symbols-outlined text-sm rtl:rotate-180">arrow_forward</span>
+                    </a>
+                </div>
+            @endif
             @if(session('info'))
                 <div class="p-4 rounded-xl bg-[#122538] border border-[#1e456e] text-[#93c5fd] text-sm flex items-center justify-between shadow-sm">
                     <div class="flex items-center gap-3">

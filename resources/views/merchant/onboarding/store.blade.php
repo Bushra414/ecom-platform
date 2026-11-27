@@ -15,13 +15,11 @@
     <!-- Column 1: Main Stage Wizard Form (8 cols / 67%) -->
     <div class="lg:col-span-8 space-y-6">
 
-        <!-- Stepper Header -->
-        <div class="space-y-1.5">
-            <div class="flex items-center gap-2 text-xs text-[#FEA619] font-bold uppercase tracking-wider">
-                <span class="px-2 py-0.5 rounded bg-[#FEA619]/10 border border-[#FEA619]/20">{{ __('merchant.onboarding.store.stepper_stage') }}</span>
-                <span class="text-slate-500">·</span>
-                <span class="text-slate-300">{{ __('merchant.onboarding.store.stepper_title') }}</span>
-            </div>
+        <!-- Interactive Multi-Step Stepper Navigation -->
+        @include('merchant.onboarding.partials.stepper', ['currentStep' => 2, 'merchant' => $merchant])
+
+        <!-- Stage Header -->
+        <div class="space-y-1">
             <h1 class="text-xl sm:text-2xl font-bold text-white tracking-tight">
                 {{ __('merchant.onboarding.store.heading') }}
             </h1>
@@ -34,6 +32,30 @@
         <div class="bg-[#081628] border border-[#1A304E] rounded-2xl p-6 sm:p-7 shadow-sm">
             <form action="{{ route($lp.'merchant.onboarding.store.save') }}" method="POST" enctype="multipart/form-data" id="store-form" class="space-y-6">
                 @csrf
+
+                @php
+                    $isPending = $merchant?->verification_status?->value === 'pending';
+                    $isApproved = $merchant?->verification_status?->isApproved() ?? false;
+                @endphp
+
+                <!-- Status Context Banner: Pending Warning / Locked Approved -->
+                @if($isApproved)
+                    <div class="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-start gap-3">
+                        <span class="material-symbols-outlined text-emerald-400 text-lg flex-shrink-0 mt-0.5">verified_user</span>
+                        <div class="space-y-0.5">
+                            <h4 class="text-xs font-bold text-emerald-300">{{ __('merchant.onboarding.store.locked_notice_title') }}</h4>
+                            <p class="text-[11px] text-emerald-200/80 leading-relaxed">{{ __('merchant.onboarding.store.locked_notice_desc') }}</p>
+                        </div>
+                    </div>
+                @elseif($isPending)
+                    <div class="p-4 rounded-xl bg-[#FEA619]/10 border border-[#FEA619]/30 flex items-start gap-3">
+                        <span class="material-symbols-outlined text-[#FEA619] text-lg flex-shrink-0 mt-0.5">notification_important</span>
+                        <div class="space-y-0.5">
+                            <h4 class="text-xs font-bold text-[#FEA619]">{{ __('merchant.onboarding.store.pending_warning_title') }}</h4>
+                            <p class="text-[11px] text-slate-300 leading-relaxed">{{ __('merchant.onboarding.store.pending_warning_desc') }}</p>
+                        </div>
+                    </div>
+                @endif
 
                 <!-- Market Selector -->
                 <div class="space-y-1.5">
@@ -62,50 +84,31 @@
                     </p>
                 </div>
 
-                <!-- Storefront Names -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div class="space-y-1.5">
-                        <label for="name_ar" class="block text-xs font-bold text-slate-200">
-                            {{ __('merchant.onboarding.store.name_ar_label') }} <span class="text-rose-500">*</span>
-                        </label>
-                        <input type="text"
-                               name="name_ar"
-                               id="name_ar"
-                               value="{{ old('name_ar', $store->name_ar ?? $merchant->display_name ?? '') }}"
-                               required
-                               placeholder="{{ __('merchant.onboarding.store.name_ar_placeholder') }}"
-                               oninput="updateStorePreview()"
-                               class="w-full bg-[#0B1B30] border border-[#1A304E] focus:border-[#FEA619] rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none transition-colors">
-                    </div>
-
-                    <div class="space-y-1.5">
-                        <label for="name_en" class="block text-xs font-bold text-slate-200">
-                            {{ __('merchant.onboarding.store.name_en_label') }}
-                        </label>
-                        <input type="text"
-                               name="name_en"
-                               id="name_en"
-                               value="{{ old('name_en', $store->name_en ?? '') }}"
-                               placeholder="{{ __('merchant.onboarding.store.name_en_placeholder') }}"
-                               oninput="updateStorePreview()"
-                               class="w-full bg-[#0B1B30] border border-[#1A304E] focus:border-[#FEA619] rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none transition-colors">
-                    </div>
-                </div>
-
-                <!-- Detailed Address -->
+                <!-- Storefront Name (Single Streamlined Branch Name) -->
                 <div class="space-y-1.5">
-                    <label for="address_text" class="block text-xs font-bold text-slate-200">
-                        {{ __('merchant.onboarding.store.address_label') }} <span class="text-rose-500">*</span>
-                    </label>
-                    <textarea name="address_text"
-                              id="address_text"
-                              rows="2"
-                              required
-                              placeholder="{{ __('merchant.onboarding.store.address_placeholder') }}"
-                              class="w-full bg-[#0B1B30] border border-[#1A304E] focus:border-[#FEA619] rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none transition-colors">{{ old('address_text', $store->location->address_text ?? '') }}</textarea>
+                    <div class="flex items-center justify-between">
+                        <label for="name_ar" class="block text-xs font-bold text-slate-200">
+                            {{ __('merchant.onboarding.store.name_single_label') }} <span class="text-rose-500">*</span>
+                        </label>
+                        <span class="text-[11px] text-slate-400">{{ __('Public name displayed to shoppers') }}</span>
+                    </div>
+                    <input type="text"
+                           name="name_ar"
+                           id="name_ar"
+                           value="{{ old('name_ar', $store->name_ar ?? $merchant->display_name ?? '') }}"
+                           required
+                           placeholder="{{ __('merchant.onboarding.store.name_single_placeholder') }}"
+                           oninput="updateStorePreview()"
+                           class="w-full bg-[#0B1B30] border {{ $errors->has('name_ar') ? 'border-rose-500 ring-1 ring-rose-500' : 'border-[#1A304E] focus:border-[#FEA619]' }} rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none transition-colors">
+                    @error('name_ar')
+                        <p class="text-xs text-rose-400 mt-1 flex items-center gap-1">
+                            <span class="material-symbols-outlined text-sm">error</span>
+                            <span>{{ $message }}</span>
+                        </p>
+                    @enderror
                 </div>
 
-                <!-- Google Maps Interactive Pin Picker -->
+                <!-- Google Maps Interactive Pin Picker (Primary Spatial Input) -->
                 <div class="space-y-2">
                     <div class="flex items-center justify-between">
                         <div>
@@ -132,131 +135,137 @@
                         </div>
                     </div>
 
-                    <!-- Hidden Coordinates & Plus Code -->
+                    <!-- Hidden Coordinates & Plus Code (Generated in Background without Technical Clutter) -->
                     <input type="hidden" name="latitude" id="latitude" value="{{ $initialLat }}">
                     <input type="hidden" name="longitude" id="longitude" value="{{ $initialLng }}">
                     <input type="hidden" name="plus_code" id="plus_code" value="{{ old('plus_code', $store->location->plus_code ?? '') }}">
-
-                    <!-- Google Maps Plus Code Doorstep Accuracy Badge -->
-                    <div class="p-3.5 rounded-xl bg-[#081628] border border-[#1A304E] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                        <div class="flex items-center gap-3">
-                            <div class="w-9 h-9 rounded-lg bg-[#FEA619]/10 border border-[#FEA619]/30 flex items-center justify-center flex-shrink-0">
-                                <span class="material-symbols-outlined text-[#FEA619] text-lg">explore</span>
-                            </div>
-                            <div>
-                                <div class="flex items-center gap-2">
-                                    <span class="text-xs font-bold text-white">{{ __('merchant.onboarding.store.plus_code_title') }}</span>
-                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                                        {{ __('merchant.onboarding.store.plus_code_accuracy_badge') }}
-                                    </span>
-                                </div>
-                                <p class="text-[11px] text-slate-400 mt-0.5">
-                                    {{ __('merchant.onboarding.store.plus_code_desc') }}
-                                </p>
-                            </div>
-                        </div>
-                        <div class="flex items-center gap-2 self-stretch sm:self-auto justify-between sm:justify-end">
-                            <div class="px-3 py-1.5 rounded-lg bg-[#051424] border border-[#1A304E] font-mono text-xs font-bold text-[#FEA619] tracking-wider" dir="ltr" id="display-plus-code">
-                                {{ old('plus_code', $store->location->plus_code ?? '8G4P2QC9+XX') }}
-                            </div>
-                            <button type="button" onclick="copyPlusCode()" class="p-1.5 rounded-lg bg-[#10243E] hover:bg-[#1A304E] text-slate-300 hover:text-white transition-colors" title="{{ __('merchant.onboarding.store.plus_code_copied') }}">
-                                <span class="material-symbols-outlined text-sm">content_copy</span>
-                            </button>
-                        </div>
-                    </div>
+                    <span id="display-plus-code" class="hidden">{{ old('plus_code', $store->location->plus_code ?? '8G4P2QC9+XX') }}</span>
                 </div>
 
-                <!-- Contact & WhatsApp Numbers -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div class="space-y-1.5">
+                <!-- Detailed Address (Auto-populated from Map Pin) -->
+                <div class="space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <label for="address_text" class="block text-xs font-bold text-slate-200">
+                            {{ __('merchant.onboarding.store.address_label') }} <span class="text-rose-500">*</span>
+                        </label>
+                        <span class="text-[11px] text-slate-400">{{ __('merchant.onboarding.store.address_hint') ?? 'Auto-fills when placing pin on map' }}</span>
+                    </div>
+                    <textarea name="address_text"
+                              id="address_text"
+                              rows="2"
+                              required
+                              placeholder="{{ __('merchant.onboarding.store.address_placeholder') }}"
+                              class="w-full bg-[#0B1B30] border {{ $errors->has('address_text') ? 'border-rose-500 ring-1 ring-rose-500' : 'border-[#1A304E] focus:border-[#FEA619]' }} rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none transition-colors">{{ old('address_text', $store->location->address_text ?? '') }}</textarea>
+                    @error('address_text')
+                        <p class="text-xs text-rose-400 mt-1 flex items-center gap-1">
+                            <span class="material-symbols-outlined text-sm">error</span>
+                            <span>{{ $message }}</span>
+                        </p>
+                    @enderror
+                </div>
+
+                <!-- Store Contact Phone -->
+                <div class="space-y-1.5">
+                    <div class="flex items-center justify-between">
                         <label for="contact_phone" class="block text-xs font-bold text-slate-200">
-                            {{ __('merchant.onboarding.store.contact_phone_label') }}
+                            {{ __('merchant.onboarding.store.contact_phone_unified_label') }} <span class="text-rose-500">*</span>
                         </label>
-                        <input type="text"
-                               name="contact_phone"
-                               id="contact_phone"
-                               value="{{ old('contact_phone', $store->contact_phone ?? '') }}"
-                               placeholder="+20223910000 / 010xxxxxxxx"
-                               class="w-full bg-[#0B1B30] border border-[#1A304E] focus:border-[#FEA619] rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none font-latin">
+                        <span class="text-[11px] text-slate-400">{{ __('merchant.onboarding.store.contact_phone_unified_hint') }}</span>
                     </div>
-
-                    <div class="space-y-1.5">
-                        <label for="whatsapp_phone" class="block text-xs font-bold text-slate-200">
-                            {{ __('merchant.onboarding.store.whatsapp_phone_label') }}
-                        </label>
-                        <input type="text"
-                               name="whatsapp_phone"
-                               id="whatsapp_phone"
-                               value="{{ old('whatsapp_phone', $store->whatsapp_phone ?? '') }}"
-                               placeholder="+2010xxxxxxxx"
-                               class="w-full bg-[#0B1B30] border border-[#1A304E] focus:border-[#FEA619] rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none font-latin">
-                    </div>
+                    <input type="text"
+                           name="contact_phone"
+                           id="contact_phone"
+                           value="{{ old('contact_phone', $store->contact_phone ?? $user->phone ?? '') }}"
+                           required
+                           placeholder="+20 10xxxxxxxx / +20 223910000"
+                           class="w-full bg-[#0B1B30] border {{ $errors->has('contact_phone') ? 'border-rose-500 ring-1 ring-rose-500' : 'border-[#1A304E] focus:border-[#FEA619]' }} rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none font-latin">
+                    @error('contact_phone')
+                        <p class="text-xs text-rose-400 mt-1 flex items-center gap-1">
+                            <span class="material-symbols-outlined text-sm">error</span>
+                            <span>{{ $message }}</span>
+                        </p>
+                    @enderror
                 </div>
 
-                <!-- Store Photos Bento Dropzones -->
+                <!-- Store Photos: Single Mandatory Storefront Photo -->
                 <div class="space-y-2 pt-2 border-t border-[#1A304E]">
                     <div class="flex items-center justify-between">
-                        <span class="block text-xs font-bold text-slate-200">{{ __('merchant.onboarding.store.photos_heading') }}</span>
-                        <span class="text-[11px] text-slate-400">{{ __('merchant.onboarding.store.photos_hint') }}</span>
+                        <span class="block text-xs font-bold text-slate-200">{{ __('merchant.onboarding.store.photos_single_heading') }}</span>
+                        <span class="text-[10px] px-2 py-0.5 rounded bg-[#10243E] text-[#FEA619] border border-[#1A304E] font-medium">{{ __('merchant.onboarding.store.photo_storefront_required_badge') }}</span>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        <!-- Exterior Storefront Photo -->
-                        <div class="p-3.5 rounded-xl border border-[#1A304E] bg-[#0B1B30] space-y-2">
-                            <div class="flex items-center gap-1.5 text-xs font-bold text-white">
-                                <span class="material-symbols-outlined text-base text-[#FEA619]">storefront</span>
-                                <span>{{ __('merchant.onboarding.store.photo_storefront_title') }}</span>
+                    <div class="p-4 rounded-xl border {{ $errors->has('storefront_file') ? 'border-rose-500 ring-1 ring-rose-500' : 'border-[#1A304E]' }} bg-[#0B1B30] space-y-2.5">
+                        <div class="flex items-center gap-2.5 text-xs font-bold text-white">
+                            <div class="w-8 h-8 rounded-lg bg-[#081628] flex items-center justify-center text-[#FEA619] flex-shrink-0">
+                                <span class="material-symbols-outlined text-lg">storefront</span>
                             </div>
-                            <p class="text-[11px] text-slate-400 leading-snug">{{ __('merchant.onboarding.store.photo_storefront_desc') }}</p>
-                            <input type="file"
-                                   name="storefront_file"
-                                   id="storefront_file"
-                                   accept="image/*"
-                                   onchange="previewStorefrontImage(this)"
-                                   class="w-full text-[11px] text-slate-400 file:mr-2 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-[11px] file:font-bold file:bg-[#10243E] file:text-slate-200 hover:file:bg-[#FEA619] hover:file:text-[#051424]">
+                            <div>
+                                <span class="block text-xs font-bold text-white">{{ __('merchant.onboarding.store.photo_storefront_title') }} <span class="text-rose-500">*</span></span>
+                                <span class="text-[11px] text-slate-400">{{ __('merchant.onboarding.store.photo_storefront_desc') }}</span>
+                            </div>
                         </div>
 
-                        <!-- Interior / Gadgets Shelves Photo -->
-                        <div class="p-3.5 rounded-xl border border-[#1A304E] bg-[#0B1B30] space-y-2">
-                            <div class="flex items-center gap-1.5 text-xs font-bold text-white">
-                                <span class="material-symbols-outlined text-base text-[#FEA619]">inventory_2</span>
-                                <span>{{ __('merchant.onboarding.store.photo_interior_title') }}</span>
+                        @if(!empty($store?->storefront_photo_key))
+                            <div class="flex items-center gap-2 p-2 rounded-lg bg-[#081628] border border-[#1A304E] text-[11px] text-emerald-400">
+                                <span class="material-symbols-outlined text-base">task_alt</span>
+                                <span class="font-medium">{{ __('merchant.onboarding.store.photo_on_record_badge') }} ({{ basename($store->storefront_photo_key) }})</span>
                             </div>
-                            <p class="text-[11px] text-slate-400 leading-snug">{{ __('merchant.onboarding.store.photo_interior_desc') }}</p>
-                            <input type="file"
-                                   name="interior_file"
-                                   id="interior_file"
-                                   accept="image/*"
-                                   class="w-full text-[11px] text-slate-400 file:mr-2 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-[11px] file:font-bold file:bg-[#10243E] file:text-slate-200 hover:file:bg-[#FEA619] hover:file:text-[#051424]">
-                        </div>
+                        @endif
 
-                        <!-- Store Logo -->
-                        <div class="p-3.5 rounded-xl border border-[#1A304E] bg-[#0B1B30] space-y-2">
-                            <div class="flex items-center gap-1.5 text-xs font-bold text-white">
-                                <span class="material-symbols-outlined text-base text-[#FEA619]">badge</span>
-                                <span>{{ __('merchant.onboarding.store.photo_logo_title') }}</span>
-                            </div>
-                            <p class="text-[11px] text-slate-400 leading-snug">{{ __('merchant.onboarding.store.photo_logo_desc') }}</p>
-                            <input type="file"
-                                   name="logo_file"
-                                   id="logo_file"
-                                   accept="image/*"
-                                   class="w-full text-[11px] text-slate-400 file:mr-2 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-[11px] file:font-bold file:bg-[#10243E] file:text-slate-200 hover:file:bg-[#FEA619] hover:file:text-[#051424]">
-                        </div>
+                        <input type="file"
+                               name="storefront_file"
+                               id="storefront_file"
+                               accept="image/*"
+                               onchange="previewStorefrontImage(this)"
+                               class="w-full text-xs text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-bold file:bg-[#10243E] file:text-slate-200 hover:file:bg-[#FEA619] hover:file:text-[#051424]">
+                        @error('storefront_file')
+                            <p class="text-xs text-rose-400 mt-1 flex items-center gap-1">
+                                <span class="material-symbols-outlined text-sm">error</span>
+                                <span>{{ $message }}</span>
+                            </p>
+                        @enderror
                     </div>
+
+                    <!-- Deferred Photos Notice -->
+                    <p class="text-[11px] text-slate-400 flex items-center gap-1.5 pt-0.5">
+                        <span class="material-symbols-outlined text-xs text-slate-500">info</span>
+                        <span>{{ __('merchant.onboarding.store.photos_deferred_notice') }}</span>
+                    </p>
                 </div>
 
                 <!-- Submit Action Buttons -->
-                <div class="pt-4 flex items-center justify-between border-t border-[#1A304E]">
-                    <a href="{{ route($lp.'merchant.onboarding') }}" class="text-xs text-slate-400 hover:text-white transition-colors flex items-center gap-1">
-                        <span class="material-symbols-outlined text-sm rtl:rotate-180">arrow_back</span>
-                        <span>{{ __('merchant.onboarding.common.back_to_hub') }}</span>
-                    </a>
-                    <button type="submit"
-                            class="px-6 py-2.5 rounded-xl bg-[#FEA619] hover:bg-[#e59514] text-[#051424] font-bold text-sm transition-all shadow-md flex items-center gap-2">
-                        <span>{{ __('merchant.onboarding.store.submit_btn') }}</span>
-                        <span class="material-symbols-outlined text-base rtl:rotate-180">arrow_forward</span>
-                    </button>
+                <div class="pt-4 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-[#1A304E]">
+                    <div class="flex items-center gap-3 w-full sm:w-auto">
+                        <a href="{{ route($lp.'merchant.onboarding') }}" class="text-xs text-slate-400 hover:text-white transition-colors flex items-center gap-1">
+                            <span class="material-symbols-outlined text-sm rtl:rotate-180">arrow_back</span>
+                            <span>{{ __('merchant.onboarding.common.back_to_hub') }}</span>
+                        </a>
+                        <span class="text-slate-600">|</span>
+                        <a href="{{ route($lp.'merchant.onboarding.business') }}" class="text-xs text-slate-400 hover:text-white transition-colors flex items-center gap-1">
+                            <span class="material-symbols-outlined text-sm rtl:rotate-180">chevron_left</span>
+                            <span>{{ __('merchant.onboarding.common.previous_step') }}</span>
+                        </a>
+                    </div>
+                    @if($isApproved)
+                        <button type="button" disabled
+                                class="px-6 py-2.5 rounded-xl bg-slate-700 text-slate-400 font-bold text-sm cursor-not-allowed flex items-center gap-2">
+                            <span class="material-symbols-outlined text-base">lock</span>
+                            <span>{{ __('merchant.onboarding.store.locked_notice_title') }}</span>
+                        </button>
+                    @else
+                        <div class="flex items-center gap-2.5 w-full sm:w-auto justify-end">
+                            <button type="submit" name="action" value="save_and_hub"
+                                    class="px-4 py-2.5 rounded-xl bg-[#0B1B30] hover:bg-[#10243E] border border-[#1A304E] text-slate-300 hover:text-white font-semibold text-xs sm:text-sm transition-colors flex items-center gap-1.5">
+                                <span class="material-symbols-outlined text-base">save</span>
+                                <span>{{ __('merchant.onboarding.common.save_and_hub') }}</span>
+                            </button>
+                            <button type="submit" name="action" value="save_and_continue"
+                                    class="px-6 py-2.5 rounded-xl bg-[#FEA619] hover:bg-[#e59514] text-[#051424] font-bold text-sm transition-all shadow-md flex items-center gap-2">
+                                <span>{{ __('merchant.onboarding.common.save_and_continue') }}</span>
+                                <span class="material-symbols-outlined text-base rtl:rotate-180">arrow_forward</span>
+                            </button>
+                        </div>
+                    @endif
                 </div>
             </form>
         </div>
@@ -462,11 +471,14 @@
 
         if (nameArInput && nameArInput.value.trim()) {
             previewNameAr.textContent = nameArInput.value.trim();
+            if (previewNameEn && (!nameEnInput || !nameEnInput.value.trim())) {
+                previewNameEn.textContent = nameArInput.value.trim();
+            }
         }
-        if (nameEnInput && nameEnInput.value.trim()) {
+        if (nameEnInput && nameEnInput.value.trim() && previewNameEn) {
             previewNameEn.textContent = nameEnInput.value.trim();
         }
-        if (addressInput && addressInput.value.trim()) {
+        if (addressInput && addressInput.value.trim() && previewAddress) {
             previewAddress.textContent = addressInput.value.trim();
         }
     }

@@ -31,7 +31,7 @@ class AppServiceProvider extends ServiceProvider
     {
         Event::listen(ListingDecisionMade::class, ReevaluateStorePublicationOnListingApproval::class);
 
-        View::composer('store.layout.header', StoreHeaderComposer::class);
+        View::composer(['store.layout.header', 'store.index', 'store.sections.*'], StoreHeaderComposer::class);
         View::composer(['customer.layouts.app', 'customer.components.sidebar'], CustomerPortalComposer::class);
     }
 }

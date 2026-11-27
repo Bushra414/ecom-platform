@@ -13,11 +13,11 @@ class StorefrontTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee('dir="ltr"', false);
         $response->assertSee('Shaabyati');
-        $response->assertSee('Ramadan &amp; Spring Mega', false);
-        $response->assertSee('hero-countdown');
-        $response->assertSee('More Reasons to Shop');
+        $response->assertSee("Discover More. Shop Your City's Best Stores.");
+        $response->assertSee('Shop by Category');
         $response->assertSee('Mega Deals');
         $response->assertSee('Official Brand Stores');
+        $response->assertSee('Discover Verified Stores');
     }
 
     public function test_storefront_homepage_renders_in_arabic_with_rtl(): void
@@ -26,32 +26,15 @@ class StorefrontTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertSee('dir="rtl"', false);
-        $response->assertSee('Shaabyati');
+        $response->assertSee('اكتشف المزيد. تسوق من أفضل متاجر مدينتك.');
+        $response->assertSee('تسوق حسب القسم');
         $response->assertSee('English');
     }
 
-    public function test_categories_directory_renders_all_departments(): void
+    public function test_categories_directory_route_is_removed(): void
     {
-        $response = $this->get('/categories');
-
-        $response->assertStatus(200);
-        $response->assertSee('Browse All Departments &amp; Categories', false);
-        $response->assertSee('Electronics');
-        $response->assertSee('Mobiles &amp; Tablets', false);
-        $response->assertSee("Women's Fashion");
-        $response->assertSee('Appliances');
-        $response->assertSee('Home Appliances');
-    }
-
-    public function test_categories_directory_renders_in_arabic(): void
-    {
-        $response = $this->get('/ar/categories');
-
-        $response->assertStatus(200);
-        $response->assertSee('dir="rtl"', false);
-        $response->assertSee('إلكترونيات');
-        $response->assertSee('موبايلات وتابلت');
-        $response->assertSee('أجهزة منزلية');
+        $this->get('/categories')->assertStatus(404);
+        $this->get('/ar/categories')->assertStatus(404);
     }
 
     public function test_category_hub_renders_subcategories_and_deals(): void
@@ -63,6 +46,45 @@ class StorefrontTest extends TestCase
         $response->assertSee('Laptops &amp; Computers', false);
         $response->assertSee('Audio &amp; Headphones', false);
         $response->assertSee('Gaming &amp; Consoles', false);
+        $response->assertSee('Powerbanks');
+        $response->assertSee('Large Appliances');
+        $response->assertSee('Mobiles and Accessories');
+        $response->assertSee('Best Selling Mobiles');
+        $response->assertSee('Laptops and Accessories');
+    }
+
+    public function test_electronics_hub_renders_in_arabic_with_rtl(): void
+    {
+        $response = $this->get('/ar/categories/electronics');
+
+        $response->assertStatus(200);
+        $response->assertSee('dir="rtl"', false);
+        $response->assertSee('باور بانك');
+        $response->assertSee('أجهزة كبيرة');
+        $response->assertSee('الموبايلات وملحقاتها');
+        $response->assertSee('أفضل الموبايلات مبيعاً');
+        $response->assertSee('اللابتوب وملحقاته');
+
+        $this->get('/ar/categories/home-appliances')
+            ->assertStatus(200)
+            ->assertSee('dir="rtl"', false)
+            ->assertSee('ارتقِ بمساحة منزلك')
+            ->assertSee('ضمان الوكيل المعتمد');
+
+        $this->get('/ar/categories/mens-clothing')
+            ->assertStatus(200)
+            ->assertSee('dir="rtl"', false)
+            ->assertSee('تفصيل عملي وقطن مصري فاخر');
+
+        $this->get('/ar/categories/womens-clothing')
+            ->assertStatus(200)
+            ->assertSee('dir="rtl"', false)
+            ->assertSee('تشكيلة المرأة العصرية والمحتشمة');
+
+        $this->get('/ar/categories/kids-clothing')
+            ->assertStatus(200)
+            ->assertSee('dir="rtl"', false)
+            ->assertSee('ملابس الأطفال — قطن ناعم مصمم للعب');
     }
 
     public function test_category_hub_returns_404_for_unknown_category(): void
@@ -70,6 +92,35 @@ class StorefrontTest extends TestCase
         $response = $this->get('/categories/non-existent-category-slug');
 
         $response->assertStatus(404);
+    }
+
+    public function test_mobiles_tablets_route_is_removed(): void
+    {
+        $this->get('/categories/mobiles-tablets')->assertStatus(404);
+    }
+
+    public function test_clothing_and_home_appliances_hubs_render_unique_designs(): void
+    {
+        $this->get('/categories/mens-clothing')
+            ->assertStatus(200)
+            ->assertSee('Tailored Utility &amp; Egyptian Giza Cotton', false);
+
+        $this->get('/categories/womens-clothing')
+            ->assertStatus(200)
+            ->assertSee('The Warm Atelier Edit');
+
+        $this->get('/categories/kids-clothing')
+            ->assertStatus(200)
+            ->assertSee('Kids Clothing — Soft Cotton, Built for Play');
+
+        $this->get('/categories/home-appliances')
+            ->assertStatus(200)
+            ->assertSee('UPGRADE YOUR')
+            ->assertSee('Everyday')
+            ->assertSee('elevate your space')
+            ->assertSee('Ovens &amp; Ranges', false)
+            ->assertSee('Cooling &amp; Laundry Essentials', false)
+            ->assertSee('Authorized Agent Warranty');
     }
 
     public function test_subcategory_plp_renders_shopping_controls_and_products(): void

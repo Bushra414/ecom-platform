@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Merchants\Models\MerchantDocument;
+use App\Modules\Stores\Models\Store;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -37,6 +38,25 @@ class MerchantDocumentAccessController extends Controller
             $document->private_object_key,
             $document->original_filename
         );
+    }
+
+    /**
+     * Preview an uploaded store photo (storefront, interior, logo).
+     */
+    public function previewStorePhoto(Store $store, string $type = 'storefront'): Response
+    {
+        $key = match ($type) {
+            'storefront' => $store->storefront_photo_key,
+            'interior' => $store->interior_photo_key,
+            'logo' => $store->logo_key,
+            default => null,
+        };
+
+        if (! $key || ! Storage::disk('local')->exists($key)) {
+            abort(404, 'Store photo not found on disk.');
+        }
+
+        return Storage::disk('local')->response($key);
     }
 
     /**

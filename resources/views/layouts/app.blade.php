@@ -14,10 +14,8 @@
     <link rel="manifest" href="{{ asset('site.webmanifest') }}">
     <meta name="theme-color" content="#0E1B2E">
 
-    <!-- Google Fonts: Cairo for Arabic & Plus Jakarta Sans for Latin -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Fonts: Cairo for Arabic & Plus Jakarta Sans for Latin (Local/Offline) -->
+    <link rel="stylesheet" href="{{ asset('css/fonts.css') }}">
 
     <!-- Public Stylesheet -->
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">

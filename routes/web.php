@@ -4,6 +4,8 @@ use App\Http\Controllers\Store\CartController;
 use App\Http\Controllers\Store\CheckoutController;
 use App\Http\Controllers\Store\DeliveryLocationController;
 use App\Http\Controllers\Store\MarketController;
+use App\Http\Controllers\Store\ShopDirectoryController;
+use App\Http\Controllers\Store\ShoppingModeController;
 use App\Http\Controllers\Store\StorefrontController;
 use App\Modules\Identity\Http\Controllers\Web\AuthController;
 use App\Modules\Identity\Http\Controllers\Web\GoogleAuthController;
@@ -15,9 +17,18 @@ $registerRoutes = function (string $namePrefix = ''): void {
     Route::get('/', [StorefrontController::class, 'index'])->name($namePrefix.'store.index');
     Route::get('/store', [StorefrontController::class, 'index']);
 
-    // 2. Public Catalog Routes
+    // 1.1 Shopping Mode Switching Gateway
+    Route::post('/shopping-mode/switch', [ShoppingModeController::class, 'switch'])->name($namePrefix.'shopping_mode.switch');
+    Route::get('/shopping-mode/reset', [ShoppingModeController::class, 'reset'])->name($namePrefix.'shopping_mode.reset');
+
+    // 2. Public Catalog, Search & Brand Routes
+    Route::get('/search', [StorefrontController::class, 'search'])->name($namePrefix.'search.index');
+    Route::get('/search/suggestions', [StorefrontController::class, 'searchSuggestions'])
+        ->middleware('throttle:90,1')
+        ->name($namePrefix.'search.suggestions');
+    Route::get('/brands/{slug}', [StorefrontController::class, 'brand'])->name($namePrefix.'brands.show');
+
     Route::prefix('categories')->group(function () use ($namePrefix): void {
-        Route::get('/', [StorefrontController::class, 'categories'])->name($namePrefix.'categories.index');
         Route::get('/{category}', [StorefrontController::class, 'category'])->name($namePrefix.'categories.show');
         Route::get('/{category}/{subcategory}', [StorefrontController::class, 'subcategory'])->name($namePrefix.'categories.subcategory');
     });
@@ -27,12 +38,23 @@ $registerRoutes = function (string $namePrefix = ''): void {
         Route::get('/', [MarketController::class, 'index'])->name($namePrefix.'markets.index');
         Route::get('/{slug}', [MarketController::class, 'show'])->name($namePrefix.'markets.show');
     });
+    Route::prefix('districts')->group(function () use ($namePrefix): void {
+        Route::get('/', [MarketController::class, 'index'])->name($namePrefix.'districts.index');
+        Route::get('/{slug}', [MarketController::class, 'show'])->name($namePrefix.'districts.show');
+    });
 
     // 2.2 Canonical Product & Store Offers Comparison (C-07)
     Route::get('/products/{slug}', [StorefrontController::class, 'productShow'])->name($namePrefix.'products.show');
 
-    // 2.3 Physical Store Profile on Commercial Street (C-08)
-    Route::get('/stores/{slug}', [StorefrontController::class, 'storeShow'])->name($namePrefix.'stores.show');
+    // 2.3 Physical Store Profile & Dedicated Shop Directory (C-08)
+    Route::prefix('stores')->group(function () use ($namePrefix): void {
+        Route::get('/', [ShopDirectoryController::class, 'index'])->name($namePrefix.'stores.index');
+        Route::get('/{slug}', [StorefrontController::class, 'storeShow'])->name($namePrefix.'stores.show');
+    });
+    Route::prefix('shops')->group(function () use ($namePrefix): void {
+        Route::get('/', [ShopDirectoryController::class, 'index'])->name($namePrefix.'shops.index');
+        Route::get('/{slug}', [StorefrontController::class, 'storeShow'])->name($namePrefix.'shops.show');
+    });
 
     // 2.4 Cart & Checkout Pipeline (C-12 to C-16)
     Route::post('/delivery-location', [DeliveryLocationController::class, 'update'])->name($namePrefix.'store.delivery_location.update');

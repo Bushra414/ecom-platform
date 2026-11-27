@@ -112,14 +112,6 @@ class AuthController extends Controller
     {
         $user = $request->user();
 
-        if ($user->hasRole(['admin', 'super_admin'])) {
-            return localized_redirect('admin.dashboard');
-        }
-
-        if ($user->hasRole('merchant')) {
-            return localized_redirect('merchant.onboarding');
-        }
-
-        return localized_redirect('customer.dashboard');
+        return localized_redirect($user->getDashboardRouteName());
     }
 }

@@ -14,6 +14,7 @@ class MerchantVerificationReview extends Model
         'merchant_id',
         'reviewer_id',
         'decision',
+        'stage',
         'reason',
         'created_at',
     ];

@@ -160,6 +160,38 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * Get the role-aware dashboard route name.
+     */
+    public function getDashboardRouteName(): string
+    {
+        if ($this->hasRole(['admin', 'super_admin'])) {
+            return 'admin.dashboard';
+        }
+
+        if ($this->hasRole('merchant')) {
+            return 'merchant.dashboard';
+        }
+
+        return 'customer.dashboard';
+    }
+
+    /**
+     * Get the role-aware orders route name.
+     */
+    public function getOrdersRouteName(): string
+    {
+        if ($this->hasRole(['admin', 'super_admin'])) {
+            return 'admin.orders.index';
+        }
+
+        if ($this->hasRole('merchant')) {
+            return 'merchant.orders.index';
+        }
+
+        return 'customer.orders.index';
+    }
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>

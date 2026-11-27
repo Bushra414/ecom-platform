@@ -80,7 +80,7 @@
                         </div>
 
                         @if($product)
-                            <a href="{{ route($lp.'products.show', $product->public_id) }}" class="block text-sm font-semibold text-white hover:text-[#E89725] transition-colors line-clamp-2">
+                            <a href="{{ route($lp.'products.show', $product->url_slug) }}" class="block text-sm font-semibold text-white hover:text-[#E89725] transition-colors line-clamp-2">
                                 {{ $productName }}
                             </a>
                         @else
@@ -113,7 +113,7 @@
                                 </button>
                             </form>
                         @elseif($product)
-                            <a href="{{ route($lp.'products.show', $product->public_id) }}" class="flex-1 py-2 px-3 rounded-xl bg-[#0a1424] hover:bg-[#182a45] border border-[#1e3557] text-white text-xs font-medium text-center transition-colors">
+                            <a href="{{ route($lp.'products.show', $product->url_slug) }}" class="flex-1 py-2 px-3 rounded-xl bg-[#0a1424] hover:bg-[#182a45] border border-[#1e3557] text-white text-xs font-medium text-center transition-colors">
                                 {{ $isAr ? 'عرض المنتج' : 'View Product' }}
                             </a>
                         @endif

@@ -274,7 +274,17 @@
                                 @endphp
                                 <tr>
                                     <td class="px-4 py-3 text-white font-medium">
-                                        {{ $itemName }}
+                                        <div class="flex items-center gap-2 flex-wrap">
+                                            <span>{{ $itemName }}</span>
+                                            @if(!empty($item->selected_color) && (!empty($item->selected_color['name']) || !empty($item->selected_color['hex'])))
+                                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#0a1424] border border-[#1e3557] text-[11px] text-gray-300">
+                                                    @if(!empty($item->selected_color['hex']))
+                                                        <span class="w-2.5 h-2.5 rounded-full border border-black/20" style="background-color: {{ $item->selected_color['hex'] }}"></span>
+                                                    @endif
+                                                    <span>{{ $item->selected_color['name'] ?? '' }}</span>
+                                                </span>
+                                            @endif
+                                        </div>
                                         @if($item->listing?->variant?->variant_name)
                                             <span class="block text-[11px] text-[#8B9EB7]">{{ $item->listing->variant->variant_name }}</span>
                                         @endif

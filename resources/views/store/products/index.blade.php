@@ -11,13 +11,32 @@
 
 @section('content')
 <div class="max-w-[1440px] mx-auto px-gutter-desktop py-space-md">
+    @php
+        $breadcrumbItems = [
+            ['label' => __('Home'), 'url' => route($lp.'store.index')],
+        ];
+        if (!empty($breadcrumbs) && count($breadcrumbs) > 0) {
+            $lastIndex = count($breadcrumbs) - 1;
+            foreach ($breadcrumbs as $i => $crumb) {
+                $crumbName = $isAr ? ($crumb['name_ar'] ?: $crumb['name_en']) : ($crumb['name_en'] ?: $crumb['name_ar']);
+                $isLast = ($i === $lastIndex);
+                $url = '';
+                if (!$isLast) {
+                    $url = ($i === 0)
+                        ? route($lp.'categories.show', ['category' => $crumb['slug']])
+                        : route($lp.'categories.subcategory', ['category' => $breadcrumbs[0]['slug'], 'subcategory' => $crumb['slug']]);
+                }
+                $breadcrumbItems[] = ['label' => $crumbName, 'url' => $url];
+            }
+        } else {
+            $breadcrumbItems[] = ['label' => $catName, 'url' => route($lp.'categories.show', ['category' => $category['slug']])];
+            $breadcrumbItems[] = ['label' => $subName, 'url' => ''];
+        }
+    @endphp
+
     <!-- Breadcrumb -->
     @include('store.components.breadcrumb', [
-        'items' => [
-            ['label' => __('All Categories'), 'url' => route($lp.'categories.index')],
-            ['label' => $catName, 'url' => route($lp.'categories.show', ['category' => $category['slug']])],
-            ['label' => $subName, 'url' => '']
-        ]
+        'items' => $breadcrumbItems
     ])
 
     <!-- Page Title & Quick Summary Header -->
@@ -39,7 +58,7 @@
     <!-- Main Two-Column Layout (Faceted Sidebar + Product Listing) -->
     <div class="flex items-start gap-space-lg">
         <!-- Desktop Filters Sidebar (Left Column, 280px) -->
-        <div class="hidden lg:block w-72 shrink-0">
+        <div class="hidden lg:block w-72 shrink-0 sticky top-28 max-h-[calc(100vh-8rem)] overflow-y-auto overscroll-contain pe-1">
             @include('store.components.filters', [
                 'category' => $category,
                 'subcategory' => $subcategory,

@@ -7,6 +7,8 @@ use App\Modules\Orders\Models\Cart;
 use App\Modules\Orders\Models\CustomerAddress;
 use App\Modules\Orders\Services\CartService;
 use App\Modules\Stores\Models\Governorate;
+use App\Modules\Stores\Services\ShoppingModeService;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
@@ -15,6 +17,8 @@ class StoreHeaderComposer
 {
     public function __construct(
         private readonly CartService $cartService,
+        private readonly ShoppingModeService $modeService,
+        private readonly Request $request,
     ) {}
 
     public function compose(View $view): void
@@ -93,6 +97,13 @@ class StoreHeaderComposer
             ? CustomerAddress::query()->where('user_id', $user->id)->with(['governorate', 'city'])->orderByDesc('is_default')->get()
             : collect();
 
+        $shoppingMode = $this->modeService->determineMode($this->request);
+        $activeDistrict = $this->modeService->getActiveDistrict($this->request);
+        $activeShop = $this->modeService->getActiveShop($this->request);
+        $availableDistricts = $this->modeService->getAvailableDistricts();
+        $featuredShops = $this->modeService->getAvailableShops(6);
+        $derivedDistrict = $this->modeService->deriveDistrictFromCustomerLocation($this->request);
+
         $view->with([
             'headerCartSummary' => [
                 'count' => $cartCount,
@@ -102,6 +113,12 @@ class StoreHeaderComposer
             'headerDeliveryLocation' => $deliveryLocation,
             'headerGovernorates' => $governorates,
             'headerSavedAddresses' => $savedAddresses,
+            'shoppingMode' => $shoppingMode,
+            'activeDistrict' => $activeDistrict,
+            'activeShop' => $activeShop,
+            'availableDistricts' => $availableDistricts,
+            'featuredShops' => $featuredShops,
+            'derivedDistrict' => $derivedDistrict,
         ]);
     }
 }

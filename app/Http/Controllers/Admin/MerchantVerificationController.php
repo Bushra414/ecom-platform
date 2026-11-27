@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Modules\Merchants\Enums\VerificationStatus;
 use App\Modules\Merchants\Models\Merchant;
+use App\Modules\Merchants\Models\MerchantVerificationReview;
 use App\Modules\Moderation\Actions\ApproveMerchantVerification;
 use App\Modules\Moderation\Actions\RejectMerchantVerification;
 use App\Notifications\MerchantVerificationDecided;
@@ -67,9 +68,69 @@ class MerchantVerificationController extends Controller
             'categories',
             'verificationReviews.reviewer',
             'stores.market',
+            'stores.location',
+            'stores.storeType',
+            'stores.governorate',
+            'stores.city',
+            'stores.categories',
         ]);
 
         return view('admin.merchants.verification.show', compact('merchant'));
+    }
+
+    /**
+     * Submit an approval, rejection, or corrections flag for a specific onboarding stage.
+     */
+    public function flagStage(Merchant $merchant, Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'stage' => ['required', 'string', 'in:stage1,stage2,stage3'],
+            'decision' => ['required', 'string', 'in:approved,verified,rejected,needs_changes,ok,flag'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $stage = $validated['stage'];
+        $rawDecision = $validated['decision'];
+
+        $decision = match ($rawDecision) {
+            'ok', 'verified' => 'approved',
+            'flag' => 'needs_changes',
+            default => $rawDecision,
+        };
+
+        $stageLabels = [
+            'stage1' => 'Stage 1: Business Identity',
+            'stage2' => 'Stage 2: Storefront & Location',
+            'stage3' => 'Stage 3: Legal Documents',
+        ];
+
+        $notes = $validated['notes'] ?? null;
+        $label = $stageLabels[$stage] ?? $stage;
+
+        $defaultReason = ($decision === 'approved')
+            ? "{$label} verified and approved by reviewer."
+            : ($decision === 'needs_changes'
+                ? "{$label} flagged: corrections or adjustments requested."
+                : "{$label} rejected by reviewer.");
+
+        MerchantVerificationReview::create([
+            'merchant_id' => $merchant->id,
+            'reviewer_id' => $request->user()?->id,
+            'stage' => $stage,
+            'decision' => $decision,
+            'reason' => $notes ?: $defaultReason,
+            'created_at' => now(),
+        ]);
+
+        $decisionText = match ($decision) {
+            'approved' => 'verified',
+            'needs_changes' => 'flagged for changes',
+            'rejected' => 'rejected',
+            default => $decision,
+        };
+
+        return localized_redirect('admin.merchants.verification.show', $merchant)
+            ->with('success', "{$label} has been marked as {$decisionText}.");
     }
 
     /**

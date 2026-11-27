@@ -169,9 +169,9 @@ class GoogleAuthTest extends TestCase
         $this->assertNotNull($user->email_verified_at);
         $this->assertTrue($user->hasRole('customer'));
         $this->assertFalse($user->hasRole('merchant'));
-        $this->assertTrue($user->getPreference('notifications.whatsapp_orders'));
+        $this->assertTrue($user->getPreference('notifications.in_app_orders'));
         $this->assertTrue($user->getPreference('notifications.sms_delivery'));
-        $this->assertFalse($user->getPreference('notifications.whatsapp_deals'));
+        $this->assertFalse($user->getPreference('notifications.in_app_deals'));
         $this->assertAuthenticatedAs($user);
 
         Event::assertDispatched(UserRegistered::class, fn (UserRegistered $event): bool => $event->user->id === $user->id);

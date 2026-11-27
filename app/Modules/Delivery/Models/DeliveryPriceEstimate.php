@@ -70,4 +70,3 @@ class DeliveryPriceEstimate extends Model
         return $this->belongsTo(VehicleType::class, 'vehicle_type_id');
     }
 }
-

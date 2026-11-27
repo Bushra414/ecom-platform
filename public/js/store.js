@@ -17,6 +17,12 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // 6. Secondary Navbar Mega-Menus
     initNavbarMegaMenus();
+
+    // 7. Horizontal Product Carousels
+    initHorizontalCarousels();
+
+    // 8. High-Volume Header Search Autocomplete
+    initHeaderSearchAutocomplete();
 });
 
 function initHeroCountdown() {
@@ -593,3 +599,255 @@ document.addEventListener('DOMContentLoaded', function () {
         syncNewAddressMode();
     }
 });
+
+function initHorizontalCarousels() {
+    document.querySelectorAll('[data-carousel-wrapper]').forEach(function (wrapper) {
+        const track = wrapper.querySelector('[data-carousel-track]');
+        const prevBtn = wrapper.querySelector('[data-carousel-prev]');
+        const nextBtn = wrapper.querySelector('[data-carousel-next]');
+        if (!track) return;
+
+        const scrollAmount = function () {
+            return Math.max(260, Math.round(track.clientWidth * 0.75));
+        };
+
+        if (prevBtn) {
+            prevBtn.addEventListener('click', function () {
+                const dir = document.documentElement.dir === 'rtl' ? 1 : -1;
+                track.scrollBy({ left: dir * scrollAmount(), behavior: 'smooth' });
+            });
+        }
+
+        if (nextBtn) {
+            nextBtn.addEventListener('click', function () {
+                const dir = document.documentElement.dir === 'rtl' ? -1 : 1;
+                track.scrollBy({ left: dir * scrollAmount(), behavior: 'smooth' });
+            });
+        }
+    });
+}
+
+function initHeaderSearchAutocomplete() {
+    const wrappers = document.querySelectorAll('[data-search-wrapper]');
+    if (!wrappers.length) return;
+
+    const clientCache = new Map();
+    const MAX_CACHE_ENTRIES = 50;
+
+    function escapeHtml(str) {
+        return String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function cacheSet(key, val) {
+        if (clientCache.size >= MAX_CACHE_ENTRIES) {
+            const oldestKey = clientCache.keys().next().value;
+            clientCache.delete(oldestKey);
+        }
+        clientCache.set(key, val);
+    }
+
+    wrappers.forEach(function (wrapper) {
+        const input = wrapper.querySelector('input[data-suggestions-url]');
+        const dropdown = wrapper.querySelector('[data-search-dropdown]');
+        const loader = wrapper.querySelector('[data-search-loader]');
+        const form = wrapper.querySelector('form');
+        if (!input || !dropdown || !form) return;
+
+        const suggestionsUrl = input.getAttribute('data-suggestions-url');
+        const searchBaseUrl = input.getAttribute('data-search-url') || form.getAttribute('action') || '/search';
+        const labels = {
+            products: dropdown.getAttribute('data-label-products') || 'Products',
+            popular: dropdown.getAttribute('data-label-popular') || 'Most Searched',
+            viewAll: dropdown.getAttribute('data-label-view-all') || 'View all results for',
+            currency: dropdown.getAttribute('data-label-currency') || 'EGP',
+        };
+
+        let debounceTimer = null;
+        let activeAbort = null;
+        let activeIndex = -1;
+
+        function setLoading(isLoading) {
+            if (!loader) return;
+            loader.classList.toggle('hidden', !isLoading);
+            loader.classList.toggle('flex', isLoading);
+        }
+
+        function closeDropdown() {
+            dropdown.classList.add('hidden');
+            activeIndex = -1;
+        }
+
+        function updateHighlight(items) {
+            items.forEach(function (el, idx) {
+                if (idx === activeIndex) {
+                    el.classList.add('bg-slate-100');
+                } else {
+                    el.classList.remove('bg-slate-100');
+                }
+            });
+        }
+
+        function renderSuggestions(data, query) {
+            const products = Array.isArray(data.products) ? data.products : [];
+            const popular = Array.isArray(data.popular) ? data.popular : [];
+
+            if (!query && !popular.length) {
+                closeDropdown();
+                return;
+            }
+
+            const html = [];
+
+            // 1. Most Searched (trending / matching popular queries)
+            if (popular.length) {
+                html.push('<div class="px-3.5 py-2.5 border-b border-slate-100">');
+                html.push('<div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5 flex items-center gap-1"><span class="material-symbols-outlined text-xs text-amber-500">trending_up</span><span>' + escapeHtml(labels.popular) + '</span></div>');
+                html.push('<div class="flex flex-wrap gap-1.5">');
+                popular.forEach(function (item) {
+                    html.push(
+                        '<a data-suggestion-item href="' + escapeHtml(item.url) + '" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 hover:bg-[#091426] text-xs font-semibold text-[#091426] hover:text-white transition-colors">' +
+                        '<span class="material-symbols-outlined text-xs">search</span>' +
+                        '<span>' + escapeHtml(item.term) + '</span>' +
+                        '</a>'
+                    );
+                });
+                html.push('</div></div>');
+            }
+
+            // 2. Products Only (with thumbnails and EGP prices)
+            if (products.length) {
+                html.push('<div class="py-1.5 border-b border-slate-100">');
+                html.push('<div class="px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">' + escapeHtml(labels.products) + '</div>');
+                products.forEach(function (p) {
+                    const priceText = p.price > 0 ? Number(p.price).toLocaleString() + ' ' + escapeHtml(labels.currency) : '';
+                    html.push(
+                        '<a data-suggestion-item href="' + escapeHtml(p.url) + '" class="flex items-center justify-between gap-3 px-3.5 py-2 hover:bg-slate-50 transition-colors">' +
+                        '<div class="flex items-center gap-3 min-w-0">' +
+                        '<img src="' + escapeHtml(p.thumbnail) + '" alt="' + escapeHtml(p.title) + '" class="w-10 h-10 rounded-lg object-contain bg-slate-50 border border-slate-100 p-0.5 shrink-0">' +
+                        '<div class="min-w-0">' +
+                        '<div class="text-xs font-semibold text-[#091426] truncate">' + escapeHtml(p.title) + '</div>' +
+                        '<div class="text-[11px] text-slate-500 truncate">' + escapeHtml(p.brand) + '</div>' +
+                        '</div>' +
+                        '</div>' +
+                        (priceText ? '<span class="text-xs font-bold text-[#091426] tabular-nums shrink-0">' + priceText + '</span>' : '') +
+                        '</a>'
+                    );
+                });
+                html.push('</div>');
+            }
+
+            // Footer: View all search results
+            if (query) {
+                const sep = searchBaseUrl.indexOf('?') === -1 ? '?' : '&';
+                const viewAllUrl = searchBaseUrl + sep + 'q=' + encodeURIComponent(query);
+                html.push(
+                    '<a data-suggestion-item href="' + escapeHtml(viewAllUrl) + '" class="flex items-center justify-between px-3.5 py-2.5 bg-slate-50 hover:bg-[#FEA619]/15 text-xs font-bold text-[#091426] transition-colors">' +
+                    '<span>' + escapeHtml(labels.viewAll) + ' "' + escapeHtml(query) + '"</span>' +
+                    '<span class="material-symbols-outlined text-sm rtl-flip">arrow_forward</span>' +
+                    '</a>'
+                );
+            }
+
+            dropdown.innerHTML = html.join('');
+            dropdown.classList.remove('hidden');
+            activeIndex = -1;
+        }
+
+        function fetchSuggestions(rawQuery) {
+            const q = rawQuery.trim();
+            const cacheKey = q.length > 0 ? q.toLowerCase() : '__popular__';
+
+            if (clientCache.has(cacheKey)) {
+                setLoading(false);
+                renderSuggestions(clientCache.get(cacheKey), q);
+                return;
+            }
+
+            if (activeAbort) {
+                activeAbort.abort();
+            }
+            const currentAbort = typeof AbortController !== 'undefined' ? new AbortController() : null;
+            activeAbort = currentAbort;
+            setLoading(true);
+
+            const url = suggestionsUrl + '?q=' + encodeURIComponent(q);
+            fetch(url, {
+                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                signal: currentAbort ? currentAbort.signal : undefined,
+            })
+                .then(function (res) {
+                    if (!res.ok) throw new Error('HTTP ' + res.status);
+                    return res.json();
+                })
+                .then(function (data) {
+                    cacheSet(cacheKey, data);
+                    const currentVal = input.value.trim();
+                    const currentKey = currentVal.length > 0 ? currentVal.toLowerCase() : '__popular__';
+                    if (currentKey === cacheKey) {
+                        renderSuggestions(data, q);
+                    }
+                })
+                .catch(function (err) {
+                    if (err && err.name === 'AbortError') return;
+                    closeDropdown();
+                })
+                .finally(function () {
+                    if (activeAbort === currentAbort) {
+                        setLoading(false);
+                    }
+                });
+        }
+
+        input.addEventListener('input', function () {
+            clearTimeout(debounceTimer);
+            const val = input.value.trim();
+            if (val.length < 1) {
+                if (activeAbort) {
+                    activeAbort.abort();
+                    activeAbort = null;
+                }
+                fetchSuggestions('');
+                return;
+            }
+            debounceTimer = setTimeout(function () {
+                fetchSuggestions(val);
+            }, 250);
+        });
+
+        input.addEventListener('focus', function () {
+            fetchSuggestions(input.value);
+        });
+
+        input.addEventListener('keydown', function (e) {
+            if (dropdown.classList.contains('hidden')) return;
+            const items = Array.from(dropdown.querySelectorAll('[data-suggestion-item]'));
+            if (!items.length) return;
+
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                activeIndex = (activeIndex + 1) % items.length;
+                updateHighlight(items);
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                activeIndex = (activeIndex - 1 + items.length) % items.length;
+                updateHighlight(items);
+            } else if (e.key === 'Enter' && activeIndex >= 0 && items[activeIndex]) {
+                e.preventDefault();
+                window.location.href = items[activeIndex].getAttribute('href');
+            } else if (e.key === 'Escape') {
+                closeDropdown();
+            }
+        });
+
+        document.addEventListener('click', function (e) {
+            if (!wrapper.contains(e.target)) {
+                closeDropdown();
+            }
+        });
+    });
+}

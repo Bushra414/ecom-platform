@@ -145,51 +145,53 @@
 
             <div>
                 <label class="block text-xs font-semibold text-[#8B9EB7] mb-1.5">
-                    {{ app()->getLocale() === 'ar' ? 'تحديث صورة الغلاف / البانر' : 'Update Banner Image' }}
+                    {{ app()->getLocale() === 'ar' ? 'صورة الحي التجاري للعرض في الواجهة (16:10)' : 'Storefront District Image (16:10)' }}
                 </label>
-                @if($market->banner_image_key)
-                    <div class="mb-2 text-xs text-[#8B9EB7] flex items-center gap-2">
-                        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-                        <span>{{ app()->getLocale() === 'ar' ? 'يوجد بانر حالي محفوظ' : 'Current banner is set' }} ({{ $market->banner_image_key }})</span>
+
+                @php
+                    $currentBannerUrl = null;
+                    if (!empty($market->banner_image_key)) {
+                        $currentBannerUrl = (str_starts_with($market->banner_image_key, 'http://') || str_starts_with($market->banner_image_key, 'https://'))
+                            ? $market->banner_image_key
+                            : asset('storage/' . ltrim($market->banner_image_key, '/'));
+                    }
+                @endphp
+
+                <div class="mb-3 flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                    <div id="district-banner-preview-wrap" class="{{ $currentBannerUrl ? '' : 'hidden' }} relative w-52 aspect-[16/10] rounded-xl overflow-hidden border border-[#1e3557] bg-[#0a1424] shrink-0">
+                        <img id="district-banner-preview"
+                             src="{{ $currentBannerUrl ?? '' }}"
+                             alt="{{ $market->name_en ?: $market->name_ar }}"
+                             class="w-full h-full object-cover">
                     </div>
-                @endif
+                    <div class="space-y-2 text-xs text-[#8B9EB7]">
+                        @if($currentBannerUrl)
+                            <div class="flex items-center gap-2 text-emerald-400 font-medium">
+                                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                                <span>{{ app()->getLocale() === 'ar' ? 'تظهر هذه الصورة حالياً في واجهة المتجر' : 'Displayed on the storefront' }}</span>
+                            </div>
+                            <label class="inline-flex items-center gap-2 text-rose-400 hover:text-rose-300 cursor-pointer select-none">
+                                <input type="checkbox" name="remove_banner_image" value="1" class="rounded bg-[#0a1424] border-[#1e3557] text-rose-500 focus:ring-rose-500">
+                                <span>{{ app()->getLocale() === 'ar' ? 'إزالة الصورة الحالية' : 'Remove current image' }}</span>
+                            </label>
+                        @else
+                            <p class="text-[#5D7290]">
+                                {{ app()->getLocale() === 'ar' ? 'لم يتم رفع صورة مخصصة بعد. يتم استخدام الصورة الافتراضية في المتجر.' : 'No custom image uploaded yet. Default storefront artwork is used.' }}
+                            </p>
+                        @endif
+                    </div>
+                </div>
+
                 <input type="file" name="banner_image" accept="image/*"
-                       class="w-full text-xs text-[#8B9EB7] file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-[#182a45] file:text-white hover:file:bg-[#1e3557]">
+                       onchange="if (this.files && this.files[0]) { const img = document.getElementById('district-banner-preview'); const wrap = document.getElementById('district-banner-preview-wrap'); img.src = URL.createObjectURL(this.files[0]); wrap.classList.remove('hidden'); }"
+                       class="w-full text-xs text-[#8B9EB7] file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-[#182a45] file:text-white hover:file:bg-[#1e3557] cursor-pointer">
+                <p class="text-[11px] text-[#5D7290] mt-1.5">
+                    {{ app()->getLocale() === 'ar' ? 'الصيغ المدعومة: JPG, PNG, WebP (بحد أقصى 4 ميجابايت). يفضل نسبة أبعاد أفقية.' : 'Supported: JPG, PNG, WebP (max 4MB). Recommended landscape 16:10 aspect ratio.' }}
+                </p>
             </div>
         </div>
 
-        <!-- Geography & Coordinates Card -->
-        <div class="p-6 rounded-2xl bg-[#132238] border border-[#1e3557] space-y-4">
-            <h2 class="text-sm font-bold text-white border-b border-[#1e3557] pb-3 flex items-center gap-2">
-                <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
-                {{ app()->getLocale() === 'ar' ? 'الموقع الجغرافي والحدود' : 'Geographical Location & Boundaries' }}
-            </h2>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                    <label class="block text-xs font-semibold text-[#8B9EB7] mb-1.5">
-                        {{ app()->getLocale() === 'ar' ? 'خط العرض (Latitude)' : 'Latitude' }}
-                    </label>
-                    <input type="text" name="latitude" value="{{ old('latitude', $market->latitude) }}"
-                           class="w-full px-3.5 py-2.5 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white text-xs placeholder-[#5D7290] focus:border-[#E89725] focus:ring-1 focus:ring-[#E89725] outline-none font-mono">
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-[#8B9EB7] mb-1.5">
-                        {{ app()->getLocale() === 'ar' ? 'خط الطول (Longitude)' : 'Longitude' }}
-                    </label>
-                    <input type="text" name="longitude" value="{{ old('longitude', $market->longitude) }}"
-                           class="w-full px-3.5 py-2.5 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white text-xs placeholder-[#5D7290] focus:border-[#E89725] focus:ring-1 focus:ring-[#E89725] outline-none font-mono">
-                </div>
-            </div>
-
-            <div>
-                <label class="block text-xs font-semibold text-[#8B9EB7] mb-1.5">
-                    {{ app()->getLocale() === 'ar' ? 'إحداثيات المضلع الجغرافي (JSON Polygon Boundaries)' : 'Geographical Boundary Coordinates (JSON)' }}
-                </label>
-                <textarea name="boundary_coordinates" rows="3"
-                          class="w-full px-3.5 py-2 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white text-xs font-mono placeholder-[#5D7290] focus:border-[#E89725] focus:ring-1 focus:ring-[#E89725] outline-none">{{ old('boundary_coordinates', is_array($market->boundary_coordinates) ? json_encode($market->boundary_coordinates) : $market->boundary_coordinates) }}</textarea>
-            </div>
-        </div>
+        @include('admin.markets._google-maps-location', ['market' => $market])
 
         <!-- Assigned Categories & Specialties -->
         <div class="p-6 rounded-2xl bg-[#132238] border border-[#1e3557] space-y-4">

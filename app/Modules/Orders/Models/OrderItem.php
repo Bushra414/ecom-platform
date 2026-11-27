@@ -24,12 +24,14 @@ class OrderItem extends Model
         'unit_price',
         'quantity',
         'total_price',
+        'selected_color',
     ];
 
     protected $casts = [
         'unit_price' => 'decimal:4',
         'total_price' => 'decimal:4',
         'quantity' => 'integer',
+        'selected_color' => 'array',
     ];
 
     public function order(): BelongsTo

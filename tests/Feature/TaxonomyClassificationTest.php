@@ -183,8 +183,11 @@ class TaxonomyClassificationTest extends TestCase
         $response = $this->actingAs($user)->get('/ar/merchant/products/create');
         $response->assertStatus(200);
 
-        // Allowed categories for Appliances Store Type must be present
-        $response->assertSee('الأجهزة المنزلية');
+        // Allowed categories for Appliances Store Type must be present in view data
+        $response->assertViewHas('categories');
+        $cats = $response->viewData('categories');
+        $this->assertTrue($cats->contains('slug', 'home-appliances'));
+        $this->assertFalse($cats->contains('slug', 'fashion-clothing'));
     }
 
     public function test_merchant_subcategories_and_attributes_ajax_endpoints(): void
@@ -193,13 +196,18 @@ class TaxonomyClassificationTest extends TestCase
         $user->assignRole('merchant');
 
         $appliancesCat = Category::where('slug', 'home-appliances')->first();
+        $electronicsCat = Category::where('slug', 'electronics')->first();
         $tvSubcat = Category::where('slug', 'televisions')->first();
 
         // Subcategories endpoint
         $subcatRes = $this->actingAs($user)->getJson("/merchant/products/subcategories/{$appliancesCat->id}");
         $subcatRes->assertStatus(200)
-            ->assertJsonFragment(['slug' => 'televisions'])
+            ->assertJsonFragment(['slug' => 'refrigerators'])
             ->assertJsonFragment(['slug' => 'washing-machines']);
+
+        $electronicsSubcatRes = $this->actingAs($user)->getJson("/merchant/products/subcategories/{$electronicsCat->id}");
+        $electronicsSubcatRes->assertStatus(200)
+            ->assertJsonFragment(['slug' => 'televisions']);
 
         // Attributes endpoint for TV subcategory
         $attrsRes = $this->actingAs($user)->getJson("/merchant/products/category-attributes/{$tvSubcat->id}");

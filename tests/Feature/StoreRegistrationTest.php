@@ -47,7 +47,6 @@ class StoreRegistrationTest extends TestCase
                 'latitude' => 30.049444,
                 'longitude' => 31.248611,
                 'contact_phone' => '+20223910000',
-                'whatsapp_phone' => '+201011112222',
             ]);
 
         $response->assertStatus(201)

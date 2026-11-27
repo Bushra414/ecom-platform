@@ -3,6 +3,7 @@
 namespace App\Modules\Stores\Models;
 
 use App\Modules\Catalog\Models\Category;
+use App\Modules\Catalog\Services\CategoryHierarchyService;
 use App\Modules\Listings\Models\Listing;
 use App\Modules\Merchants\Models\Merchant;
 use App\Modules\Orders\Models\MerchantFinancialLedger;
@@ -10,6 +11,7 @@ use App\Modules\Orders\Models\Suborder;
 use App\Modules\Stores\Enums\StoreStatus;
 use App\Modules\Stores\Enums\StoreVerificationStatus;
 use App\Modules\Stores\Enums\StoreVisibility;
+use App\Modules\Stores\Services\StoreCategoryEligibilityService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -36,7 +38,6 @@ class Store extends Model
         'slug',
         'description',
         'contact_phone',
-        'whatsapp_phone',
         'logo_key',
         'storefront_photo_key',
         'interior_photo_key',
@@ -45,6 +46,7 @@ class Store extends Model
         'status',
         'verification_status',
         'visibility',
+        'category_scope',
     ];
 
     protected $casts = [
@@ -164,6 +166,42 @@ class Store extends Model
 
     public function canAcceptOrders(): bool
     {
-        return $this->isVerified() && $this->status === StoreStatus::Active;
+        return $this->isVerified() && $this->status === StoreStatus::Active && $this->visibility !== 'hidden';
+    }
+
+    /**
+     * Get all allowed category IDs (including all descendant subcategories) for this store.
+     * Strictly bounded by the store type's permitted preset when a store type is assigned.
+     *
+     * @return array<int>
+     */
+    public function getAllowedCategoryIds(): array
+    {
+        return app(StoreCategoryEligibilityService::class)->getAllowedCategoryIdsForStore($this);
+    }
+
+    /**
+     * Resolve all descendant subcategory IDs for a given set of category IDs.
+     *
+     * @param  array<int>  $baseIds
+     * @return array<int>
+     */
+    public function resolveCategoryDescendants(array $baseIds): array
+    {
+        $hierarchy = app(CategoryHierarchyService::class);
+        $all = [];
+        foreach ($baseIds as $id) {
+            $all = array_merge($all, $hierarchy->getDescendantCategoryIds((int) $id, true));
+        }
+
+        return array_values(array_unique($all));
+    }
+
+    /**
+     * Check if a category is allowed for this store.
+     */
+    public function isCategoryAllowed(int|Category|null $category): bool
+    {
+        return app(StoreCategoryEligibilityService::class)->isCategoryAllowedForStore($this, $category);
     }
 }

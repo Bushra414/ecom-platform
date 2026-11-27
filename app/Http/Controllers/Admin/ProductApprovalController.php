@@ -49,7 +49,10 @@ class ProductApprovalController extends Controller
                 $q->where('seller_sku', 'like', "%{$search}%")
                     ->orWhere('public_id', 'like', "%{$search}%")
                     ->orWhereHas('store', function ($sq) use ($search): void {
-                        $sq->where('name', 'like', "%{$search}%");
+                        $sq->where(function ($subQ) use ($search): void {
+                            $subQ->where('name_ar', 'like', "%{$search}%")
+                                ->orWhere('name_en', 'like', "%{$search}%");
+                        });
                     })
                     ->orWhereHas('variant.product', function ($pq) use ($search): void {
                         $pq->where('name_ar', 'like', "%{$search}%")

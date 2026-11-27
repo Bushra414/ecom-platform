@@ -99,10 +99,17 @@ class CartService
                     continue;
                 }
 
-                $existingItem = CartItem::query()
+                $existingItemQuery = CartItem::query()
                     ->where('cart_id', $userCart->id)
-                    ->where('listing_id', $listing->id)
-                    ->first();
+                    ->where('listing_id', $listing->id);
+
+                if (! empty($guestItem->selected_color)) {
+                    $existingItemQuery->where('selected_color', json_encode($guestItem->selected_color));
+                } else {
+                    $existingItemQuery->whereNull('selected_color');
+                }
+
+                $existingItem = $existingItemQuery->first();
 
                 $combinedQty = ($existingItem?->quantity ?? 0) + $guestItem->quantity;
                 $cappedQty = min($combinedQty, $listing->stock_quantity);
@@ -114,7 +121,7 @@ class CartService
                 if ($existingItem !== null) {
                     $existingItem->update([
                         'quantity' => $cappedQty,
-                        'unit_price_snapshot' => (float) $listing->price,
+                        'unit_price_snapshot' => (float) $listing->effective_price,
                     ]);
                 } else {
                     CartItem::create([
@@ -122,7 +129,8 @@ class CartService
                         'listing_id' => $listing->id,
                         'store_id' => $listing->store_id,
                         'quantity' => $cappedQty,
-                        'unit_price_snapshot' => (float) $listing->price,
+                        'unit_price_snapshot' => (float) $listing->effective_price,
+                        'selected_color' => $guestItem->selected_color,
                     ]);
                 }
             }
@@ -136,7 +144,7 @@ class CartService
     /**
      * Add or increment an active listing inside the customer's cart.
      */
-    public function addItem(Cart $cart, Listing $listing, int $quantity = 1): CartItem
+    public function addItem(Cart $cart, Listing $listing, int $quantity = 1, ?array $selectedColor = null): CartItem
     {
         if ($listing->status !== ListingStatus::Active) {
             throw ValidationException::withMessages([
@@ -154,12 +162,18 @@ class CartService
             ]);
         }
 
-        return DB::transaction(function () use ($cart, $listing, $quantity): CartItem {
-            $existing = CartItem::query()
+        return DB::transaction(function () use ($cart, $listing, $quantity, $selectedColor): CartItem {
+            $existingQuery = CartItem::query()
                 ->where('cart_id', $cart->id)
-                ->where('listing_id', $listing->id)
-                ->lockForUpdate()
-                ->first();
+                ->where('listing_id', $listing->id);
+
+            if (! empty($selectedColor)) {
+                $existingQuery->where('selected_color', json_encode($selectedColor));
+            } else {
+                $existingQuery->whereNull('selected_color');
+            }
+
+            $existing = $existingQuery->lockForUpdate()->first();
 
             $targetQuantity = ($existing?->quantity ?? 0) + $quantity;
 
@@ -174,7 +188,7 @@ class CartService
             if ($existing !== null) {
                 $existing->update([
                     'quantity' => $targetQuantity,
-                    'unit_price_snapshot' => (float) $listing->price,
+                    'unit_price_snapshot' => (float) $listing->effective_price,
                 ]);
 
                 return $existing->fresh();
@@ -185,7 +199,8 @@ class CartService
                 'listing_id' => $listing->id,
                 'store_id' => $listing->store_id,
                 'quantity' => $targetQuantity,
-                'unit_price_snapshot' => (float) $listing->price,
+                'unit_price_snapshot' => (float) $listing->effective_price,
+                'selected_color' => $selectedColor,
             ]);
         });
     }
@@ -223,7 +238,7 @@ class CartService
 
         $item->update([
             'quantity' => $quantity,
-            'unit_price_snapshot' => (float) $listing->price,
+            'unit_price_snapshot' => (float) $listing->effective_price,
         ]);
 
         return $item->fresh();
@@ -285,7 +300,7 @@ class CartService
             $lineItems = $storeItems->map(function (CartItem $cartItem) use (&$hasBlockingIssues, &$storeSubtotal, &$totalSubtotal, &$itemCount): array {
                 $listing = $cartItem->listing;
                 $product = $listing?->variant?->product;
-                $livePrice = $listing !== null ? (float) $listing->price : (float) $cartItem->unit_price_snapshot;
+                $livePrice = $listing !== null ? (float) $listing->effective_price : (float) $cartItem->unit_price_snapshot;
                 $snapshotPrice = (float) $cartItem->unit_price_snapshot;
                 $priceChanged = abs($livePrice - $snapshotPrice) > 0.01;
 
@@ -311,6 +326,7 @@ class CartService
                     'cart_item' => $cartItem,
                     'listing' => $listing,
                     'product' => $product,
+                    'selected_color' => $cartItem->selected_color,
                     'quantity' => $cartItem->quantity,
                     'unit_price' => $livePrice,
                     'snapshot_price' => $snapshotPrice,

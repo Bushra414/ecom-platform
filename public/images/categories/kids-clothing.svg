@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <rect width="240" height="240" fill="#F4F6FA"/>
+  <ellipse cx="120" cy="190" rx="66" ry="8" fill="#CBD5E1" opacity="0.55"/>
+  <!-- Hoodie -->
+  <path d="M90 66c0-16 14-26 30-26s30 10 30 26l34 24-14 28-14-6v68H84v-68l-14 6-14-28 34-24z" fill="#FEA619"/>
+  <path d="M100 66c0-10 9-16 20-16s20 6 20 16c0 8-8 14-20 14s-20-6-20-14z" fill="#091426"/>
+  <path d="M96 138h48v24a6 6 0 0 1-6 6h-36a6 6 0 0 1-6-6v-24z" fill="#E89725"/>
+</svg>

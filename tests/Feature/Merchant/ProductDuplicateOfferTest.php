@@ -165,6 +165,7 @@ class ProductDuplicateOfferTest extends TestCase
         [$user, $merchant, $store] = $this->createMerchantWithStore();
         $originalListing = $this->createSampleListing($merchant, $store);
         $category = Category::where('slug', 'smartphones')->firstOrFail();
+        $storageAttr = CategoryAttribute::where('code', 'storage')->first();
 
         // Submit new offer based on duplicated data, changing name, price, and specs to 256GB
         $postData = [
@@ -182,7 +183,7 @@ class ProductDuplicateOfferTest extends TestCase
                 ['name' => 'Blue Titanium', 'hex' => '#2F3C4D'],
             ]),
             'attributes' => [
-                // storage attribute
+                $storageAttr?->id => '256GB',
             ],
             'warranty_type' => 'seller',
             'warranty_months' => 12,

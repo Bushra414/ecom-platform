@@ -22,11 +22,17 @@
             </h1>
         </div>
 
-        <a href="{{ route($lp.'admin.taxonomy.attributes.create') }}"
-           class="px-4 py-2 rounded-xl bg-[#E89725] hover:bg-[#d6861d] text-[#0E1B2E] text-xs font-bold transition shadow-sm flex items-center gap-1.5 self-start sm:self-auto">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-            <span>{{ app()->getLocale() === 'ar' ? 'إضافة خاصية جديدة' : 'New Attribute' }}</span>
-        </a>
+        <div class="flex items-center gap-2 self-start sm:self-auto">
+            <a href="{{ route($lp.'admin.taxonomy.attributes.audit') }}"
+               class="px-4 py-2 rounded-xl bg-[#132238] hover:bg-[#1e3557] border border-[#1e3557] text-white text-xs font-bold transition flex items-center gap-1.5">
+                <span>{{ app()->getLocale() === 'ar' ? 'تدقيق اكتمال المواصفات' : 'Specification Audit' }}</span>
+            </a>
+            <a href="{{ route($lp.'admin.taxonomy.attributes.create') }}"
+               class="px-4 py-2 rounded-xl bg-[#E89725] hover:bg-[#d6861d] text-[#0E1B2E] text-xs font-bold transition shadow-sm flex items-center gap-1.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                <span>{{ app()->getLocale() === 'ar' ? 'إضافة خاصية جديدة' : 'New Attribute' }}</span>
+            </a>
+        </div>
     </div>
 
     @if(session('success'))
@@ -82,6 +88,32 @@
             </a>
         </div>
     </form>
+
+    @if ($selectedCategory && $effectiveAttributes)
+        <div class="bg-[#132238] border border-[#E89725]/40 rounded-xl p-4 space-y-2">
+            <div class="flex items-center justify-between">
+                <h3 class="text-xs font-bold text-white flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-[#E89725]"></span>
+                    <span>{{ app()->getLocale() === 'ar' ? 'المواصفات الفعالة الكاملة (بما فيها الموروثة) لتصنيف:' : 'Effective Inherited Specifications for:' }}</span>
+                    <span class="text-[#E89725]">{{ $selectedCategory->name }}</span>
+                </h3>
+                <span class="text-[11px] text-[#8B9EB7]">{{ $effectiveAttributes->count() }} {{ app()->getLocale() === 'ar' ? 'مواصفة فعالة' : 'effective specs' }}</span>
+            </div>
+            <div class="flex flex-wrap gap-2 pt-2 border-t border-[#1e3557]">
+                @foreach ($effectiveAttributes as $effAttr)
+                    <div class="px-2.5 py-1 rounded-lg bg-[#0E1B2E] border border-[#1e3557] text-xs flex items-center gap-2">
+                        <span class="font-bold text-white">{{ $effAttr->name }}</span>
+                        <span class="font-mono text-[10px] text-[#8B9EB7]">{{ $effAttr->code }}</span>
+                        @if ($effAttr->category_id === $selectedCategory->id)
+                            <span class="px-1.5 py-0.5 rounded bg-[#10B981]/20 text-[#10B981] text-[9px] font-bold">{{ app()->getLocale() === 'ar' ? 'مباشر' : 'Direct' }}</span>
+                        @else
+                            <span class="px-1.5 py-0.5 rounded bg-[#3B82F6]/20 text-[#3B82F6] text-[9px] font-bold">{{ app()->getLocale() === 'ar' ? 'موروث من: ' . ($effAttr->category?->name ?? 'الأب') : 'Inherited' }}</span>
+                        @endif
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    @endif
 
     <div class="bg-[#132238] border border-[#1e3557] rounded-2xl overflow-hidden shadow-sm">
         <div class="overflow-x-auto">

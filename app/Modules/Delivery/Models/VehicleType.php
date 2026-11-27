@@ -74,4 +74,3 @@ class VehicleType extends Model
         return $this->hasMany(DriverVehicle::class);
     }
 }
-

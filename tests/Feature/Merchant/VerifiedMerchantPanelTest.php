@@ -97,7 +97,6 @@ class VerifiedMerchantPanelTest extends TestCase
         $subroutes = [
             '/merchant/onboarding/business',
             '/merchant/onboarding/store',
-            '/merchant/onboarding/listing',
             '/merchant/onboarding/verification',
         ];
 

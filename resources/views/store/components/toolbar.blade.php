@@ -2,7 +2,9 @@
     'pagination',
     'activeFilters' => [],
     'currentSort' => 'featured',
-    'viewMode' => 'grid'
+    'viewMode' => 'grid',
+    'clearUrl' => null,
+    'showRelevance' => false,
 ])
 
 @php
@@ -29,20 +31,27 @@
         <div class="flex items-center justify-between sm:justify-end gap-space-sm">
             <!-- Sort dropdown form -->
             <form method="GET" class="flex items-center gap-1.5" id="sort-form">
-                @foreach (request()->except(['sort', 'page']) as $k => $v)
-                    @if (is_array($v))
-                        @foreach ($v as $subV)
-                            <input type="hidden" name="{{ $k }}[]" value="{{ $subV }}">
-                        @endforeach
-                    @else
-                        <input type="hidden" name="{{ $k }}" value="{{ $v }}">
+                @foreach (\Illuminate\Support\Arr::dot(request()->except(['sort', 'page'])) as $dotKey => $val)
+                    @if ($val !== null && $val !== '' && !is_array($val))
+                        @php
+                            $segments = explode('.', (string) $dotKey);
+                            $inputName = array_shift($segments);
+                            foreach ($segments as $seg) {
+                                $inputName .= '[' . $seg . ']';
+                            }
+                        @endphp
+                        <input type="hidden" name="{{ $inputName }}" value="{{ $val }}">
                     @endif
                 @endforeach
 
                 <label for="sort-select" class="text-xs text-on-surface-variant font-medium hidden md:inline">{{ __('Sort by:') }}</label>
                 <select name="sort" id="sort-select" onchange="this.form.submit()"
                     class="text-xs bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 text-on-surface font-semibold focus:outline-none focus:border-primary">
+                    @if ($showRelevance)
+                        <option value="relevance" {{ $currentSort === 'relevance' ? 'selected' : '' }}>{{ __('Relevance') }}</option>
+                    @endif
                     <option value="featured" {{ $currentSort === 'featured' ? 'selected' : '' }}>{{ __('Featured / Recommended') }}</option>
+                    <option value="best_selling" {{ $currentSort === 'best_selling' ? 'selected' : '' }}>{{ __('Best Selling') }}</option>
                     <option value="price_asc" {{ $currentSort === 'price_asc' ? 'selected' : '' }}>{{ __('Price: Low to High') }}</option>
                     <option value="price_desc" {{ $currentSort === 'price_desc' ? 'selected' : '' }}>{{ __('Price: High to Low') }}</option>
                     <option value="rating_desc" {{ $currentSort === 'rating_desc' ? 'selected' : '' }}>{{ __('Highest Rated') }}</option>
@@ -68,12 +77,51 @@
     <!-- Active Filter Tags / Pills -->
     @php
         $hasActiveAttrs = !empty($activeFilters['attrs']) && is_array($activeFilters['attrs']) && count(array_filter($activeFilters['attrs'])) > 0;
-        $hasActive = !empty($activeFilters['brands']) || !empty($activeFilters['min_price']) || !empty($activeFilters['max_price']) || !empty($activeFilters['express_delivery']) || !empty($activeFilters['condition']) || !empty($activeFilters['warranty']) || $hasActiveAttrs;
+        $hasActiveSubCats = !empty($activeFilters['subcategories']) && is_array($activeFilters['subcategories']) && count($activeFilters['subcategories']) > 0;
+        $hasActiveStores = !empty($activeFilters['stores']) && is_array($activeFilters['stores']) && count($activeFilters['stores']) > 0;
+        $hasActiveMarkets = !empty($activeFilters['markets']) && is_array($activeFilters['markets']) && count($activeFilters['markets']) > 0;
+        $hasActive = !empty($activeFilters['category']) || !empty($activeFilters['brands']) || !empty($activeFilters['min_price']) || !empty($activeFilters['max_price']) || !empty($activeFilters['in_stock']) || !empty($activeFilters['express_delivery']) || !empty($activeFilters['condition']) || !empty($activeFilters['warranty']) || $hasActiveAttrs || $hasActiveSubCats || $hasActiveStores || $hasActiveMarkets;
     @endphp
 
     @if ($hasActive)
         <div class="flex flex-wrap items-center gap-space-xs pt-space-sm mt-space-sm border-t border-surface-container">
             <span class="text-xs text-on-surface-variant font-medium">{{ __('Active filters:') }}</span>
+
+            @if (!empty($activeFilters['category']))
+                <span class="inline-flex items-center gap-1 bg-primary/10 text-primary px-2.5 py-0.5 rounded-full text-xs font-semibold border border-primary/20">
+                    <span>{{ $activeFilters['category'] }}</span>
+                    <a href="{{ request()->fullUrlWithQuery(['category' => null]) }}" class="hover:text-error ms-1 text-sm leading-none">&times;</a>
+                </span>
+            @endif
+
+            @if ($hasActiveSubCats)
+                @foreach ((array) $activeFilters['subcategories'] as $sc)
+                    <span class="inline-flex items-center gap-1 bg-primary/10 text-primary px-2.5 py-0.5 rounded-full text-xs font-semibold border border-primary/20">
+                        <span>{{ $sc }}</span>
+                        <a href="{{ request()->fullUrlWithQuery(['subcategories' => array_values(array_diff((array) $activeFilters['subcategories'], [$sc]))]) }}" class="hover:text-error ms-1 text-sm leading-none">&times;</a>
+                    </span>
+                @endforeach
+            @endif
+
+            @if ($hasActiveStores)
+                @foreach ((array) $activeFilters['stores'] as $st)
+                    <span class="inline-flex items-center gap-1 bg-surface-container px-2.5 py-0.5 rounded-full text-xs text-on-surface font-semibold border border-outline-variant/30">
+                        <span class="material-symbols-outlined text-xs">store</span>
+                        <span>{{ $st }}</span>
+                        <a href="{{ request()->fullUrlWithQuery(['stores' => array_values(array_diff((array) $activeFilters['stores'], [$st]))]) }}" class="hover:text-error ms-1 text-sm leading-none">&times;</a>
+                    </span>
+                @endforeach
+            @endif
+
+            @if ($hasActiveMarkets)
+                @foreach ((array) $activeFilters['markets'] as $mkt)
+                    <span class="inline-flex items-center gap-1 bg-surface-container px-2.5 py-0.5 rounded-full text-xs text-on-surface font-semibold border border-outline-variant/30">
+                        <span class="material-symbols-outlined text-xs">location_on</span>
+                        <span>{{ $mkt }}</span>
+                        <a href="{{ request()->fullUrlWithQuery(['markets' => array_values(array_diff((array) $activeFilters['markets'], [$mkt]))]) }}" class="hover:text-error ms-1 text-sm leading-none">&times;</a>
+                    </span>
+                @endforeach
+            @endif
 
             @if (!empty($activeFilters['brands']))
                 @foreach ((array) $activeFilters['brands'] as $b)
@@ -126,7 +174,7 @@
                 @endforeach
             @endif
 
-            <a href="{{ url()->current() }}" class="text-xs text-error hover:underline font-bold ms-1">
+            <a href="{{ $clearUrl ?? url()->current() }}" class="text-xs text-error hover:underline font-bold ms-1">
                 {{ __('Clear All') }}
             </a>
         </div>

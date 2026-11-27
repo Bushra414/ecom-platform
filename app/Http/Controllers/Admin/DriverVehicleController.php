@@ -102,4 +102,3 @@ class DriverVehicleController extends Controller
             : 'Vehicle suspended.');
     }
 }
-

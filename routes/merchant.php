@@ -3,6 +3,7 @@
 use App\Http\Controllers\Merchant\DashboardController;
 use App\Http\Controllers\Merchant\FinanceController;
 use App\Http\Controllers\Merchant\InventoryController;
+use App\Http\Controllers\Merchant\MerchantDiscountController;
 use App\Http\Controllers\Merchant\OnboardingWebController;
 use App\Http\Controllers\Merchant\OrderController;
 use App\Http\Controllers\Merchant\ProductController;
@@ -32,10 +33,14 @@ Route::prefix('onboarding')
         Route::get('/', [OnboardingWebController::class, 'index']);
         Route::get('/business', [OnboardingWebController::class, 'businessForm'])->name('.business');
         Route::post('/business', [OnboardingWebController::class, 'saveBusiness'])->name('.business.save');
+        Route::get('/phone-otp', [OnboardingWebController::class, 'phoneOtpForm'])->name('.phone_otp');
+        Route::post('/phone-otp', [OnboardingWebController::class, 'verifyPhoneOtp'])->name('.phone_otp.verify');
+        Route::post('/phone-otp/resend', [OnboardingWebController::class, 'resendPhoneOtp'])->name('.phone_otp.resend');
+        Route::get('/email-otp', [OnboardingWebController::class, 'emailOtpForm'])->name('.email_otp');
+        Route::post('/email-otp', [OnboardingWebController::class, 'verifyEmailOtp'])->name('.email_otp.verify');
+        Route::post('/email-otp/resend', [OnboardingWebController::class, 'resendEmailOtp'])->name('.email_otp.resend');
         Route::get('/store', [OnboardingWebController::class, 'storeForm'])->name('.store');
         Route::post('/store', [OnboardingWebController::class, 'saveStore'])->name('.store.save');
-        Route::get('/listing', [OnboardingWebController::class, 'listingForm'])->name('.listing');
-        Route::post('/listing', [OnboardingWebController::class, 'saveListing'])->name('.listing.save');
         Route::get('/verification', [OnboardingWebController::class, 'verificationForm'])->name('.verification');
         Route::post('/verification', [OnboardingWebController::class, 'saveVerification'])->name('.verification.save');
     });
@@ -52,6 +57,7 @@ Route::prefix('products')->name('products.')->group(function (): void {
     Route::get('/{listing}/edit', [ProductController::class, 'edit'])->name('edit');
     Route::get('/{listing}/duplicate', [ProductController::class, 'duplicate'])->name('duplicate');
     Route::put('/{listing}', [ProductController::class, 'update'])->name('update');
+    Route::post('/{listing}/toggle-status', [ProductController::class, 'toggleStatus'])->name('toggle_status');
 });
 
 // 2. Branch Inventory & Movement Audit
@@ -77,9 +83,23 @@ Route::prefix('stores')->name('stores.')->group(function (): void {
     Route::get('/{store}/edit', [StoreController::class, 'edit'])->name('edit');
     Route::put('/{store}', [StoreController::class, 'update'])->name('update');
     Route::post('/{store}/switch', [StoreController::class, 'switch'])->name('switch');
+    Route::post('/{store}/deactivate', [StoreController::class, 'deactivate'])->name('deactivate');
+    Route::post('/{store}/activate', [StoreController::class, 'activate'])->name('activate');
+    Route::get('/{store}/photos/{type}', [StoreController::class, 'photo'])->name('photo');
 });
 
-// 5. Finance & Settlements
+// 5. Discounts & Special Offers Management
+Route::prefix('discounts')->name('discounts.')->group(function (): void {
+    Route::get('/', [MerchantDiscountController::class, 'index'])->name('index');
+    Route::get('/create', [MerchantDiscountController::class, 'create'])->name('create');
+    Route::post('/', [MerchantDiscountController::class, 'store'])->name('store');
+    Route::get('/{discount}/edit', [MerchantDiscountController::class, 'edit'])->name('edit');
+    Route::put('/{discount}', [MerchantDiscountController::class, 'update'])->name('update');
+    Route::post('/{discount}/toggle-status', [MerchantDiscountController::class, 'toggleStatus'])->name('toggle_status');
+    Route::delete('/{discount}', [MerchantDiscountController::class, 'destroy'])->name('destroy');
+});
+
+// 6. Finance & Settlements
 Route::prefix('finance')->name('finance.')->group(function (): void {
     Route::get('/', [FinanceController::class, 'index'])->name('index');
 });

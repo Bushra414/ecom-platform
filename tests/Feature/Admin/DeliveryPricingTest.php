@@ -4,7 +4,6 @@ namespace Tests\Feature\Admin;
 
 use App\Models\User;
 use App\Modules\Delivery\Enums\FuelType;
-use App\Modules\Delivery\Models\DeliveryPriceEstimate;
 use App\Modules\Delivery\Models\DeliveryPricingConfig;
 use App\Modules\Delivery\Models\VehicleType;
 use App\Services\Delivery\PricingCalculatorService;
@@ -17,6 +16,7 @@ class DeliveryPricingTest extends TestCase
     use RefreshDatabase;
 
     private User $admin;
+
     private VehicleType $motorcycle;
 
     protected function setUp(): void
@@ -231,4 +231,3 @@ class DeliveryPricingTest extends TestCase
         $response->assertSee('10');
     }
 }
-

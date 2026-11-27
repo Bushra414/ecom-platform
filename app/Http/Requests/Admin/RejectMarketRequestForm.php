@@ -21,4 +21,3 @@ class RejectMarketRequestForm extends FormRequest
         ];
     }
 }
-

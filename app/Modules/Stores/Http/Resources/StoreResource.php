@@ -24,7 +24,6 @@ class StoreResource extends JsonResource
             'slug' => $this->slug,
             'description' => $this->description,
             'contact_phone' => $this->contact_phone,
-            'whatsapp_phone' => $this->whatsapp_phone,
             'status' => $this->status?->value,
             'visibility' => $this->visibility?->value,
             'market' => $this->whenLoaded('market', fn () => new MarketResource($this->market)),

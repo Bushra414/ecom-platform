@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <rect width="240" height="240" fill="#F4F6FA"/>
+  <ellipse cx="120" cy="192" rx="68" ry="8" fill="#CBD5E1" opacity="0.55"/>
+  <!-- Jacket / Shirt -->
+  <path d="M88 54l32 14 32-14 34 26-16 32-16-8v80H86v-80l-16 8-16-32 34-26z" fill="#091426"/>
+  <path d="M104 56l16 26 16-26" fill="#FFFFFF"/>
+  <line x1="120" y1="82" x2="120" y2="184" stroke="#1E3A8A" stroke-width="2.5"/>
+  <circle cx="120" cy="102" r="2.5" fill="#FEA619"/>
+  <circle cx="120" cy="124" r="2.5" fill="#FEA619"/>
+  <circle cx="120" cy="146" r="2.5" fill="#FEA619"/>
+</svg>

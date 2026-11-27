@@ -145,7 +145,7 @@
                                     @endfor
                                 </div>
                                 @if($review->product)
-                                    <a href="{{ route($lp.'products.show', $review->product->public_id) }}" class="text-sm font-semibold text-white hover:text-[#E89725] transition-colors">
+                                    <a href="{{ route($lp.'products.show', $review->product->url_slug) }}" class="text-sm font-semibold text-white hover:text-[#E89725] transition-colors">
                                         {{ $productName }}
                                     </a>
                                 @endif

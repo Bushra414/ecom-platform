@@ -25,9 +25,9 @@ readonly class RegisterUserData
         }
 
         $notifications = [
-            'whatsapp_orders' => $request->has('whatsapp_orders') ? $request->boolean('whatsapp_orders') : true,
+            'in_app_orders' => $request->has('in_app_orders') ? $request->boolean('in_app_orders') : true,
             'sms_delivery' => $request->has('sms_delivery') ? $request->boolean('sms_delivery') : true,
-            'whatsapp_deals' => $request->boolean('whatsapp_deals'),
+            'in_app_deals' => $request->boolean('in_app_deals'),
             'email_invoices' => true,
             'price_drop_alerts' => true,
         ];

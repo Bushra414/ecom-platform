@@ -11,6 +11,7 @@
     $price = number_format($product['price']);
     $origPrice = !empty($product['original_price']) ? number_format($product['original_price']) : null;
     $productPublicId = $product['public_id'] ?? null;
+    $productRouteKey = $product['slug'] ?? $productPublicId;
     $listingPublicId = $product['listing_id'] ?? null;
 @endphp
 
@@ -47,7 +48,13 @@
         @endif
 
         <!-- Product Image -->
-        <img src="{{ $product['image'] }}" alt="{{ $title }}" class="w-full h-full object-contain mix-blend-multiply group-hover:scale-105 transition-transform duration-300" loading="lazy">
+        @if($productRouteKey)
+            <a href="{{ route($lp.'products.show', $productRouteKey) }}" class="w-full h-full flex items-center justify-center">
+                <img src="{{ $product['image'] }}" alt="{{ $title }}" class="w-full h-full object-contain mix-blend-multiply group-hover:scale-105 transition-transform duration-300" loading="lazy">
+            </a>
+        @else
+            <img src="{{ $product['image'] }}" alt="{{ $title }}" class="w-full h-full object-contain mix-blend-multiply group-hover:scale-105 transition-transform duration-300" loading="lazy">
+        @endif
     </div>
 
     <!-- Card Content Details -->
@@ -55,7 +62,14 @@
         <div>
             <!-- Brand & Express Tag -->
             <div class="flex items-center justify-between gap-1 text-body-sm text-on-surface-variant">
-                <span class="font-semibold text-primary uppercase text-[11px] tracking-wider">{{ $product['brand'] }}</span>
+                @if (!empty($product['brand_slug']))
+                    <a href="{{ route($lp.'brands.show', ['slug' => $product['brand_slug']]) }}"
+                       class="font-semibold text-primary hover:text-[#FEA619] uppercase text-[11px] tracking-wider transition-colors">
+                        {{ $product['brand'] }}
+                    </a>
+                @else
+                    <span class="font-semibold text-primary uppercase text-[11px] tracking-wider">{{ $product['brand'] }}</span>
+                @endif
                 @if (!empty($product['express_delivery']))
                     <span class="inline-flex items-center gap-0.5 text-secondary font-bold text-[10px]">
                         <span class="material-symbols-outlined text-xs">local_shipping</span>Shaabyati Express
@@ -65,7 +79,13 @@
 
             <!-- Product Title -->
             <h3 class="font-headline-sm text-headline-sm text-on-surface line-clamp-2 mt-1 hover:text-primary transition-colors cursor-pointer" title="{{ $title }}">
-                {{ $title }}
+                @if($productRouteKey)
+                    <a href="{{ route($lp.'products.show', $productRouteKey) }}" class="hover:text-primary transition-colors">
+                        {{ $title }}
+                    </a>
+                @else
+                    {{ $title }}
+                @endif
             </h3>
 
             <!-- Star Rating & Review Count -->
@@ -76,6 +96,38 @@
                 <span class="font-bold text-xs text-on-surface">{{ number_format($product['rating'], 1) }}</span>
                 <span class="text-xs text-outline">({{ $product['review_count'] }})</span>
             </div>
+
+            <!-- Merchant & Commercial District Attribution -->
+            @if(!empty($product['store_name']) || !empty($product['store']))
+                @php
+                    $cardStoreName = $product['store_name'] ?? ($product['store']['name'] ?? null);
+                    $cardStoreSlug = $product['store_slug'] ?? ($product['store']['slug'] ?? null);
+                    $cardDistName = $product['district_name'] ?? ($product['store']['district'] ?? null);
+                    $cardDistSlug = $product['district_slug'] ?? ($product['store']['district_slug'] ?? null);
+                @endphp
+                @if($cardStoreName)
+                    <div class="text-[11px] text-on-surface-variant flex items-center gap-1 mt-1 truncate">
+                        <span class="material-symbols-outlined text-[13px] text-[#E89725]">storefront</span>
+                        @if($cardStoreSlug)
+                            <a href="{{ route($lp.'shops.show', ['slug' => $cardStoreSlug]) }}" class="hover:text-primary hover:underline truncate font-medium">
+                                {{ $cardStoreName }}
+                            </a>
+                        @else
+                            <span class="truncate font-medium">{{ $cardStoreName }}</span>
+                        @endif
+                        @if($cardDistName)
+                            <span class="text-outline">•</span>
+                            @if($cardDistSlug)
+                                <a href="{{ route($lp.'districts.show', ['slug' => $cardDistSlug]) }}" class="hover:text-primary hover:underline text-outline truncate">
+                                    {{ $cardDistName }}
+                                </a>
+                            @else
+                                <span class="text-outline truncate">{{ $cardDistName }}</span>
+                            @endif
+                        @endif
+                    </div>
+                @endif
+            @endif
         </div>
 
         <div class="pt-space-sm border-t border-surface-container mt-space-sm">

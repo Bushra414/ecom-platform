@@ -19,4 +19,3 @@ enum VehicleVerificationStatus: string
         };
     }
 }
-

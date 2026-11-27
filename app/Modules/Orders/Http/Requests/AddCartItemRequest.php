@@ -20,6 +20,9 @@ class AddCartItemRequest extends FormRequest
             'listing_id' => ['required', 'string', 'exists:listings,public_id'],
             'quantity' => ['sometimes', 'integer', 'min:1', 'max:99'],
             'redirect_to_checkout' => ['sometimes', 'boolean'],
+            'selected_color' => ['nullable', 'array'],
+            'selected_color.name' => ['nullable', 'string', 'max:100'],
+            'selected_color.hex' => ['nullable', 'string', 'max:20'],
         ];
     }
 }

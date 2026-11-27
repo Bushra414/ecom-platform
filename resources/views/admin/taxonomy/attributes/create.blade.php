@@ -76,6 +76,33 @@
                 </div>
 
                 <div>
+                    <label class="block text-xs font-semibold text-[#8B9EB7] mb-1.5">{{ app()->getLocale() === 'ar' ? 'مجموعة المواصفة (بالإنجليزية)' : 'Spec Group (English)' }}</label>
+                    <input type="text" name="spec_group_en" value="{{ old('spec_group_en') }}" placeholder="e.g. Display, Performance, Battery"
+                           class="w-full px-3.5 py-2.5 rounded-xl bg-[#0E1B2E] border border-[#1e3557] text-white text-sm focus:border-[#E89725] outline-none">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-[#8B9EB7] mb-1.5">{{ app()->getLocale() === 'ar' ? 'مجموعة المواصفة (بالعربية)' : 'Spec Group (Arabic)' }}</label>
+                    <input type="text" name="spec_group_ar" value="{{ old('spec_group_ar') }}" placeholder="مثال: الشاشة، الأداء، البطارية"
+                           class="w-full px-3.5 py-2.5 rounded-xl bg-[#0E1B2E] border border-[#1e3557] text-white text-sm focus:border-[#E89725] outline-none">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-[#8B9EB7] mb-1.5">{{ app()->getLocale() === 'ar' ? 'مستوى الإلزام' : 'Requirement Level' }}</label>
+                    <select name="requirement_level" class="w-full px-3.5 py-2.5 rounded-xl bg-[#0E1B2E] border border-[#1e3557] text-white text-sm focus:border-[#E89725] outline-none">
+                        <option value="optional" {{ old('requirement_level', 'optional') === 'optional' ? 'selected' : '' }}>{{ app()->getLocale() === 'ar' ? 'اختياري (Optional)' : 'Optional' }}</option>
+                        <option value="recommended" {{ old('requirement_level') === 'recommended' ? 'selected' : '' }}>{{ app()->getLocale() === 'ar' ? 'موصى به (Recommended)' : 'Recommended' }}</option>
+                        <option value="required" {{ old('requirement_level') === 'required' ? 'selected' : '' }}>{{ app()->getLocale() === 'ar' ? 'إلزامي (Required)' : 'Required' }}</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-[#8B9EB7] mb-1.5">{{ app()->getLocale() === 'ar' ? 'ترتيب المجموعة' : 'Spec Group Order' }}</label>
+                    <input type="number" name="spec_group_order" value="{{ old('spec_group_order', 0) }}" min="0"
+                           class="w-full px-3.5 py-2.5 rounded-xl bg-[#0E1B2E] border border-[#1e3557] text-white text-sm focus:border-[#E89725] outline-none">
+                </div>
+
+                <div>
                     <label class="block text-xs font-semibold text-[#8B9EB7] mb-1.5">{{ app()->getLocale() === 'ar' ? 'وحدة القياس (إن وجدت)' : 'Unit (Optional)' }}</label>
                     <input type="text" name="unit" value="{{ old('unit') }}" placeholder="e.g. inch, kg, Liters, RPM, Hz, years"
                            class="w-full px-3.5 py-2.5 rounded-xl bg-[#0E1B2E] border border-[#1e3557] text-white text-sm focus:border-[#E89725] outline-none">

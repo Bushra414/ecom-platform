@@ -14,13 +14,11 @@
     <!-- Column 1: Main Stage Wizard Form (8 cols / 67%) -->
     <div class="lg:col-span-8 space-y-6">
 
-        <!-- Stepper Header -->
-        <div class="space-y-1.5">
-            <div class="flex items-center gap-2 text-xs text-[#FEA619] font-bold uppercase tracking-wider">
-                <span class="px-2 py-0.5 rounded bg-[#FEA619]/10 border border-[#FEA619]/20">{{ __('merchant.onboarding.verification.stepper_stage') }}</span>
-                <span class="text-slate-500">·</span>
-                <span class="text-slate-300">{{ __('merchant.onboarding.verification.stepper_title') }}</span>
-            </div>
+        <!-- Interactive Multi-Step Stepper Navigation -->
+        @include('merchant.onboarding.partials.stepper', ['currentStep' => 3, 'merchant' => $merchant])
+
+        <!-- Stage Header -->
+        <div class="space-y-1">
             <h1 class="text-xl sm:text-2xl font-bold text-white tracking-tight">
                 {{ __('merchant.onboarding.verification.heading') }}
             </h1>
@@ -29,62 +27,63 @@
             </p>
         </div>
 
-        <!-- Verification Status Banner -->
-        <div class="p-4 sm:p-5 rounded-2xl border flex items-center justify-between gap-4 {{ match($status) {
-            'approved' => 'bg-emerald-950/40 border-emerald-500/40 text-emerald-200',
-            'pending' => 'bg-sky-950/40 border-sky-500/40 text-sky-200',
-            'needs_changes' => 'bg-amber-950/40 border-amber-500/40 text-amber-200',
-            'rejected' => 'bg-rose-950/40 border-rose-500/40 text-rose-200',
-            default => 'bg-[#081628] border-[#1A304E] text-slate-300',
-        } }}">
-            <div class="flex items-center gap-3.5">
-                <span class="material-symbols-outlined text-2xl sm:text-3xl {{ match($status) {
-                    'approved' => 'text-emerald-400',
-                    'pending' => 'text-sky-400',
-                    'needs_changes' => 'text-amber-400',
-                    'rejected' => 'text-rose-400',
-                    default => 'text-slate-400',
-                } }}">
-                    {{ match($status) {
-                        'approved' => 'verified_user',
-                        'pending' => 'schedule',
-                        'needs_changes' => 'edit_document',
-                        'rejected' => 'cancel',
-                        default => 'help_outline',
-                    } }}
-                </span>
-                <div>
-                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">{{ __('merchant.onboarding.verification.status_label') }}</h3>
-                    <p class="text-sm font-bold text-white mt-0.5">
-                        {{ __('merchant.onboarding.verification.status_' . $status) }}
-                    </p>
+        <!-- Verification Status Banner & Failed Stage Alerts -->
+        @if($status === 'needs_changes')
+            <div class="bg-amber-950/60 border border-amber-500/50 rounded-2xl p-5 space-y-3 text-amber-200 shadow-md">
+                <div class="flex items-start gap-3">
+                    <span class="material-symbols-outlined text-amber-400 text-2xl flex-shrink-0 mt-0.5">edit_document</span>
+                    <div class="space-y-1">
+                        <h3 class="text-sm font-bold text-white">{{ __('merchant.onboarding.verification.needs_changes_banner_title') }}</h3>
+                        <p class="text-xs text-amber-200/90 leading-relaxed">{{ __('merchant.onboarding.verification.needs_changes_banner_desc') }}</p>
+                    </div>
                 </div>
+                @if($reviews->isNotEmpty() && $reviews->first()->reason)
+                    <div class="bg-[#0B1B30] border border-amber-500/30 rounded-xl p-3.5 text-xs text-slate-200 space-y-1">
+                        <span class="text-[11px] font-bold text-[#FEA619] uppercase tracking-wider block">{{ __('merchant.onboarding.hub.m3_reviewer_feedback') }}</span>
+                        <p class="text-xs text-white leading-relaxed">{{ $reviews->first()->reason }}</p>
+                    </div>
+                @endif
             </div>
-        </div>
-
-        <!-- Reviewer Feedback / History (if changes requested) -->
-        @if($reviews->isNotEmpty())
-            <div class="bg-[#081628] border border-[#1A304E] rounded-2xl p-5 space-y-3 shadow-sm">
-                <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
-                    <span class="material-symbols-outlined text-sm text-[#FEA619]">rate_review</span>
-                    <span>{{ __('merchant.onboarding.verification.review_history_title') }}</span>
-                </h3>
-                <div class="divide-y divide-[#1A304E]">
-                    @foreach($reviews as $rev)
-                        <div class="py-3 space-y-1 text-xs">
-                            <div class="flex items-center justify-between">
-                                <span class="font-bold text-white capitalize">
-                                    {{ $rev->decision === 'needs_changes' ? __('merchant.onboarding.verification.decision_needs_changes') : ($rev->decision === 'approved' ? __('merchant.onboarding.verification.decision_approved') : $rev->decision) }}
-                                </span>
-                                <span class="text-slate-400 text-[11px] font-latin">{{ $rev->created_at?->diffForHumans() }}</span>
-                            </div>
-                            @if($rev->reason)
-                                <p class="text-slate-200 bg-[#0B1B30] p-3 rounded-xl border border-[#1A304E] text-xs leading-relaxed">
-                                    {{ $rev->reason }}
-                                </p>
-                            @endif
-                        </div>
-                    @endforeach
+        @elseif($status === 'rejected')
+            <div class="bg-rose-950/60 border border-rose-500/50 rounded-2xl p-5 space-y-3 text-rose-200 shadow-md">
+                <div class="flex items-start gap-3">
+                    <span class="material-symbols-outlined text-rose-400 text-2xl flex-shrink-0 mt-0.5">cancel</span>
+                    <div class="space-y-1">
+                        <h3 class="text-sm font-bold text-white">{{ __('merchant.onboarding.verification.rejected_banner_title') }}</h3>
+                        <p class="text-xs text-rose-200/90 leading-relaxed">{{ __('merchant.onboarding.verification.rejected_banner_desc') }}</p>
+                    </div>
+                </div>
+                @if($reviews->isNotEmpty() && $reviews->first()->reason)
+                    <div class="bg-[#0B1B30] border border-rose-500/30 rounded-xl p-3.5 text-xs text-slate-200 space-y-1">
+                        <span class="text-[11px] font-bold text-rose-400 uppercase tracking-wider block">{{ __('merchant.onboarding.hub.m3_reviewer_feedback') }}</span>
+                        <p class="text-xs text-white leading-relaxed">{{ $reviews->first()->reason }}</p>
+                    </div>
+                @endif
+            </div>
+        @else
+            <div class="p-4 sm:p-5 rounded-2xl border flex items-center justify-between gap-4 {{ match($status) {
+                'approved' => 'bg-emerald-950/40 border-emerald-500/40 text-emerald-200',
+                'pending' => 'bg-sky-950/40 border-sky-500/40 text-sky-200',
+                default => 'bg-[#081628] border-[#1A304E] text-slate-300',
+            } }}">
+                <div class="flex items-center gap-3.5">
+                    <span class="material-symbols-outlined text-2xl sm:text-3xl {{ match($status) {
+                        'approved' => 'text-emerald-400',
+                        'pending' => 'text-sky-400',
+                        default => 'text-slate-400',
+                    } }}">
+                        {{ match($status) {
+                            'approved' => 'verified_user',
+                            'pending' => 'schedule',
+                            default => 'help_outline',
+                        } }}
+                    </span>
+                    <div>
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">{{ __('merchant.onboarding.verification.status_label') }}</h3>
+                        <p class="text-sm font-bold text-white mt-0.5">
+                            {{ __('merchant.onboarding.verification.status_' . $status) }}
+                        </p>
+                    </div>
                 </div>
             </div>
         @endif
@@ -94,105 +93,130 @@
             <form action="{{ route($lp.'merchant.onboarding.verification.save') }}" method="POST" enctype="multipart/form-data" class="space-y-6">
                 @csrf
 
-                <!-- 2x2 Bento KYC Vault Grid -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-
-                    <!-- Document 1: National ID Card -->
-                    <div class="p-4 rounded-xl border border-[#1A304E] bg-[#0B1B30] space-y-2.5">
-                        <div class="flex items-center justify-between">
-                            <div class="flex items-center gap-2">
-                                <div class="w-8 h-8 rounded-lg bg-[#081628] flex items-center justify-center text-[#FEA619]">
-                                    <span class="material-symbols-outlined text-lg">badge</span>
-                                </div>
-                                <div>
-                                    <h4 class="text-xs font-bold text-white">{{ __('merchant.onboarding.verification.doc_national_id_title') }} <span class="text-rose-500">*</span></h4>
-                                    <span class="text-[10px] text-slate-400">{{ __('merchant.onboarding.verification.doc_national_id_hint') }}</span>
-                                </div>
+                <!-- Progressive Compliance: Primary Fast-Track National ID Card Block -->
+                <div class="p-5 rounded-2xl border border-[#FEA619]/30 bg-[#0B1B30] space-y-3.5 relative overflow-hidden shadow-sm">
+                    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-[#FEA619]/15 border border-[#FEA619]/30 flex items-center justify-center text-[#FEA619] flex-shrink-0">
+                                <span class="material-symbols-outlined text-xl">badge</span>
                             </div>
-                            <span class="text-[10px] px-2 py-0.5 rounded bg-[#10243E] text-slate-300 border border-[#1A304E]">{{ __('merchant.onboarding.verification.doc_national_id_badge') }}</span>
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <h3 class="text-sm font-bold text-white">{{ __('merchant.onboarding.verification.doc_national_id_title') }} <span class="text-rose-500">*</span></h3>
+                                    <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 font-bold">
+                                        {{ __('merchant.onboarding.verification.doc_national_id_fasttrack_badge') }}
+                                    </span>
+                                </div>
+                                <span class="text-[11px] text-slate-400">{{ __('merchant.onboarding.verification.doc_national_id_hint') }}</span>
+                            </div>
                         </div>
-                        <p class="text-[11px] text-slate-400 leading-snug">
-                            {{ __('merchant.onboarding.verification.doc_national_id_desc') }}
-                        </p>
+                        <span class="text-[10px] px-2.5 py-1 rounded-md bg-[#10243E] text-slate-300 border border-[#1A304E] font-medium self-start sm:self-auto">
+                            {{ __('merchant.onboarding.verification.doc_national_id_badge') }}
+                        </span>
+                    </div>
+
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        {{ __('merchant.onboarding.verification.doc_national_id_fasttrack_desc') }}
+                    </p>
+
+                    <div class="pt-1">
                         <input type="file"
                                name="national_id_file"
                                id="national_id_file"
                                accept=".pdf,.jpg,.jpeg,.png"
-                               class="w-full text-[11px] text-slate-400 file:mr-2 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-[11px] file:font-bold file:bg-[#10243E] file:text-slate-200 hover:file:bg-[#FEA619] hover:file:text-[#051424]">
+                               class="w-full text-xs text-slate-400 file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-[#10243E] file:text-slate-200 hover:file:bg-[#FEA619] hover:file:text-[#051424] cursor-pointer">
+                        @error('national_id_file')
+                            <p class="text-xs text-rose-400 mt-1 flex items-center gap-1">
+                                <span class="material-symbols-outlined text-sm">error</span>
+                                <span>{{ $message }}</span>
+                            </p>
+                        @enderror
                     </div>
+                </div>
 
-                    <!-- Document 2: Commercial Register -->
-                    <div class="p-4 rounded-xl border border-[#1A304E] bg-[#0B1B30] space-y-2.5">
-                        <div class="flex items-center justify-between">
-                            <div class="flex items-center gap-2">
-                                <div class="w-8 h-8 rounded-lg bg-[#081628] flex items-center justify-center text-[#FEA619]">
-                                    <span class="material-symbols-outlined text-lg">description</span>
-                                </div>
-                                <div>
-                                    <h4 class="text-xs font-bold text-white">{{ __('merchant.onboarding.verification.doc_cr_title') }}</h4>
-                                    <span class="text-[10px] text-slate-400">{{ __('merchant.onboarding.verification.doc_cr_hint') }}</span>
-                                </div>
+                @php
+                    $hasOptionalErrors = $errors->has('commercial_register_file') || $errors->has('tax_card_file') || $errors->has('other_file');
+                    $hasOptionalOld = old('commercial_register_file') || old('tax_card_file') || old('other_file');
+                    $isOptionalOpen = $hasOptionalErrors || $hasOptionalOld;
+                @endphp
+
+                <!-- Progressive Accordion: Unlock Higher Limits & Optional Compliance Docs -->
+                <div class="rounded-2xl border border-[#1A304E] bg-[#0B1B30]/60 overflow-hidden">
+                    <button type="button"
+                            onclick="toggleOptionalDocsAccordion()"
+                            class="w-full p-4 sm:p-5 flex items-center justify-between text-right rtl:text-right ltr:text-left hover:bg-[#10243E]/40 transition-colors cursor-pointer select-none">
+                        <div class="flex items-center gap-3">
+                            <div class="w-8 h-8 rounded-lg bg-[#10243E] flex items-center justify-center text-slate-300 flex-shrink-0">
+                                <span class="material-symbols-outlined text-lg">verified</span>
                             </div>
-                            <span class="text-[10px] px-2 py-0.5 rounded bg-[#10243E] text-[#FEA619] border border-[#1A304E]">{{ __('merchant.onboarding.verification.doc_cr_badge') }}</span>
-                        </div>
-                        <p class="text-[11px] text-slate-400 leading-snug">
-                            {{ __('merchant.onboarding.verification.doc_cr_desc') }}
-                        </p>
-                        <input type="file"
-                               name="commercial_register_file"
-                               id="commercial_register_file"
-                               accept=".pdf,.jpg,.jpeg,.png"
-                               class="w-full text-[11px] text-slate-400 file:mr-2 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-[11px] file:font-bold file:bg-[#10243E] file:text-slate-200 hover:file:bg-[#FEA619] hover:file:text-[#051424]">
-                    </div>
-
-                    <!-- Document 3: Tax Card -->
-                    <div class="p-4 rounded-xl border border-[#1A304E] bg-[#0B1B30] space-y-2.5">
-                        <div class="flex items-center justify-between">
-                            <div class="flex items-center gap-2">
-                                <div class="w-8 h-8 rounded-lg bg-[#081628] flex items-center justify-center text-[#FEA619]">
-                                    <span class="material-symbols-outlined text-lg">receipt_long</span>
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <h4 class="text-xs sm:text-sm font-bold text-white">{{ __('merchant.onboarding.verification.optional_accordion_title') }}</h4>
+                                    <span class="text-[10px] px-2 py-0.5 rounded bg-[#10243E] text-[#FEA619] border border-[#1A304E] font-medium hidden sm:inline">
+                                        {{ __('merchant.onboarding.verification.optional_accordion_badge') }}
+                                    </span>
                                 </div>
-                                <div>
-                                    <h4 class="text-xs font-bold text-white">{{ __('merchant.onboarding.verification.doc_tax_title') }}</h4>
-                                    <span class="text-[10px] text-slate-400">{{ __('merchant.onboarding.verification.doc_tax_hint') }}</span>
-                                </div>
+                                <span class="text-[11px] text-slate-400 block mt-0.5">{{ __('merchant.onboarding.verification.optional_accordion_subtitle') }}</span>
                             </div>
-                            <span class="text-[10px] px-2 py-0.5 rounded bg-[#10243E] text-slate-300 border border-[#1A304E]">{{ __('merchant.onboarding.verification.doc_tax_badge') }}</span>
                         </div>
-                        <p class="text-[11px] text-slate-400 leading-snug">
-                            {{ __('merchant.onboarding.verification.doc_tax_desc') }}
-                        </p>
-                        <input type="file"
-                               name="tax_card_file"
-                               id="tax_card_file"
-                               accept=".pdf,.jpg,.jpeg,.png"
-                               class="w-full text-[11px] text-slate-400 file:mr-2 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-[11px] file:font-bold file:bg-[#10243E] file:text-slate-200 hover:file:bg-[#FEA619] hover:file:text-[#051424]">
-                    </div>
+                        <span id="optional-accordion-icon" class="material-symbols-outlined text-slate-400 transition-transform duration-200 {{ $isOptionalOpen ? 'rotate-180' : '' }}">
+                            expand_more
+                        </span>
+                    </button>
 
-                    <!-- Document 4: Shop Lease or Utility Bill -->
-                    <div class="p-4 rounded-xl border border-[#1A304E] bg-[#0B1B30] space-y-2.5">
-                        <div class="flex items-center justify-between">
-                            <div class="flex items-center gap-2">
-                                <div class="w-8 h-8 rounded-lg bg-[#081628] flex items-center justify-center text-[#FEA619]">
-                                    <span class="material-symbols-outlined text-lg">store</span>
+                    <div id="optional-docs-body" class="{{ $isOptionalOpen ? '' : 'hidden' }} p-4 sm:p-5 border-t border-[#1A304E] space-y-4 bg-[#081628]/60">
+                        <p class="text-xs text-slate-300 leading-relaxed">
+                            {{ __('merchant.onboarding.verification.optional_accordion_desc') }}
+                        </p>
+
+                        <!-- Optional 1: Commercial Register -->
+                        <div class="p-3.5 rounded-xl border border-[#1A304E] bg-[#0B1B30] space-y-2">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center gap-2">
+                                    <span class="material-symbols-outlined text-base text-[#FEA619]">description</span>
+                                    <h5 class="text-xs font-bold text-white">{{ __('merchant.onboarding.verification.doc_cr_title') }}</h5>
                                 </div>
-                                <div>
-                                    <h4 class="text-xs font-bold text-white">{{ __('merchant.onboarding.verification.doc_other_title') }}</h4>
-                                    <span class="text-[10px] text-slate-400">{{ __('merchant.onboarding.verification.doc_other_hint') }}</span>
-                                </div>
+                                <span class="text-[10px] text-slate-400">{{ __('merchant.onboarding.verification.doc_cr_hint') }}</span>
                             </div>
-                            <span class="text-[10px] px-2 py-0.5 rounded bg-[#10243E] text-slate-300 border border-[#1A304E]">{{ __('merchant.onboarding.verification.doc_other_badge') }}</span>
+                            <input type="file"
+                                   name="commercial_register_file"
+                                   id="commercial_register_file"
+                                   accept=".pdf,.jpg,.jpeg,.png"
+                                   class="w-full text-xs text-slate-400 file:mr-2 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-[11px] file:font-bold file:bg-[#10243E] file:text-slate-200 hover:file:bg-[#FEA619] hover:file:text-[#051424]">
                         </div>
-                        <p class="text-[11px] text-slate-400 leading-snug">
-                            {{ __('merchant.onboarding.verification.doc_other_desc') }}
-                        </p>
-                        <input type="file"
-                               name="other_file"
-                               id="other_file"
-                               accept=".pdf,.jpg,.jpeg,.png"
-                               class="w-full text-[11px] text-slate-400 file:mr-2 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-[11px] file:font-bold file:bg-[#10243E] file:text-slate-200 hover:file:bg-[#FEA619] hover:file:text-[#051424]">
-                    </div>
 
+                        <!-- Optional 2: Tax Card -->
+                        <div class="p-3.5 rounded-xl border border-[#1A304E] bg-[#0B1B30] space-y-2">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center gap-2">
+                                    <span class="material-symbols-outlined text-base text-[#FEA619]">receipt_long</span>
+                                    <h5 class="text-xs font-bold text-white">{{ __('merchant.onboarding.verification.doc_tax_title') }}</h5>
+                                </div>
+                                <span class="text-[10px] text-slate-400">{{ __('merchant.onboarding.verification.doc_tax_hint') }}</span>
+                            </div>
+                            <input type="file"
+                                   name="tax_card_file"
+                                   id="tax_card_file"
+                                   accept=".pdf,.jpg,.jpeg,.png"
+                                   class="w-full text-xs text-slate-400 file:mr-2 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-[11px] file:font-bold file:bg-[#10243E] file:text-slate-200 hover:file:bg-[#FEA619] hover:file:text-[#051424]">
+                        </div>
+
+                        <!-- Optional 3: Premises Lease or Utility -->
+                        <div class="p-3.5 rounded-xl border border-[#1A304E] bg-[#0B1B30] space-y-2">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center gap-2">
+                                    <span class="material-symbols-outlined text-base text-[#FEA619]">store</span>
+                                    <h5 class="text-xs font-bold text-white">{{ __('merchant.onboarding.verification.doc_other_title') }}</h5>
+                                </div>
+                                <span class="text-[10px] text-slate-400">{{ __('merchant.onboarding.verification.doc_other_hint') }}</span>
+                            </div>
+                            <input type="file"
+                                   name="other_file"
+                                   id="other_file"
+                                   accept=".pdf,.jpg,.jpeg,.png"
+                                   class="w-full text-xs text-slate-400 file:mr-2 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-[11px] file:font-bold file:bg-[#10243E] file:text-slate-200 hover:file:bg-[#FEA619] hover:file:text-[#051424]">
+                        </div>
+                    </div>
                 </div>
 
                 <!-- Uploaded Documents on Record -->
@@ -214,7 +238,7 @@
                                             } }}</span>
                                         </div>
                                     </div>
-                                    <span class="px-2.5 py-0.5 rounded-md text-[11px] font-bold {{ $doc->status === 'approved' ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-[#10243E] text-slate-300 border border-[#1A304E]' }}">
+                                    <span class="px-2.5 py-0.5 rounded-md text-[11px] font-bold {{ $doc->status === 'approved' ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : ($doc->status === 'rejected' ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30' : 'bg-[#10243E] text-slate-300 border border-[#1A304E]') }}">
                                         {{ match($doc->status) {
                                             'approved' => __('merchant.onboarding.verification.status_doc_approved'),
                                             'pending' => __('merchant.onboarding.verification.status_doc_pending'),
@@ -229,15 +253,22 @@
                 @endif
 
                 <!-- Submit Action Buttons -->
-                <div class="pt-4 flex items-center justify-between border-t border-[#1A304E]">
-                    <a href="{{ route($lp.'merchant.onboarding') }}" class="text-xs text-slate-400 hover:text-white transition-colors flex items-center gap-1">
-                        <span class="material-symbols-outlined text-sm rtl:rotate-180">arrow_back</span>
-                        <span>{{ __('merchant.onboarding.common.back_to_hub') }}</span>
-                    </a>
+                <div class="pt-4 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-[#1A304E]">
+                    <div class="flex items-center gap-3 w-full sm:w-auto">
+                        <a href="{{ route($lp.'merchant.onboarding') }}" class="text-xs text-slate-400 hover:text-white transition-colors flex items-center gap-1">
+                            <span class="material-symbols-outlined text-sm rtl:rotate-180">arrow_back</span>
+                            <span>{{ __('merchant.onboarding.common.back_to_hub') }}</span>
+                        </a>
+                        <span class="text-slate-600">|</span>
+                        <a href="{{ route($lp.'merchant.onboarding.store') }}" class="text-xs text-slate-400 hover:text-white transition-colors flex items-center gap-1">
+                            <span class="material-symbols-outlined text-sm rtl:rotate-180">chevron_left</span>
+                            <span>{{ __('merchant.onboarding.common.previous_step') }}</span>
+                        </a>
+                    </div>
                     <button type="submit"
                             class="px-6 py-2.5 rounded-xl bg-[#FEA619] hover:bg-[#e59514] text-[#051424] font-bold text-sm transition-all shadow-md flex items-center gap-2">
                         <span class="material-symbols-outlined text-base">cloud_upload</span>
-                        <span>{{ __('merchant.onboarding.verification.submit_btn') }}</span>
+                        <span>{{ $status === 'needs_changes' ? __('merchant.onboarding.verification.resubmit_btn') : __('merchant.onboarding.verification.submit_btn') }}</span>
                     </button>
                 </div>
             </form>
@@ -296,4 +327,20 @@
     </div>
 
 </div>
+
+@push('scripts')
+<script>
+    function toggleOptionalDocsAccordion() {
+        const body = document.getElementById('optional-docs-body');
+        const icon = document.getElementById('optional-accordion-icon');
+        if (body.classList.contains('hidden')) {
+            body.classList.remove('hidden');
+            icon.classList.add('rotate-180');
+        } else {
+            body.classList.add('hidden');
+            icon.classList.remove('rotate-180');
+        }
+    }
+</script>
+@endpush
 @endsection

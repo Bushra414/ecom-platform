@@ -34,10 +34,10 @@ class UpdateMarketRequest extends FormRequest
             'boundary_coordinates' => ['nullable'],
             'banner_image' => ['nullable', 'image', 'max:4096'],
             'banner_image_key' => ['nullable', 'string', 'max:255'],
+            'remove_banner_image' => ['nullable', 'boolean'],
             'opening_hours_note' => ['nullable', 'string', 'max:255'],
             'category_ids' => ['nullable', 'array'],
             'category_ids.*' => ['integer', 'exists:categories,id'],
         ];
     }
 }
-
