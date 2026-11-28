@@ -35,8 +35,7 @@
                 $sImg = \App\Services\ProductImageResolver::resolveVariant(
                     $sMedia?->object_key,
                     'card',
-                    $sMedia?->variants,
-                    'https://images.unsplash.com/photo-1593359677879-a4bb92f829d1?w=800&auto=format&fit=crop&q=80'
+                    $sMedia?->variants
                 );
                 $sPrice = number_format((float) $spotlight->price);
                 $sOrigPrice = $spotlight->compare_at_price && $spotlight->compare_at_price > $spotlight->price ? number_format((float) $spotlight->compare_at_price) : null;

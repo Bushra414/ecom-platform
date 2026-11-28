@@ -127,8 +127,8 @@
                         <a href="{{ route($lp.'login') }}" class="md:hidden flex items-center text-on-primary hover:text-secondary-container" aria-label="{{ __('Account') }}">
                             <span class="material-symbols-outlined text-2xl">person</span>
                         </a>
-                        <img alt="Profile" class="hidden md:block w-8 h-8 rounded-full object-cover"
-                            src="https://lh3.googleusercontent.com/aida-public/AB6AXuAU1vVF6O9M8B3eAS-dkYRiYnxX2kYeoSqjqvxSwoC5rYW_H6nyFTTIzd2JqEETRgYE0f021nWyMRevo182VMqlwGA7Y3qYnv1xXDQbLBw4e2EX_Asq_sEpzi1WVLO0SV01T4JXB5Taf_P21URpn8dvtn8karZSfmc9X1jEv-vjw-83vpYDmO_fIXbsiYqWYJNiR5Nvov2I3H9t8vw71Ba5xQ3mGWYeqYZlX7JPe4Q3HkuieEweux2n">
+                        <img alt="Profile" class="hidden md:block w-8 h-8 rounded-full object-contain bg-[#0E1B2E] p-1"
+                            src="{{ asset('images/shaabyati-logo.svg') }}">
                         <div class="hidden md:block leading-none text-left rtl:text-right">
                             <span class="block font-body-sm text-body-sm text-on-primary-container">{{ __('Hello, Shopper') }}</span>
                             <a href="{{ route($lp.'login') }}" class="font-label-button text-label-button text-on-primary group-hover:text-secondary-container flex items-center">

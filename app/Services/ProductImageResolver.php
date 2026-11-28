@@ -142,7 +142,7 @@ class ProductImageResolver
      */
     public static function defaultPlaceholder(): string
     {
-        return 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200"><rect width="200" height="200" fill="%230E1B2E"/><circle cx="100" cy="100" r="45" fill="%23132238" stroke="%231e3557" stroke-width="2"/><path d="M75 115 L92 92 L105 106 L118 88 L135 115 Z" fill="%23E89725" opacity="0.8"/><circle cx="90" cy="80" r="8" fill="%23FEA619"/></svg>';
+        return asset('images/shaabyati-logo.svg');
     }
 
     private static function normalizeDiskUrl(string $url): string

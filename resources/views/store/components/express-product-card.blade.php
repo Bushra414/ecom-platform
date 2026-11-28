@@ -16,8 +16,7 @@
     $imageUrl = \App\Services\ProductImageResolver::resolveVariant(
         $firstMedia?->object_key,
         'card',
-        $firstMedia?->variants,
-        'https://images.unsplash.com/photo-1511707171634-5f897ff02543?w=600&auto=format&fit=crop&q=80'
+        $firstMedia?->variants
     );
     $price = number_format((float) $listing->price);
     $hasDiscount = $listing->compare_at_price && (float) $listing->compare_at_price > (float) $listing->price;
