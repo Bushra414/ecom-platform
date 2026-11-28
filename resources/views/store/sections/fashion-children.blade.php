@@ -4,12 +4,12 @@
     $listings = $categoryListings ?? collect();
 
     $ageGroups = [
-        ['en' => 'Baby (0–24M)', 'ar' => 'رضّع (0–24 شهر)', 'badge' => 'bg-sky-100 text-sky-800', 'q' => 'baby', 'img' => 'https://images.unsplash.com/photo-1522771930-78848d9293e8?w=400&auto=format&fit=crop&q=80'],
-        ['en' => 'Toddlers (2–5Y)', 'ar' => 'أطفال (2–5 سنوات)', 'badge' => 'bg-amber-100 text-amber-800', 'q' => 'toddler', 'img' => 'https://images.unsplash.com/photo-1519238263530-99bdd11df2ea?w=400&auto=format&fit=crop&q=80'],
-        ['en' => 'Girls (6–14Y)', 'ar' => 'بنات (6–14 سنة)', 'badge' => 'bg-rose-100 text-rose-800', 'q' => 'girls', 'img' => 'https://images.unsplash.com/photo-1518831959646-742c3a14ebf7?w=400&auto=format&fit=crop&q=80'],
-        ['en' => 'Boys (6–14Y)', 'ar' => 'أولاد (6–14 سنة)', 'badge' => 'bg-emerald-100 text-emerald-800', 'q' => 'boys', 'img' => 'https://images.unsplash.com/photo-1503919545889-aef636e10ad4?w=400&auto=format&fit=crop&q=80'],
-        ['en' => 'School & Bags', 'ar' => 'مدرسة وحقائب', 'badge' => 'bg-indigo-100 text-indigo-800', 'q' => 'school', 'img' => 'https://images.unsplash.com/photo-1588072432836-e10032774350?w=400&auto=format&fit=crop&q=80'],
-        ['en' => 'Kids Footwear', 'ar' => 'أحذية أطفال', 'badge' => 'bg-orange-100 text-orange-800', 'q' => 'shoes', 'img' => 'https://images.unsplash.com/photo-1514989940723-e8e51635b782?w=400&auto=format&fit=crop&q=80'],
+        ['en' => 'Baby (0–24M)', 'ar' => 'رضّع (0–24 شهر)', 'badge' => 'bg-sky-100 text-sky-800', 'q' => 'baby', 'img' => asset('images/shaabyati-logo.svg')],
+        ['en' => 'Toddlers (2–5Y)', 'ar' => 'أطفال (2–5 سنوات)', 'badge' => 'bg-amber-100 text-amber-800', 'q' => 'toddler', 'img' => asset('images/shaabyati-logo.svg')],
+        ['en' => 'Girls (6–14Y)', 'ar' => 'بنات (6–14 سنة)', 'badge' => 'bg-rose-100 text-rose-800', 'q' => 'girls', 'img' => asset('images/shaabyati-logo.svg')],
+        ['en' => 'Boys (6–14Y)', 'ar' => 'أولاد (6–14 سنة)', 'badge' => 'bg-emerald-100 text-emerald-800', 'q' => 'boys', 'img' => asset('images/shaabyati-logo.svg')],
+        ['en' => 'School & Bags', 'ar' => 'مدرسة وحقائب', 'badge' => 'bg-indigo-100 text-indigo-800', 'q' => 'school', 'img' => asset('images/shaabyati-logo.svg')],
+        ['en' => 'Kids Footwear', 'ar' => 'أحذية أطفال', 'badge' => 'bg-orange-100 text-orange-800', 'q' => 'shoes', 'img' => asset('images/shaabyati-logo.svg')],
     ];
 @endphp
 

@@ -7,37 +7,37 @@
             'en' => 'Monitors',
             'ar' => 'شاشات كمبيوتر',
             'url' => route($lp.'categories.subcategory', ['category' => 'electronics', 'subcategory' => 'laptops-computers']),
-            'img' => 'https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?w=500&auto=format&fit=crop&q=80',
+            'img' => asset('images/shaabyati-logo.svg'),
         ],
         [
             'en' => 'Laptops',
             'ar' => 'أجهزة لابتوب',
             'url' => route($lp.'categories.subcategory', ['category' => 'electronics', 'subcategory' => 'laptops-computers']),
-            'img' => 'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=500&auto=format&fit=crop&q=80',
+            'img' => asset('images/shaabyati-logo.svg'),
         ],
         [
             'en' => 'Printers',
             'ar' => 'طابعات وماسحات',
             'url' => route($lp.'categories.show', ['category' => 'electronics']).'?q=printer',
-            'img' => 'https://images.unsplash.com/photo-1612815154858-60aa4c59eaa6?w=500&auto=format&fit=crop&q=80',
+            'img' => asset('images/shaabyati-logo.svg'),
         ],
         [
             'en' => 'Data Storage',
             'ar' => 'وحدات تخزين',
             'url' => route($lp.'categories.subcategory', ['category' => 'electronics', 'subcategory' => 'laptops-computers']),
-            'img' => 'https://images.unsplash.com/photo-1597872200969-2b65d56bd16b?w=500&auto=format&fit=crop&q=80',
+            'img' => asset('images/shaabyati-logo.svg'),
         ],
         [
             'en' => 'Laptop Accessories',
             'ar' => 'ملحقات اللابتوب',
             'url' => route($lp.'categories.subcategory', ['category' => 'electronics', 'subcategory' => 'accessories']),
-            'img' => 'https://images.unsplash.com/photo-1587829741301-dc798b83add3?w=500&auto=format&fit=crop&q=80',
+            'img' => asset('images/shaabyati-logo.svg'),
         ],
         [
             'en' => 'Networking',
             'ar' => 'شبكات وراوتر',
             'url' => route($lp.'categories.show', ['category' => 'electronics']).'?q=router',
-            'img' => 'https://images.unsplash.com/photo-1544197150-b99a580bb7a8?w=500&auto=format&fit=crop&q=80',
+            'img' => asset('images/shaabyati-logo.svg'),
         ],
     ];
 @endphp

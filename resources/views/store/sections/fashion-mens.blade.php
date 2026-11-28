@@ -4,11 +4,11 @@
     $listings = $categoryListings ?? collect();
 
     $mensCategories = [
-        ['en' => 'Casual Shirts', 'ar' => 'قمصان كاجوال', 'q' => 'shirt', 'img' => 'https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?w=400&auto=format&fit=crop&q=80'],
-        ['en' => 'Polos & Tees', 'ar' => 'بولو وتيشيرت', 'q' => 'polo', 'img' => 'https://images.unsplash.com/photo-1581655353564-df123a1eb820?w=400&auto=format&fit=crop&q=80'],
-        ['en' => 'Denim & Chinos', 'ar' => 'جينز وتشينو', 'q' => 'jeans', 'img' => 'https://images.unsplash.com/photo-1542272604-787c3835535d?w=400&auto=format&fit=crop&q=80'],
-        ['en' => 'Outerwear', 'ar' => 'جواكت وبليزر', 'q' => 'jacket', 'img' => 'https://images.unsplash.com/photo-1551028719-00167b16eac5?w=400&auto=format&fit=crop&q=80'],
-        ['en' => 'Footwear', 'ar' => 'أحذية رجالية', 'q' => 'shoes', 'img' => 'https://images.unsplash.com/photo-1549298916-b41d501d3772?w=400&auto=format&fit=crop&q=80'],
+        ['en' => 'Casual Shirts', 'ar' => 'قمصان كاجوال', 'q' => 'shirt', 'img' => asset('images/shaabyati-logo.svg')],
+        ['en' => 'Polos & Tees', 'ar' => 'بولو وتيشيرت', 'q' => 'polo', 'img' => asset('images/shaabyati-logo.svg')],
+        ['en' => 'Denim & Chinos', 'ar' => 'جينز وتشينو', 'q' => 'jeans', 'img' => asset('images/shaabyati-logo.svg')],
+        ['en' => 'Outerwear', 'ar' => 'جواكت وبليزر', 'q' => 'jacket', 'img' => asset('images/shaabyati-logo.svg')],
+        ['en' => 'Footwear', 'ar' => 'أحذية رجالية', 'q' => 'shoes', 'img' => asset('images/shaabyati-logo.svg')],
     ];
 @endphp
 
@@ -59,7 +59,7 @@
         </div>
 
         <div class="lg:col-span-5 relative h-[260px] lg:h-auto lg:max-h-[360px] bg-slate-900 overflow-hidden">
-            <img src="https://images.unsplash.com/photo-1617137968427-85924c800a22?w=900&auto=format&fit=crop&q=80"
+            <img src="{{ asset('images/shaabyati-logo.svg') }}"
                  alt="{{ __("Men's Clothing") }}"
                  class="w-full h-full object-cover object-top opacity-95">
             <div class="absolute inset-0 bg-gradient-to-t from-[#0e1b2e]/75 via-transparent to-transparent lg:bg-gradient-to-r lg:from-[#0e1b2e] lg:via-[#0e1b2e]/20 lg:to-transparent"></div>

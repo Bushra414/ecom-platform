@@ -14,15 +14,15 @@
     ];
 
     $circleCategories = [
-        ['en' => 'Refrigerators', 'ar' => 'ثلاجات', 'url' => route($lp.'categories.subcategory', ['category' => 'home-appliances', 'subcategory' => 'refrigerators']), 'img' => 'https://images.unsplash.com/photo-1584992236310-6edddc08acff?w=300&auto=format&fit=crop&q=80'],
-        ['en' => 'Ovens & Ranges', 'ar' => 'أفران وبوتاجازات', 'url' => route($lp.'categories.subcategory', ['category' => 'home-appliances', 'subcategory' => 'kitchen-appliances']).'?q=oven', 'img' => 'https://images.unsplash.com/photo-1585659722983-3a675dabf23d?w=300&auto=format&fit=crop&q=80'],
-        ['en' => 'Coffee Machines', 'ar' => 'ماكينات قهوة', 'url' => route($lp.'categories.subcategory', ['category' => 'home-appliances', 'subcategory' => 'kitchen-appliances']).'?q=coffee', 'img' => 'https://images.unsplash.com/photo-1517668808822-9ebb02f2a0e6?w=300&auto=format&fit=crop&q=80'],
-        ['en' => 'Blenders & Mixers', 'ar' => 'خلاطات وعجانات', 'url' => route($lp.'categories.subcategory', ['category' => 'home-appliances', 'subcategory' => 'kitchen-appliances']).'?q=blender', 'img' => 'https://images.unsplash.com/photo-1570222094114-d054a817e56b?w=300&auto=format&fit=crop&q=80'],
-        ['en' => 'Vacuum Cleaners', 'ar' => 'مكانس كهربائية', 'url' => route($lp.'categories.subcategory', ['category' => 'home-appliances', 'subcategory' => 'kitchen-appliances']).'?q=vacuum', 'img' => 'https://images.unsplash.com/photo-1558317374-067fb5f30001?w=300&auto=format&fit=crop&q=80'],
-        ['en' => 'Air Purifiers', 'ar' => 'منقيات الهواء', 'url' => route($lp.'categories.subcategory', ['category' => 'home-appliances', 'subcategory' => 'air-conditioners']), 'img' => 'https://images.unsplash.com/photo-1621905252507-b35492cc74b4?w=300&auto=format&fit=crop&q=80'],
-        ['en' => 'Washers & Dryers', 'ar' => 'غسالات ومجففات', 'url' => route($lp.'categories.subcategory', ['category' => 'home-appliances', 'subcategory' => 'washing-machines']), 'img' => 'https://images.unsplash.com/photo-1626806787461-102c1bfaaea1?w=300&auto=format&fit=crop&q=80'],
-        ['en' => 'Microwaves', 'ar' => 'ميكروويف', 'url' => route($lp.'categories.subcategory', ['category' => 'home-appliances', 'subcategory' => 'kitchen-appliances']).'?q=microwave', 'img' => 'https://images.unsplash.com/photo-1574269909862-7e1d70bb8078?w=300&auto=format&fit=crop&q=80'],
-        ['en' => 'Toasters', 'ar' => 'محمصات خبز', 'url' => route($lp.'categories.subcategory', ['category' => 'home-appliances', 'subcategory' => 'kitchen-appliances']).'?q=toaster', 'img' => 'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?w=300&auto=format&fit=crop&q=80'],
+        ['en' => 'Refrigerators', 'ar' => 'ثلاجات', 'url' => route($lp.'categories.subcategory', ['category' => 'home-appliances', 'subcategory' => 'refrigerators']), 'img' => asset('images/shaabyati-logo.svg')],
+        ['en' => 'Ovens & Ranges', 'ar' => 'أفران وبوتاجازات', 'url' => route($lp.'categories.subcategory', ['category' => 'home-appliances', 'subcategory' => 'kitchen-appliances']).'?q=oven', 'img' => asset('images/shaabyati-logo.svg')],
+        ['en' => 'Coffee Machines', 'ar' => 'ماكينات قهوة', 'url' => route($lp.'categories.subcategory', ['category' => 'home-appliances', 'subcategory' => 'kitchen-appliances']).'?q=coffee', 'img' => asset('images/shaabyati-logo.svg')],
+        ['en' => 'Blenders & Mixers', 'ar' => 'خلاطات وعجانات', 'url' => route($lp.'categories.subcategory', ['category' => 'home-appliances', 'subcategory' => 'kitchen-appliances']).'?q=blender', 'img' => asset('images/shaabyati-logo.svg')],
+        ['en' => 'Vacuum Cleaners', 'ar' => 'مكانس كهربائية', 'url' => route($lp.'categories.subcategory', ['category' => 'home-appliances', 'subcategory' => 'kitchen-appliances']).'?q=vacuum', 'img' => asset('images/shaabyati-logo.svg')],
+        ['en' => 'Air Purifiers', 'ar' => 'منقيات الهواء', 'url' => route($lp.'categories.subcategory', ['category' => 'home-appliances', 'subcategory' => 'air-conditioners']), 'img' => asset('images/shaabyati-logo.svg')],
+        ['en' => 'Washers & Dryers', 'ar' => 'غسالات ومجففات', 'url' => route($lp.'categories.subcategory', ['category' => 'home-appliances', 'subcategory' => 'washing-machines']), 'img' => asset('images/shaabyati-logo.svg')],
+        ['en' => 'Microwaves', 'ar' => 'ميكروويف', 'url' => route($lp.'categories.subcategory', ['category' => 'home-appliances', 'subcategory' => 'kitchen-appliances']).'?q=microwave', 'img' => asset('images/shaabyati-logo.svg')],
+        ['en' => 'Toasters', 'ar' => 'محمصات خبز', 'url' => route($lp.'categories.subcategory', ['category' => 'home-appliances', 'subcategory' => 'kitchen-appliances']).'?q=toaster', 'img' => asset('images/shaabyati-logo.svg')],
     ];
 @endphp
 
@@ -72,7 +72,7 @@
 
             <!-- Right Sunlit Kitchen Lifestyle Visual -->
             <div class="lg:col-span-7 relative min-h-[200px] sm:min-h-[260px] lg:min-h-[300px]">
-                <img src="https://images.unsplash.com/photo-1556911220-e15b29be8c8f?w=1200&auto=format&fit=crop&q=80"
+                <img src="{{ asset('images/shaabyati-logo.svg') }}"
                      alt="{{ __('Modern Kitchen Appliances') }}"
                      class="w-full h-full object-cover">
                 <div class="hidden lg:block absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-[#eff4ff] to-transparent pointer-events-none"></div>

@@ -9,7 +9,7 @@
             'ar' => 'ملابس وأزياء رجالية',
             'tag_en' => 'Tailored & Casual',
             'tag_ar' => 'كلاسيك وكاجوال',
-            'img' => 'https://images.unsplash.com/photo-1617137968427-85924c800a22?w=700&auto=format&fit=crop&q=80',
+            'img' => asset('images/shaabyati-logo.svg'),
         ],
         [
             'slug' => 'womens-clothing',
@@ -17,7 +17,7 @@
             'ar' => 'ملابس وأزياء نسائية',
             'tag_en' => 'Atelier & Modest',
             'tag_ar' => 'أزياء عصرية ومحتشمة',
-            'img' => 'https://images.unsplash.com/photo-1483985988635-7672837f51b9?w=700&auto=format&fit=crop&q=80',
+            'img' => asset('images/shaabyati-logo.svg'),
         ],
         [
             'slug' => 'kids-clothing',
@@ -25,7 +25,7 @@
             'ar' => 'ملابس الأطفال',
             'tag_en' => 'Baby, Toddlers & Juniors',
             'tag_ar' => 'رضّع وأطفال وناشئين',
-            'img' => 'https://images.unsplash.com/photo-1519238263530-99bdd11df2ea?w=700&auto=format&fit=crop&q=80',
+            'img' => asset('images/shaabyati-logo.svg'),
         ],
     ];
 @endphp

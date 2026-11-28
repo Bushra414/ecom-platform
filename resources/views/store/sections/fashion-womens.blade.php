@@ -4,10 +4,10 @@
     $listings = $categoryListings ?? collect();
 
     $womensEdits = [
-        ['en' => 'Dresses & Jumpsuits', 'ar' => 'فساتين وأوفرول', 'q' => 'dress', 'img' => 'https://images.unsplash.com/photo-1595777457583-95e059d581b8?w=500&auto=format&fit=crop&q=80'],
-        ['en' => 'Abayas & Modest Wear', 'ar' => 'عبايات وأزياء محتشمة', 'q' => 'abaya', 'img' => 'https://images.unsplash.com/photo-1583846783214-7229a91b20ed?w=500&auto=format&fit=crop&q=80'],
-        ['en' => 'Blouses & Knitwear', 'ar' => 'بلوزات وتريكو', 'q' => 'blouse', 'img' => 'https://images.unsplash.com/photo-1564257631407-4deb1f99d992?w=500&auto=format&fit=crop&q=80'],
-        ['en' => 'Shoes & Handbags', 'ar' => 'أحذية وحقائب', 'q' => 'bag', 'img' => 'https://images.unsplash.com/photo-1584917865442-de89df76afd3?w=500&auto=format&fit=crop&q=80'],
+        ['en' => 'Dresses & Jumpsuits', 'ar' => 'فساتين وأوفرول', 'q' => 'dress', 'img' => asset('images/shaabyati-logo.svg')],
+        ['en' => 'Abayas & Modest Wear', 'ar' => 'عبايات وأزياء محتشمة', 'q' => 'abaya', 'img' => asset('images/shaabyati-logo.svg')],
+        ['en' => 'Blouses & Knitwear', 'ar' => 'بلوزات وتريكو', 'q' => 'blouse', 'img' => asset('images/shaabyati-logo.svg')],
+        ['en' => 'Shoes & Handbags', 'ar' => 'أحذية وحقائب', 'q' => 'bag', 'img' => asset('images/shaabyati-logo.svg')],
     ];
 @endphp
 
@@ -34,7 +34,7 @@
             <!-- Left Tall Editorial Card -->
             <a href="{{ route($lp.'categories.subcategory', ['category' => 'fashion-clothing', 'subcategory' => 'womens-clothing']) }}"
                class="lg:col-span-5 relative rounded-2xl overflow-hidden min-h-[230px] sm:min-h-[280px] lg:min-h-[320px] group border border-outline-variant/30">
-                <img src="https://images.unsplash.com/photo-1483985988635-7672837f51b9?w=800&auto=format&fit=crop&q=80"
+                <img src="{{ asset('images/shaabyati-logo.svg') }}"
                      alt="{{ __("Women's Editorial") }}"
                      class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
                 <div class="absolute inset-0 bg-gradient-to-t from-primary/90 via-primary/25 to-transparent flex flex-col justify-end p-6 text-white">

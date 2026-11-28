@@ -11,7 +11,7 @@ class ProductImageResolverTest extends TestCase
     {
         $url = ProductImageResolver::resolve(null);
         $this->assertNotEmpty($url);
-        $this->assertStringContainsString('data:image/svg+xml', $url);
+        $this->assertStringContainsString('shaabyati-logo.svg', $url);
     }
 
     public function test_resolves_absolute_http_urls_directly(): void
