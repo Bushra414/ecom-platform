@@ -133,10 +133,10 @@
         <!-- Editorial Feature Banner (4 cols) -->
         <a href="{{ route($lp.'categories.subcategory', ['category' => 'electronics', 'subcategory' => 'gaming-consoles']) }}"
            class="lg:col-span-4 relative rounded-xl overflow-hidden bg-[#091426] text-white min-h-[220px] flex flex-col justify-end p-6 group border border-slate-200">
-            <img src="https://images.unsplash.com/photo-1606813907291-d86efa9b94db?w=800&auto=format&fit=crop&q=80"
+            <img src="{{ asset('images/shaabyati-logo.svg') }}"
                  alt="{{ __('Gaming, Audio & Smart Tech') }}"
                  loading="lazy"
-                 class="absolute inset-0 w-full h-full object-cover opacity-55 group-hover:scale-105 transition-transform duration-500">
+                 class="absolute inset-0 w-full h-full object-contain p-8 opacity-25 group-hover:scale-105 transition-transform duration-500">
             <div class="absolute inset-0 bg-gradient-to-t from-[#091426] via-[#091426]/65 to-transparent"></div>
             <div class="relative z-10">
                 <span class="text-[11px] font-bold uppercase tracking-wider text-[#FEA619]">

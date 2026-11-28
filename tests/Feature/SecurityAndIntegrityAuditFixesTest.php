@@ -61,7 +61,7 @@ class SecurityAndIntegrityAuditFixesTest extends TestCase
         $resolved = ProductImageResolver::resolve('verification/secret-kyc.pdf');
 
         $this->assertFalse(Storage::disk('public')->exists('verification/secret-kyc.pdf'));
-        $this->assertStringStartsWith('data:image/svg+xml', $resolved);
+        $this->assertStringContainsString('shaabyati-logo.svg', $resolved);
     }
 
     public function test_null_merchant_user_cannot_view_other_merchants_data_in_web_controllers(): void
