@@ -16,6 +16,8 @@ use App\Modules\Catalog\Services\StoreCatalogService;
 use App\Modules\Listings\Enums\ListingStatus;
 use App\Modules\Listings\Enums\ListingVisibility;
 use App\Modules\Listings\Models\Listing;
+use App\Modules\Stores\Enums\StoreStatus;
+use App\Modules\Stores\Enums\StoreVerificationStatus;
 use App\Modules\Stores\Models\Market;
 use App\Modules\Stores\Models\Store;
 use App\Modules\Stores\Services\ShoppingModeService;
@@ -102,7 +104,7 @@ class StorefrontController extends Controller
                 $q->whereIn('slug', ['electronics', 'mobile-phones', 'smartphones', 'laptops-computers', 'audio-headphones', 'gaming-consoles', 'accessories', 'televisions', 'smart-tvs'])
                     ->orWhereHas('parent', fn ($pq) => $pq->where('slug', 'electronics'));
             })
-            ->with(['variant.product.brand', 'store.market', 'media'])
+            ->with(['variant.product.brand', 'store.market', 'media', 'discounts'])
             ->latest('id')
             ->take(6)
             ->get();
@@ -113,7 +115,7 @@ class StorefrontController extends Controller
                 $q->whereIn('slug', ['home-appliances', 'kitchen-appliances', 'washing-machines', 'refrigerators', 'air-conditioners', 'large-appliances'])
                     ->orWhereHas('parent', fn ($pq) => $pq->where('slug', 'home-appliances'));
             })
-            ->with(['variant.product.brand', 'store.market', 'media'])
+            ->with(['variant.product.brand', 'store.market', 'media', 'discounts'])
             ->latest('id')
             ->take(6)
             ->get();
@@ -124,7 +126,7 @@ class StorefrontController extends Controller
                 $q->whereIn('slug', ['gaming-consoles', 'audio-headphones', 'accessories'])
                     ->orWhereHas('parent', fn ($pq) => $pq->whereIn('slug', ['electronics', 'gaming-consoles']));
             })
-            ->with(['variant.product.brand', 'store.market', 'media'])
+            ->with(['variant.product.brand', 'store.market', 'media', 'discounts'])
             ->latest('id')
             ->take(6)
             ->get();
@@ -140,7 +142,7 @@ class StorefrontController extends Controller
         if ($recentlyViewedIds->isNotEmpty()) {
             $recentlyViewedListings = $baseListingQuery()
                 ->whereHas('variant', fn ($vq) => $vq->whereIn('product_id', $recentlyViewedIds))
-                ->with(['variant.product.brand', 'store.market', 'media'])
+                ->with(['variant.product.brand', 'store.market', 'media', 'discounts'])
                 ->get()
                 ->unique(fn ($l) => $l->variant?->product_id)
                 ->take(6)
@@ -343,9 +345,12 @@ class StorefrontController extends Controller
     public function productShow(Request $request, string $slug): View
     {
         $product = Product::query()
-            ->where('slug', $slug)
-            ->orWhere('public_id', $slug)
-            ->orWhere('id', is_numeric($slug) ? $slug : 0)
+            ->where('catalog_status', CatalogStatus::Active)
+            ->where(function ($q) use ($slug): void {
+                $q->where('slug', $slug)
+                    ->orWhere('public_id', $slug)
+                    ->orWhere('id', is_numeric($slug) ? $slug : 0);
+            })
             ->with([
                 'brand',
                 'primaryCategory.parent',
@@ -561,8 +566,12 @@ class StorefrontController extends Controller
     public function storeShow(Request $request, string $slug): View
     {
         $store = Store::query()
-            ->where('slug', $slug)
-            ->orWhere('public_id', $slug)
+            ->whereIn('status', [StoreStatus::Active, StoreStatus::Inactive])
+            ->where('verification_status', StoreVerificationStatus::Verified)
+            ->where(function ($q) use ($slug): void {
+                $q->where('slug', $slug)
+                    ->orWhere('public_id', $slug);
+            })
             ->with(['market.city', 'location', 'hours', 'categories'])
             ->firstOrFail();
 
@@ -659,18 +668,12 @@ class StorefrontController extends Controller
         // Surface clickable brand discovery banners if query matches official brands
         $matchedBrands = collect();
         if ($q !== '' && Schema::hasTable('brands')) {
-            $qLower = mb_strtolower($q);
             $matchedBrands = Brand::query()
+                ->where('name', 'like', "%{$q}%")
                 ->withCount(['products' => fn ($pq) => $pq->where('catalog_status', CatalogStatus::Active)])
-                ->get()
-                ->filter(function (Brand $b) use ($qLower): bool {
-                    $nameLower = mb_strtolower($b->name);
-
-                    return str_contains($nameLower, $qLower) || str_contains($qLower, $nameLower);
-                })
-                ->sortByDesc('products_count')
+                ->orderByDesc('products_count')
                 ->take(4)
-                ->values();
+                ->get();
         }
 
         $suggestedBrands = Schema::hasTable('brands')

@@ -11,6 +11,7 @@ use App\Modules\Catalog\Http\Resources\CategoryResource;
 use App\Modules\Catalog\Http\Resources\ProductResource;
 use App\Modules\Catalog\Models\Brand;
 use App\Modules\Catalog\Models\Category;
+use App\Modules\Merchants\Enums\MerchantStatus;
 use App\Modules\Merchants\Models\Merchant;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -82,6 +83,12 @@ class CatalogController extends Controller
         ProposeProduct $action
     ): JsonResponse {
         $this->authorize('update', $merchant);
+
+        if ($merchant->status !== MerchantStatus::Active) {
+            return response()->json([
+                'message' => 'Merchant account is currently suspended.',
+            ], 403);
+        }
 
         $product = $action->execute($merchant, $request->user(), $request->validated());
 

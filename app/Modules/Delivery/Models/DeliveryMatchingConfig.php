@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\DB;
 
 class DeliveryMatchingConfig extends Model
 {
@@ -44,7 +45,9 @@ class DeliveryMatchingConfig extends Model
      */
     public function markAsActive(): void
     {
-        static::query()->update(['is_active' => false]);
-        $this->update(['is_active' => true]);
+        DB::transaction(function (): void {
+            static::query()->update(['is_active' => false]);
+            $this->update(['is_active' => true]);
+        });
     }
 }

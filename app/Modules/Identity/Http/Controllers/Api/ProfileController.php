@@ -57,12 +57,18 @@ class ProfileController extends Controller
             'new_password' => ['sometimes', 'string', 'min:8', 'confirmed'],
         ]);
 
-        if (isset($validated['new_password'])) {
-            if ($hasPassword && ! Hash::check($validated['current_password'], (string) $user->getAuthPassword())) {
+        $emailChanged = array_key_exists('email', $validated) && $validated['email'] !== $user->email;
+        $phoneChanged = array_key_exists('phone', $validated) && $validated['phone'] !== $user->phone;
+
+        if (($emailChanged || $phoneChanged || isset($validated['new_password'])) && $hasPassword) {
+            if (empty($validated['current_password']) || ! Hash::check($validated['current_password'], (string) $user->getAuthPassword())) {
                 throw ValidationException::withMessages([
                     'current_password' => ['The provided current password does not match our records.'],
                 ]);
             }
+        }
+
+        if (isset($validated['new_password'])) {
             $user->password_hash = Hash::make($validated['new_password']);
         }
 

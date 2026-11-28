@@ -134,7 +134,11 @@ class MerchantDiscountController extends Controller
             abort(403);
         }
 
-        $activeStore = $this->getActiveStore($request, $merchant);
+        $activeStore = $discount->store;
+        if (! $activeStore) {
+            abort(404, 'Store not found for discount.');
+        }
+
         $listings = $activeStore->listings()
             ->where('status', '!=', ListingStatus::Rejected)
             ->with(['variant.product.brand'])
@@ -152,7 +156,10 @@ class MerchantDiscountController extends Controller
             abort(403);
         }
 
-        $activeStore = $this->getActiveStore($request, $merchant);
+        $activeStore = $discount->store;
+        if (! $activeStore) {
+            abort(404, 'Store not found for discount.');
+        }
 
         $request->validate([
             'title' => ['nullable', 'string', 'max:255'],

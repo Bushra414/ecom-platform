@@ -6,6 +6,7 @@ use App\Modules\Catalog\Models\CategoryAttribute;
 use App\Modules\Catalog\Models\Product;
 use App\Modules\Catalog\Models\ProductAttributeValue;
 use App\Modules\Catalog\Models\ProductVariant;
+use App\Modules\Listings\Enums\ListingStatus;
 use App\Modules\Listings\Enums\ListingVisibility;
 use App\Modules\Listings\Models\Listing;
 use App\Modules\Merchants\Models\Merchant;
@@ -57,6 +58,11 @@ class CopyOnWriteCatalogService
                 ]);
 
                 if ($idx === 0) {
+                    $resolvedStatus = $validated['status'] ?? $listing->status;
+                    $resolvedVisibility = ($resolvedStatus === ListingStatus::Active || $resolvedStatus === ListingStatus::Active->value)
+                        ? ListingVisibility::Public
+                        : ListingVisibility::Hidden;
+
                     $listing->update([
                         'store_id' => $targetStore->id,
                         'product_variant_id' => $newVariant->id,
@@ -65,11 +71,16 @@ class CopyOnWriteCatalogService
                         'compare_at_price' => $validated['compare_at_price'] ?? null,
                         'currency' => 'EGP',
                         'condition' => $validated['condition'],
-                        'status' => $validated['status'] ?? $listing->status,
-                        'visibility' => ListingVisibility::Public,
+                        'status' => $resolvedStatus,
+                        'visibility' => $resolvedVisibility,
                         'stock_quantity' => $c['stock'],
                     ]);
                 } else {
+                    $resolvedStatus = $validated['status'] ?? $listing->status;
+                    $resolvedVisibility = ($resolvedStatus === ListingStatus::Active || $resolvedStatus === ListingStatus::Active->value)
+                        ? ListingVisibility::Public
+                        : ListingVisibility::Hidden;
+
                     Listing::create([
                         'merchant_id' => $merchant->id,
                         'store_id' => $targetStore->id,
@@ -79,8 +90,8 @@ class CopyOnWriteCatalogService
                         'compare_at_price' => $validated['compare_at_price'] ?? null,
                         'currency' => 'EGP',
                         'condition' => $validated['condition'],
-                        'status' => $validated['status'] ?? $listing->status,
-                        'visibility' => ListingVisibility::Public,
+                        'status' => $resolvedStatus,
+                        'visibility' => $resolvedVisibility,
                         'stock_quantity' => $c['stock'],
                     ]);
                 }
@@ -97,6 +108,11 @@ class CopyOnWriteCatalogService
                 'status' => 'active',
             ]);
 
+            $resolvedStatus = $validated['status'] ?? $listing->status;
+            $resolvedVisibility = ($resolvedStatus === ListingStatus::Active || $resolvedStatus === ListingStatus::Active->value)
+                ? ListingVisibility::Public
+                : ListingVisibility::Hidden;
+
             $listing->update([
                 'store_id' => $targetStore->id,
                 'product_variant_id' => $newVariant->id,
@@ -105,8 +121,8 @@ class CopyOnWriteCatalogService
                 'compare_at_price' => $validated['compare_at_price'] ?? null,
                 'currency' => 'EGP',
                 'condition' => $validated['condition'],
-                'status' => $validated['status'] ?? $listing->status,
-                'visibility' => ListingVisibility::Public,
+                'status' => $resolvedStatus,
+                'visibility' => $resolvedVisibility,
                 'stock_quantity' => $finalStock,
             ]);
         }
@@ -121,7 +137,7 @@ class CopyOnWriteCatalogService
      */
     public function applyProductDetails(Product $product, array $validated): void
     {
-        if (array_key_exists('name_ar', $validated)) {
+        if (! empty($validated['name_ar'])) {
             $product->name_ar = trim($validated['name_ar']);
         }
         if (array_key_exists('name_en', $validated)) {

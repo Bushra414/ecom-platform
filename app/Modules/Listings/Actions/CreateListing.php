@@ -73,10 +73,20 @@ class CreateListing
                         ]);
                     }
 
-                    foreach ($data->mediaKeys as $mIndex => $key) {
+                    foreach ($data->mediaKeys as $mIndex => $mediaItem) {
+                        $attrs = is_array($mediaItem)
+                            ? $mediaItem
+                            : ['object_key' => $mediaItem];
+
                         ListingMedia::create([
                             'listing_id' => $l->id,
-                            'object_key' => $key,
+                            'object_key' => $attrs['object_key'],
+                            'variants' => $attrs['variants'] ?? null,
+                            'format' => $attrs['format'] ?? null,
+                            'width' => $attrs['width'] ?? null,
+                            'height' => $attrs['height'] ?? null,
+                            'file_size_bytes' => $attrs['file_size_bytes'] ?? null,
+                            'original_key' => $attrs['original_key'] ?? null,
                             'sort_order' => $mIndex,
                         ]);
                     }
@@ -131,10 +141,20 @@ class CreateListing
             }
 
             // Save media keys if provided
-            foreach ($data->mediaKeys as $index => $key) {
+            foreach ($data->mediaKeys as $index => $mediaItem) {
+                $attrs = is_array($mediaItem)
+                    ? $mediaItem
+                    : ['object_key' => $mediaItem];
+
                 ListingMedia::create([
                     'listing_id' => $listing->id,
-                    'object_key' => $key,
+                    'object_key' => $attrs['object_key'],
+                    'variants' => $attrs['variants'] ?? null,
+                    'format' => $attrs['format'] ?? null,
+                    'width' => $attrs['width'] ?? null,
+                    'height' => $attrs['height'] ?? null,
+                    'file_size_bytes' => $attrs['file_size_bytes'] ?? null,
+                    'original_key' => $attrs['original_key'] ?? null,
                     'sort_order' => $index,
                 ]);
             }

@@ -98,6 +98,14 @@ class MerchantOtpVerificationTest extends TestCase
         ]);
 
         $eligibilityService = app(EvaluateStorePublicationEligibility::class);
+
+        // When OTP is paused (default), unverified phone does not block store publication
+        config()->set('services.otp.enabled', false);
+        $pausedResult = $eligibilityService->evaluate($store);
+        $this->assertNotContains('MERCHANT_PHONE_NOT_VERIFIED', $pausedResult['blockers']);
+
+        // When OTP is enabled, unverified phone blocks store publication
+        config()->set('services.otp.enabled', true);
         $result = $eligibilityService->evaluate($store);
 
         $this->assertFalse($result['eligible']);

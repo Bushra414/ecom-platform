@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 
 class DeliveryPricingConfig extends Model
 {
@@ -53,7 +54,9 @@ class DeliveryPricingConfig extends Model
      */
     public function markAsActive(): void
     {
-        static::where('fuel_type', $this->fuel_type)->update(['is_active' => false]);
-        $this->update(['is_active' => true]);
+        DB::transaction(function (): void {
+            static::query()->update(['is_active' => false]);
+            $this->update(['is_active' => true]);
+        });
     }
 }

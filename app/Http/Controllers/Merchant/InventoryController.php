@@ -19,7 +19,7 @@ class InventoryController extends Controller
         $merchant = $this->getMerchant($request);
 
         $listings = Listing::query()
-            ->when($merchant, fn ($q) => $q->where('merchant_id', $merchant->id))
+            ->where('merchant_id', $merchant?->id ?? 0)
             ->where('status', '!=', ListingStatus::Rejected)
             ->with(['variant.product', 'store'])
             ->latest()

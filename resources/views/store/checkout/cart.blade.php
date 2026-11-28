@@ -142,7 +142,9 @@
                                         ? ($isAr ? ($product->name_ar ?: $product->name_en) : ($product->name_en ?: $product->name_ar))
                                         : ($isAr ? 'منتج غير متاح' : 'Unavailable Product');
                                     $firstListingMedia = $listing?->media?->first();
-                                    $mediaUrl = $firstListingMedia ? \App\Services\ProductImageResolver::resolve($firstListingMedia->object_key) : $product?->primary_image_url;
+                                    $mediaUrl = $firstListingMedia
+                                        ? \App\Services\ProductImageResolver::resolveVariant($firstListingMedia->object_key, 'thumbnail', $firstListingMedia->variants)
+                                        : $product?->primary_image_url;
                                 @endphp
                                 <div class="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 {{ $item['has_issue'] ? 'bg-rose-50/50' : '' }}">
                                     <div class="flex items-start gap-4 min-w-0 flex-1">

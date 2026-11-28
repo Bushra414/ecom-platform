@@ -361,7 +361,7 @@
 
         <!-- Main Body -->
         <main class="flex-1 p-4 sm:p-8 space-y-6 overflow-y-auto">
-            @if(empty(auth()->user()?->phone_verified_at))
+            @if(config('services.otp.enabled') && empty(auth()->user()?->phone_verified_at))
                 <div class="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/40 text-amber-200 text-xs sm:text-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-md">
                     <div class="flex items-center gap-3">
                         <span class="material-symbols-outlined text-amber-400 text-2xl shrink-0">phonelink_lock</span>

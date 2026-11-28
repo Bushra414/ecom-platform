@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Delivery\Enums\VehicleVerificationStatus;
 use App\Modules\Delivery\Models\Driver;
 use App\Modules\Delivery\Models\DriverVehicle;
+use App\Services\Images\ImageUploadService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -39,14 +40,17 @@ class DriverVehicleController extends Controller
             'verification_status' => VehicleVerificationStatus::Pending,
         ];
 
+        $imageUpload = app(ImageUploadService::class);
+        $driverRef = $driver->public_id ?? $driver->id;
+
         if ($request->hasFile('registration_doc')) {
-            $data['registration_doc_key'] = $request->file('registration_doc')->store('vehicles/documents', 'public');
+            $data['registration_doc_key'] = $imageUpload->uploadImageOrPdf($request->file('registration_doc'), 'vehicle_documents', $driverRef)['object_key'];
         }
         if ($request->hasFile('insurance_doc')) {
-            $data['insurance_doc_key'] = $request->file('insurance_doc')->store('vehicles/documents', 'public');
+            $data['insurance_doc_key'] = $imageUpload->uploadImageOrPdf($request->file('insurance_doc'), 'vehicle_documents', $driverRef)['object_key'];
         }
         if ($request->hasFile('vehicle_photo')) {
-            $data['vehicle_photo_key'] = $request->file('vehicle_photo')->store('vehicles/photos', 'public');
+            $data['vehicle_photo_key'] = $imageUpload->upload($request->file('vehicle_photo'), 'vehicles', $driverRef)['object_key'];
         }
 
         DriverVehicle::create($data);

@@ -11,9 +11,9 @@ use App\Modules\Stores\Actions\CreateMarketFromRequest;
 use App\Modules\Stores\Models\City;
 use App\Modules\Stores\Models\Market;
 use App\Modules\Stores\Models\MarketAdditionRequest;
+use App\Services\Images\ImageUploadService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -62,8 +62,10 @@ class MarketDistrictController extends Controller
     {
         $data = $request->validated();
 
+        $imageUpload = app(ImageUploadService::class);
+
         if ($request->hasFile('banner_image')) {
-            $data['banner_image_key'] = $request->file('banner_image')->store('markets/banners', 'public');
+            $data['banner_image_key'] = $imageUpload->upload($request->file('banner_image'), 'markets', 'districts')['object_key'];
         }
 
         if (empty($data['slug'])) {
@@ -117,18 +119,15 @@ class MarketDistrictController extends Controller
     {
         $data = $request->validated();
 
+        $imageUpload = app(ImageUploadService::class);
+
         if ($request->boolean('remove_banner_image') && ! $request->hasFile('banner_image')) {
-            if ($market->banner_image_key && Storage::disk('public')->exists($market->banner_image_key)) {
-                Storage::disk('public')->delete($market->banner_image_key);
-            }
+            $imageUpload->delete($market->banner_image_key, 'public');
             $data['banner_image_key'] = null;
         }
 
         if ($request->hasFile('banner_image')) {
-            if ($market->banner_image_key && Storage::disk('public')->exists($market->banner_image_key)) {
-                Storage::disk('public')->delete($market->banner_image_key);
-            }
-            $data['banner_image_key'] = $request->file('banner_image')->store('markets/banners', 'public');
+            $data['banner_image_key'] = $imageUpload->replace($request->file('banner_image'), $market->banner_image_key, 'markets', $market->id)['object_key'];
         }
 
         if (! empty($data['boundary_coordinates']) && is_string($data['boundary_coordinates'])) {
@@ -156,6 +155,7 @@ class MarketDistrictController extends Controller
                 : 'Cannot delete commercial district with associated stores. Reassign stores first.');
         }
 
+        app(ImageUploadService::class)->delete($market->banner_image_key, 'public');
         $market->categories()->detach();
         $market->delete();
 

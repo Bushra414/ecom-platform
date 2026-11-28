@@ -23,7 +23,7 @@ class AuthController extends Controller
     {
         $user = $action->execute(RegisterUserData::fromRequest($request));
 
-        $deviceName = $request->input('device_name', $request->header('User-Agent', 'mobile-device'));
+        $deviceName = (string) ($request->input('device_name') ?: ($request->header('User-Agent') ?: 'mobile-device'));
         $token = $user->createToken($deviceName)->plainTextToken;
 
         return response()->json([
@@ -43,7 +43,7 @@ class AuthController extends Controller
     {
         $user = $action->execute(LoginData::fromRequest($request));
 
-        $deviceName = $request->input('device_name', $request->header('User-Agent', 'mobile-device'));
+        $deviceName = (string) ($request->input('device_name') ?: ($request->header('User-Agent') ?: 'mobile-device'));
 
         // Single active token per named device
         $user->tokens()->where('name', $deviceName)->delete();

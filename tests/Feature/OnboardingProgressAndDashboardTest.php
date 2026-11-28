@@ -137,12 +137,12 @@ class OnboardingProgressAndDashboardTest extends TestCase
 
         $arStore = $this->actingAs($user, 'web')->get('/ar/merchant/onboarding/store');
         $arStore->assertStatus(200)
-            ->assertSee('المرحلة 3')
+            ->assertSee('المرحلة 2')
             ->assertSee('تحديد مدخل المحل على خريطة الشارع');
 
         $arVerification = $this->actingAs($user, 'web')->get('/ar/merchant/onboarding/verification');
         $arVerification->assertStatus(200)
-            ->assertSee('المرحلة 4')
+            ->assertSee('المرحلة 3')
             ->assertSee('حالة التوثيق القانوني');
 
         // Test English Routes
@@ -158,12 +158,12 @@ class OnboardingProgressAndDashboardTest extends TestCase
 
         $enStore = $this->actingAs($user, 'web')->get('/merchant/onboarding/store');
         $enStore->assertStatus(200)
-            ->assertSee('Stage 3')
+            ->assertSee('Stage 2')
             ->assertSee('Pin Shop Entrance on Street Map');
 
         $enVerification = $this->actingAs($user, 'web')->get('/merchant/onboarding/verification');
         $enVerification->assertStatus(200)
-            ->assertSee('Stage 4')
+            ->assertSee('Stage 3')
             ->assertSee('Legal Verification Status');
     }
 

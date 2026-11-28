@@ -75,7 +75,7 @@ Route::prefix('v1')->group(function (): void {
     });
 
     // Authenticated routes via Sanctum revocable device tokens
-    Route::middleware('auth:sanctum')->group(function (): void {
+    Route::middleware(['auth:sanctum', 'throttle:60,1'])->group(function (): void {
         Route::post('/auth/logout', [AuthController::class, 'logout'])->name('api.v1.auth.logout');
         Route::get('/me', [ProfileController::class, 'show'])->name('api.v1.me.show');
         Route::patch('/me', [ProfileController::class, 'update'])->name('api.v1.me.update');

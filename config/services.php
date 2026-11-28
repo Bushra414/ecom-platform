@@ -43,4 +43,8 @@ return [
         'maps_map_id' => trim((string) env('GOOGLE_MAPS_MAP_ID')) ?: 'DEMO_MAP_ID',
     ],
 
+    'otp' => [
+        'enabled' => filter_var(env('OTP_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
+    ],
+
 ];

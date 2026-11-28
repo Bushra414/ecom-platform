@@ -28,7 +28,7 @@ class CreateListingRequest extends FormRequest
             'warranty_terms_ar' => ['nullable', 'string', 'max:1000'],
             'warranty_terms_en' => ['nullable', 'string', 'max:1000'],
             'media_keys' => ['nullable', 'array'],
-            'media_keys.*' => ['string'],
+            'media_keys.*' => ['string', 'max:255', 'regex:/^(?:products|listings)\/[a-zA-Z0-9_\-\/]+\.(jpg|jpeg|png|webp|gif)$/i', 'not_regex:/\.\./'],
             'submit_for_review' => ['nullable', 'boolean'],
         ];
     }

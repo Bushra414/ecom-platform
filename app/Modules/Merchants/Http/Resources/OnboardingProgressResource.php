@@ -41,7 +41,7 @@ class OnboardingProgressResource extends JsonResource
         if ($primaryStore && $primaryStore->market && $primaryStore->market->status !== 'active') {
             $pubBlockers[] = 'MARKET_INACTIVE';
         }
-        if (empty($request->user()?->phone_verified_at)) {
+        if (config('services.otp.enabled') && empty($request->user()?->phone_verified_at)) {
             $pubBlockers[] = 'MERCHANT_PHONE_NOT_VERIFIED';
         }
 

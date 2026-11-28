@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\OtpVerification;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
@@ -47,6 +48,11 @@ class OtpService
 
         $code = (string) random_int(100000, 999999);
 
+        OtpVerification::where('user_id', $user->id)
+            ->where('type', $type)
+            ->whereNull('verified_at')
+            ->update(['expires_at' => now()]);
+
         $otp = OtpVerification::create([
             'user_id' => $user->id,
             'type' => $type,
@@ -78,50 +84,53 @@ class OtpService
     {
         $cleanCode = trim($code);
 
-        $record = OtpVerification::where('user_id', $user->id)
-            ->where('type', $type)
-            ->whereNull('verified_at')
-            ->latest('id')
-            ->first();
+        return DB::transaction(function () use ($user, $type, $cleanCode): bool {
+            $record = OtpVerification::where('user_id', $user->id)
+                ->where('type', $type)
+                ->whereNull('verified_at')
+                ->latest('id')
+                ->lockForUpdate()
+                ->first();
 
-        if (! $record) {
-            throw ValidationException::withMessages([
-                'code' => [__('No pending verification code found. Please request a new code.')],
+            if (! $record) {
+                throw ValidationException::withMessages([
+                    'code' => [__('No pending verification code found. Please request a new code.')],
+                ]);
+            }
+
+            if ($record->isExpired()) {
+                throw ValidationException::withMessages([
+                    'code' => [__('This verification code has expired. Please request a new code.')],
+                ]);
+            }
+
+            if ($record->attempts >= self::MAX_ATTEMPTS) {
+                throw ValidationException::withMessages([
+                    'code' => [__('Too many incorrect attempts. Please request a new verification code.')],
+                ]);
+            }
+
+            if (! Hash::check($cleanCode, $record->code_hash)) {
+                $record->increment('attempts');
+                $remaining = self::MAX_ATTEMPTS - $record->attempts;
+
+                throw ValidationException::withMessages([
+                    'code' => [__('Invalid verification code. :remaining attempts remaining.', ['remaining' => max(0, $remaining)])],
+                ]);
+            }
+
+            $record->update([
+                'verified_at' => now(),
             ]);
-        }
 
-        if ($record->isExpired()) {
-            throw ValidationException::withMessages([
-                'code' => [__('This verification code has expired. Please request a new code.')],
-            ]);
-        }
+            if ($type === self::TYPE_PHONE) {
+                $user->update(['phone_verified_at' => now()]);
+            } elseif ($type === self::TYPE_EMAIL) {
+                $user->update(['email_verified_at' => now()]);
+            }
 
-        if ($record->attempts >= self::MAX_ATTEMPTS) {
-            throw ValidationException::withMessages([
-                'code' => [__('Too many incorrect attempts. Please request a new verification code.')],
-            ]);
-        }
-
-        if (! Hash::check($cleanCode, $record->code_hash)) {
-            $record->increment('attempts');
-            $remaining = self::MAX_ATTEMPTS - $record->attempts;
-
-            throw ValidationException::withMessages([
-                'code' => [__('Invalid verification code. :remaining attempts remaining.', ['remaining' => max(0, $remaining)])],
-            ]);
-        }
-
-        $record->update([
-            'verified_at' => now(),
-        ]);
-
-        if ($type === self::TYPE_PHONE) {
-            $user->update(['phone_verified_at' => now()]);
-        } elseif ($type === self::TYPE_EMAIL) {
-            $user->update(['email_verified_at' => now()]);
-        }
-
-        return true;
+            return true;
+        });
     }
 
     /**

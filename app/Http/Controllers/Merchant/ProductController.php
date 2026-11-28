@@ -25,6 +25,7 @@ use App\Modules\Listings\Services\CopyOnWriteCatalogService;
 use App\Modules\Stores\Enums\StoreStatus;
 use App\Modules\Stores\Models\Store;
 use App\Modules\Stores\Models\StoreType;
+use App\Services\Images\ImageUploadService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -44,7 +45,7 @@ class ProductController extends Controller
         $search = $request->query('search');
 
         $query = Listing::query()
-            ->when($merchant, fn ($q) => $q->where('merchant_id', $merchant->id))
+            ->where('merchant_id', $merchant?->id ?? 0)
             ->when($activeStore, fn ($q) => $q->where('store_id', $activeStore->id))
             ->where('status', '!=', ListingStatus::Rejected)
             ->with(['variant.product.brand', 'variant.product.primaryCategory', 'store', 'media']);
@@ -69,7 +70,7 @@ class ProductController extends Controller
         $listings = $query->latest()->paginate(15)->withQueryString();
 
         $rawCounts = Listing::query()
-            ->when($merchant, fn ($q) => $q->where('merchant_id', $merchant->id))
+            ->where('merchant_id', $merchant?->id ?? 0)
             ->when($activeStore, fn ($q) => $q->where('store_id', $activeStore->id))
             ->where('status', '!=', ListingStatus::Rejected)
             ->select('status', DB::raw('count(*) as aggregate_count'))
@@ -441,12 +442,12 @@ class ProductController extends Controller
 
         $variant = $proposedProduct->variants->first();
 
-        // Handle uploaded images for listing media
+        // Handle uploaded images via centralized ImageUploadService
         $mediaKeys = [];
         if ($request->hasFile('images')) {
+            $imageUpload = app(ImageUploadService::class);
             foreach ($request->file('images') as $imageFile) {
-                $key = $imageFile->storeAs("listings/{$merchant->public_id}", Str::random(12).'.'.$imageFile->getClientOriginalExtension(), 'public');
-                $mediaKeys[] = $key;
+                $mediaKeys[] = $imageUpload->upload($imageFile, 'products', $proposedProduct->public_id);
             }
         }
 
@@ -898,7 +899,13 @@ class ProductController extends Controller
             'stock_quantity' => ['nullable', 'integer', 'min:0'],
             'condition' => ['required', 'string', 'in:new,open_box,refurbished,used'],
             'seller_sku' => ['nullable', 'string', 'max:100'],
-            'status' => ['nullable', 'string', 'in:draft,active,paused'],
+            'status' => [
+                'nullable',
+                'string',
+                in_array($listing->status, [ListingStatus::Active, ListingStatus::Paused], true)
+                    ? 'in:draft,active,paused'
+                    : 'in:draft,paused',
+            ],
 
             // Product fields
             'primary_category_id' => ['nullable', 'integer', 'exists:categories,id'],
@@ -1207,7 +1214,16 @@ class ProductController extends Controller
             return redirect()->back()->with('success', $message);
         }
 
-        // If listing is currently paused, verify parent store is active before activating
+        // Only allow reactivating a Paused listing (never bypass Draft, PendingReview, or Rejected moderation)
+        if ($listing->status !== ListingStatus::Paused) {
+            $errorMessage = app()->getLocale() === 'ar'
+                ? 'لا يمكن تفعيل هذا العرض لأن حالته الحالية لا تسمح بالتنشيط المباشر (بانتظار المراجعة أو مرفوض).'
+                : 'Cannot activate this offer because its current status requires admin review or is not paused.';
+
+            return redirect()->back()->with('error', $errorMessage);
+        }
+
+        // Verify parent store is active before activating
         $store = $listing->store;
         if (! $store || $store->status !== StoreStatus::Active) {
             $errorMessage = app()->getLocale() === 'ar'

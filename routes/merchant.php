@@ -71,7 +71,7 @@ Route::prefix('orders')->name('orders.')->group(function (): void {
     Route::get('/', [OrderController::class, 'index'])->name('index');
     Route::get('/{suborder}', [OrderController::class, 'show'])->name('show');
     Route::post('/{suborder}/status', [OrderController::class, 'updateStatus'])->name('update_status');
-    Route::post('/{suborder}/verify-delivery-otp', [OrderController::class, 'verifyDeliveryOtp'])->name('verify_delivery_otp');
+    Route::post('/{suborder}/verify-delivery-otp', [OrderController::class, 'verifyDeliveryOtp'])->middleware('throttle:10,1')->name('verify_delivery_otp');
     Route::post('/disputes/{refundRequest}/respond', [OrderController::class, 'respondToDispute'])->name('respond_dispute');
 });
 

@@ -16,6 +16,7 @@ use App\Modules\Merchants\Models\Merchant;
 use App\Modules\Orders\Enums\LedgerEntryType;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderItem;
+use App\Modules\Orders\Models\PlatformCommissionConfig;
 use App\Modules\Orders\Models\RefundRequest;
 use App\Modules\Orders\Models\Suborder;
 use App\Modules\Orders\Services\OrderFulfillmentService;
@@ -232,6 +233,41 @@ class OrderDeliveryOtpAndCommissionTest extends TestCase
             'refund_request_id' => $refund->id,
             'entry_type' => LedgerEntryType::RefundDebit->value,
             'running_balance_net' => 0.0000,
+        ]);
+    }
+
+    public function test_commission_excludes_shipping_fee_and_respects_store_override(): void
+    {
+        [$owner, $customer, $merchant, $store, $suborder] = $this->setupMerchantWithOrder('cash_on_delivery', 1000.00);
+        $suborder->update([
+            'subtotal' => 1000.00,
+            'shipping_fee' => 50.00,
+            'total_amount' => 1050.00,
+        ]);
+
+        PlatformCommissionConfig::create([
+            'scope_type' => 'store',
+            'scope_id' => $store->id,
+            'percentage_rate' => 8.00,
+            'is_active' => true,
+        ]);
+
+        $service = app(OrderFulfillmentService::class);
+        $service->transitionStatus($suborder->fresh(), 'out_for_delivery', $owner);
+        $otp = $suborder->fresh()->delivery_otp;
+
+        $service->verifyDeliveryOtpAndComplete($suborder->fresh(), $otp, $owner);
+
+        // 8% of subtotal 1000.00 = 80.00 (shipping_fee 50.00 is excluded)
+        $this->assertDatabaseHas('merchant_financial_ledgers', [
+            'merchant_id' => $merchant->id,
+            'store_id' => $store->id,
+            'suborder_id' => $suborder->id,
+            'gross_amount' => 1000.0000,
+            'commission_rate' => 8.00,
+            'commission_amount' => 80.0000,
+            'net_merchant_amount' => 920.0000,
+            'running_balance_cod_debt' => 80.0000,
         ]);
     }
 }

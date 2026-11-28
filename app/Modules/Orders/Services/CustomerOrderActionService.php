@@ -9,6 +9,7 @@ use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\RefundRequest;
 use App\Modules\Orders\Models\Suborder;
 use App\Modules\Orders\Models\SuborderStatusHistory;
+use App\Services\Images\ImageUploadService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -124,64 +125,69 @@ class CustomerOrderActionService
             ]);
         }
 
-        $hasOpenClaim = RefundRequest::query()
-            ->where('suborder_id', $suborder->id)
-            ->whereIn('status', ['pending', 'under_review'])
-            ->exists();
+        return DB::transaction(function () use ($suborder, $order, $customer, $data, $uploadedFiles): RefundRequest {
+            $suborder = Suborder::query()->whereKey($suborder->id)->lockForUpdate()->firstOrFail();
 
-        if ($hasOpenClaim) {
-            throw ValidationException::withMessages([
-                'suborder' => [app()->getLocale() === 'ar'
-                    ? 'يوجد طلب استرجاع مفتوح قيد المراجعة لهذه الشحنة بالفعل.'
-                    : 'An open return or refund claim already exists for this shipment.'],
-            ]);
-        }
+            $hasOpenClaim = RefundRequest::query()
+                ->where('suborder_id', $suborder->id)
+                ->whereIn('status', ['pending', 'under_review'])
+                ->exists();
 
-        $approvedRefundsTotal = (float) RefundRequest::query()
-            ->where('suborder_id', $suborder->id)
-            ->where('status', 'approved')
-            ->sum('amount');
-
-        $maxRefundable = max(0.0, round((float) $suborder->total_amount - $approvedRefundsTotal, 4));
-
-        if ($maxRefundable <= 0.0) {
-            throw ValidationException::withMessages([
-                'suborder' => [app()->getLocale() === 'ar'
-                    ? 'تم استرداد كامل قيمة هذه الشحنة بالفعل.'
-                    : 'This shipment has already been fully refunded.'],
-            ]);
-        }
-
-        $requestedAmount = isset($data['amount']) && $data['amount'] !== '' && $data['amount'] !== null
-            ? round((float) $data['amount'], 4)
-            : $maxRefundable;
-
-        if ($requestedAmount <= 0 || $requestedAmount > $maxRefundable + 0.01) {
-            throw ValidationException::withMessages([
-                'amount' => [app()->getLocale() === 'ar'
-                    ? 'مبلغ الاسترجاع المطلوب يتجاوز المبلغ المتبقي القابل للاسترجاع من الشحنة.'
-                    : 'Requested refund amount exceeds the remaining refundable shipment total.'],
-            ]);
-        }
-
-        $evidencePaths = [];
-        foreach (array_slice($uploadedFiles, 0, 3) as $file) {
-            if ($file instanceof UploadedFile && $file->isValid()) {
-                $evidencePaths[] = $file->store('refund-evidence/'.$suborder->public_id, 'public');
+            if ($hasOpenClaim) {
+                throw ValidationException::withMessages([
+                    'suborder' => [app()->getLocale() === 'ar'
+                        ? 'يوجد طلب استرجاع مفتوح قيد المراجعة لهذه الشحنة بالفعل.'
+                        : 'An open return or refund claim already exists for this shipment.'],
+                ]);
             }
-        }
 
-        return RefundRequest::create([
-            'order_id' => $order->id,
-            'suborder_id' => $suborder->id,
-            'customer_id' => $customer->id,
-            'merchant_id' => $suborder->merchant_id,
-            'reason' => (string) $data['reason'],
-            'description' => $data['description'] ?? null,
-            'amount' => $requestedAmount,
-            'status' => 'pending',
-            'merchant_response' => 'pending',
-            'evidence_media' => ! empty($evidencePaths) ? $evidencePaths : null,
-        ]);
+            $approvedRefundsTotal = (float) RefundRequest::query()
+                ->where('suborder_id', $suborder->id)
+                ->where('status', 'approved')
+                ->sum('amount');
+
+            $maxRefundable = max(0.0, round((float) $suborder->total_amount - $approvedRefundsTotal, 4));
+
+            if ($maxRefundable <= 0.0) {
+                throw ValidationException::withMessages([
+                    'suborder' => [app()->getLocale() === 'ar'
+                        ? 'تم استرداد كامل قيمة هذه الشحنة بالفعل.'
+                        : 'This shipment has already been fully refunded.'],
+                ]);
+            }
+
+            $requestedAmount = isset($data['amount']) && $data['amount'] !== '' && $data['amount'] !== null
+                ? round((float) $data['amount'], 4)
+                : $maxRefundable;
+
+            if ($requestedAmount <= 0 || $requestedAmount > $maxRefundable + 0.01) {
+                throw ValidationException::withMessages([
+                    'amount' => [app()->getLocale() === 'ar'
+                        ? 'مبلغ الاسترجاع المطلوب يتجاوز المبلغ المتبقي القابل للاسترجاع من الشحنة.'
+                        : 'Requested refund amount exceeds the remaining refundable shipment total.'],
+                ]);
+            }
+
+            $evidencePaths = [];
+            $imageUpload = app(ImageUploadService::class);
+            foreach (array_slice($uploadedFiles, 0, 3) as $file) {
+                if ($file instanceof UploadedFile && $file->isValid()) {
+                    $evidencePaths[] = $imageUpload->upload($file, 'refunds', $suborder->public_id)['object_key'];
+                }
+            }
+
+            return RefundRequest::create([
+                'order_id' => $order->id,
+                'suborder_id' => $suborder->id,
+                'customer_id' => $customer->id,
+                'merchant_id' => $suborder->merchant_id,
+                'reason' => (string) $data['reason'],
+                'description' => $data['description'] ?? null,
+                'amount' => $requestedAmount,
+                'status' => 'pending',
+                'merchant_response' => 'pending',
+                'evidence_media' => ! empty($evidencePaths) ? $evidencePaths : null,
+            ]);
+        });
     }
 }

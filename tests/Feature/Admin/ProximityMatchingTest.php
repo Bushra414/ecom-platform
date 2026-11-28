@@ -11,7 +11,7 @@ use App\Modules\Delivery\Models\DeliveryMatchingConfig;
 use App\Modules\Delivery\Models\Driver;
 use App\Modules\Delivery\Models\DriverVehicle;
 use App\Modules\Delivery\Models\VehicleType;
-use App\Services\Delivery\ProximityMatchingService;
+use App\Modules\Delivery\Services\ProximityMatchingService;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;

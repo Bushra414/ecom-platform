@@ -22,6 +22,7 @@ class AppServiceProvider extends ServiceProvider
         require_once app_path('Support/helpers.php');
 
         $this->app->bind(SmsProvider::class, LogSmsProvider::class);
+        $this->app->scoped(StoreHeaderComposer::class);
     }
 
     /**

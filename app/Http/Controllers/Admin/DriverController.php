@@ -9,6 +9,7 @@ use App\Modules\Delivery\Enums\VehicleVerificationStatus;
 use App\Modules\Delivery\Models\Driver;
 use App\Modules\Delivery\Models\DriverVehicle;
 use App\Modules\Delivery\Models\VehicleType;
+use App\Services\Images\ImageUploadService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -101,20 +102,23 @@ class DriverController extends Controller
             'account_status' => DriverAccountStatus::Active,
         ];
 
+        $imageUpload = app(ImageUploadService::class);
+        $driverRef = $validated['national_id'];
+
         if ($request->hasFile('photo')) {
-            $data['photo_key'] = $request->file('photo')->store('drivers/photos', 'public');
+            $data['photo_key'] = $imageUpload->upload($request->file('photo'), 'drivers', $driverRef)['object_key'];
         }
         if ($request->hasFile('national_id_front')) {
-            $data['national_id_front_key'] = $request->file('national_id_front')->store('drivers/documents', 'public');
+            $data['national_id_front_key'] = $imageUpload->uploadImageOrPdf($request->file('national_id_front'), 'driver_documents', $driverRef)['object_key'];
         }
         if ($request->hasFile('national_id_back')) {
-            $data['national_id_back_key'] = $request->file('national_id_back')->store('drivers/documents', 'public');
+            $data['national_id_back_key'] = $imageUpload->uploadImageOrPdf($request->file('national_id_back'), 'driver_documents', $driverRef)['object_key'];
         }
         if ($request->hasFile('license_front')) {
-            $data['license_front_key'] = $request->file('license_front')->store('drivers/documents', 'public');
+            $data['license_front_key'] = $imageUpload->uploadImageOrPdf($request->file('license_front'), 'driver_documents', $driverRef)['object_key'];
         }
         if ($request->hasFile('license_back')) {
-            $data['license_back_key'] = $request->file('license_back')->store('drivers/documents', 'public');
+            $data['license_back_key'] = $imageUpload->uploadImageOrPdf($request->file('license_back'), 'driver_documents', $driverRef)['object_key'];
         }
 
         $driver = Driver::create($data);
@@ -178,20 +182,23 @@ class DriverController extends Controller
             'admin_notes' => $validated['admin_notes'] ?? null,
         ];
 
+        $imageUpload = app(ImageUploadService::class);
+        $driverRef = $validated['national_id'];
+
         if ($request->hasFile('photo')) {
-            $data['photo_key'] = $request->file('photo')->store('drivers/photos', 'public');
+            $data['photo_key'] = $imageUpload->upload($request->file('photo'), 'drivers', $driverRef)['object_key'];
         }
         if ($request->hasFile('national_id_front')) {
-            $data['national_id_front_key'] = $request->file('national_id_front')->store('drivers/documents', 'public');
+            $data['national_id_front_key'] = $imageUpload->uploadImageOrPdf($request->file('national_id_front'), 'driver_documents', $driverRef)['object_key'];
         }
         if ($request->hasFile('national_id_back')) {
-            $data['national_id_back_key'] = $request->file('national_id_back')->store('drivers/documents', 'public');
+            $data['national_id_back_key'] = $imageUpload->uploadImageOrPdf($request->file('national_id_back'), 'driver_documents', $driverRef)['object_key'];
         }
         if ($request->hasFile('license_front')) {
-            $data['license_front_key'] = $request->file('license_front')->store('drivers/documents', 'public');
+            $data['license_front_key'] = $imageUpload->uploadImageOrPdf($request->file('license_front'), 'driver_documents', $driverRef)['object_key'];
         }
         if ($request->hasFile('license_back')) {
-            $data['license_back_key'] = $request->file('license_back')->store('drivers/documents', 'public');
+            $data['license_back_key'] = $imageUpload->uploadImageOrPdf($request->file('license_back'), 'driver_documents', $driverRef)['object_key'];
         }
 
         $driver->update($data);

@@ -69,8 +69,11 @@ class MarketController extends Controller
     public function show(Request $request, string $slug): View
     {
         $market = Market::query()
-            ->where('slug', $slug)
-            ->orWhere('public_id', $slug)
+            ->where('status', 'active')
+            ->where(function ($q) use ($slug): void {
+                $q->where('slug', $slug)
+                    ->orWhere('public_id', $slug);
+            })
             ->with(['city.governorate', 'categories'])
             ->withCount(['stores' => function ($q): void {
                 $q->where('status', StoreStatus::Active)

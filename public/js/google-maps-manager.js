@@ -167,7 +167,16 @@
         bubble.style.display = 'flex';
         bubble.style.alignItems = 'center';
         bubble.style.gap = '6px';
-        bubble.innerHTML = `<span style="width:7px;height:7px;border-radius:50%;background-color:#fea619;display:inline-block;"></span><span>${label || 'Selected Location'}</span>`;
+        const dot = document.createElement('span');
+        dot.style.width = '7px';
+        dot.style.height = '7px';
+        dot.style.borderRadius = '50%';
+        dot.style.backgroundColor = '#fea619';
+        dot.style.display = 'inline-block';
+        const text = document.createElement('span');
+        text.textContent = label || 'Selected Location';
+        bubble.appendChild(dot);
+        bubble.appendChild(text);
         container.appendChild(bubble);
 
         // Arrow

@@ -43,7 +43,7 @@ class ProductImageResolver
         // 4. Stored on Laravel public disk (storage/app/public/...)
         try {
             if (Storage::disk('public')->exists($trimmed)) {
-                return Storage::disk('public')->url($trimmed);
+                return self::normalizeDiskUrl(Storage::disk('public')->url($trimmed));
             }
         } catch (\Throwable) {
             // Fall through safely if storage driver encounters permission or configuration issues
@@ -54,26 +54,87 @@ class ProductImageResolver
             return asset($trimmed);
         }
 
-        // 6. Check if file exists on local (private) disk and copy to public disk for web serving
-        try {
-            if (Storage::disk('local')->exists($trimmed)) {
-                $content = Storage::disk('local')->get($trimmed);
-                if ($content !== null) {
-                    Storage::disk('public')->put($trimmed, $content);
-
-                    return Storage::disk('public')->url($trimmed);
-                }
-            }
-        } catch (\Throwable) {
-            // Fall through safely
-        }
-
-        // 7. If path starts with listings/ or stores/, attempt standard public storage url
-        if (str_starts_with($trimmed, 'listings/') || str_starts_with($trimmed, 'stores/')) {
-            return Storage::disk('public')->url($trimmed);
+        // 6. If path starts with products/, listings/, markets/, drivers/, vehicles/, refunds/, or stores/, attempt public storage url
+        if (preg_match('#^(?:products|listings|markets|drivers|vehicles|refunds|stores)/#', $trimmed)) {
+            return self::normalizeDiskUrl(Storage::disk('public')->url($trimmed));
         }
 
         return $fallback ?? self::defaultPlaceholder();
+    }
+
+    /**
+     * Resolve a specific variant ('thumbnail', 'card', 'detail', 'zoom') with graceful legacy fallback.
+     *
+     * @param  array<string, string>|null  $variants
+     */
+    public static function resolveVariant(?string $pathOrUrl, string $variant = 'card', ?array $variants = null, ?string $fallback = null): string
+    {
+        if (is_array($variants) && ! empty($variants[$variant])) {
+            return self::resolve($variants[$variant], $fallback);
+        }
+
+        if (! empty($pathOrUrl)) {
+            $trimmed = trim($pathOrUrl);
+            $candidate = preg_replace(
+                '#/(?:thumbnail|card|detail|zoom)\.(webp|avif|jpe?g|png)$#i',
+                "/{$variant}.$1",
+                $trimmed,
+                1,
+                $replacedCount
+            );
+
+            if ($replacedCount > 0 && is_string($candidate) && $candidate !== $trimmed) {
+                try {
+                    if (Storage::disk('public')->exists($candidate)) {
+                        return Storage::disk('public')->url($candidate);
+                    }
+                } catch (\Throwable) {
+                    // Fall through to primary path
+                }
+            }
+        }
+
+        return self::resolve($pathOrUrl, $fallback);
+    }
+
+    /**
+     * Build a responsive srcset string for product detail/card images when variants exist.
+     *
+     * @param  array<string, string>|null  $variants
+     */
+    public static function resolveSrcset(?string $pathOrUrl, ?array $variants = null): string
+    {
+        $widths = [
+            'card' => '400w',
+            'detail' => '1200w',
+            'zoom' => '1800w',
+        ];
+
+        $entries = [];
+        foreach ($widths as $variantName => $widthDescriptor) {
+            if (is_array($variants) && ! empty($variants[$variantName])) {
+                $entries[] = self::resolve($variants[$variantName]).' '.$widthDescriptor;
+            } elseif (! empty($pathOrUrl)) {
+                $candidate = preg_replace(
+                    '#/(?:thumbnail|card|detail|zoom)\.(webp|avif|jpe?g|png)$#i',
+                    "/{$variantName}.$1",
+                    trim($pathOrUrl),
+                    1,
+                    $count
+                );
+
+                if ($count > 0 && is_string($candidate)) {
+                    try {
+                        if (Storage::disk('public')->exists($candidate)) {
+                            $entries[] = Storage::disk('public')->url($candidate).' '.$widthDescriptor;
+                        }
+                    } catch (\Throwable) {
+                    }
+                }
+            }
+        }
+
+        return implode(', ', $entries);
     }
 
     /**
@@ -82,5 +143,14 @@ class ProductImageResolver
     public static function defaultPlaceholder(): string
     {
         return 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200"><rect width="200" height="200" fill="%230E1B2E"/><circle cx="100" cy="100" r="45" fill="%23132238" stroke="%231e3557" stroke-width="2"/><path d="M75 115 L92 92 L105 106 L118 88 L135 115 Z" fill="%23E89725" opacity="0.8"/><circle cx="90" cy="80" r="8" fill="%23FEA619"/></svg>';
+    }
+
+    private static function normalizeDiskUrl(string $url): string
+    {
+        if (str_starts_with($url, '/')) {
+            return asset(ltrim($url, '/'));
+        }
+
+        return $url;
     }
 }

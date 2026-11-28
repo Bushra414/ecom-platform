@@ -147,14 +147,14 @@
                 <!-- Wishlist -->
                 <a class="relative flex items-center text-on-primary hover:text-secondary-container transition-colors" href="{{ auth()->check() ? route($lp.'customer.wishlist.index') : route($lp.'login') }}" aria-label="{{ __('Wishlist') }}">
                     <span class="material-symbols-outlined text-2xl">favorite</span>
-                    <span id="header-wishlist-count" class="absolute -top-1.5 -right-2 bg-error text-on-error font-label-badge text-label-badge px-1 rounded-full {{ $wishlistTotal === 0 ? 'opacity-70' : '' }}">{{ $wishlistTotal }}</span>
+                    <span id="header-wishlist-count" class="absolute -top-1.5 -end-2 bg-error text-on-error font-label-badge text-label-badge px-1 rounded-full {{ $wishlistTotal === 0 ? 'opacity-70' : '' }}">{{ $wishlistTotal }}</span>
                 </a>
 
                 <!-- Cart -->
                 <a class="flex items-center gap-space-xs bg-primary-container hover:bg-surface-variant hover:text-on-surface px-space-sm py-1.5 rounded transition-colors" href="{{ route($lp.'cart.index') }}" aria-label="{{ __('Cart') }}">
                     <div class="relative flex items-center">
                         <span class="material-symbols-outlined text-2xl text-secondary-container">shopping_cart</span>
-                        <span id="header-cart-count" class="absolute -top-1.5 -right-2 bg-secondary-container text-on-secondary-container font-label-badge text-label-badge px-1 rounded-full">{{ $cartCount }}</span>
+                        <span id="header-cart-count" class="absolute -top-1.5 -end-2 bg-secondary-container text-on-secondary-container font-label-badge text-label-badge px-1 rounded-full">{{ $cartCount }}</span>
                     </div>
                     <div class="leading-none text-left rtl:text-right hidden lg:block">
                         <span class="block font-body-sm text-body-sm text-on-primary-container">{{ __('Cart') }}</span>
@@ -225,13 +225,13 @@
                                             </a>
                                         </li>
                                         <li>
-                                            <a href="{{ route($lp.'districts.show', ['slug' => 'el-bustan-computer-center']) }}" class="hover:text-primary flex items-center justify-between">
+                                            <a href="{{ route($lp.'districts.show', ['slug' => 'el-bustan-computer-mall']) }}" class="hover:text-primary flex items-center justify-between">
                                                 <span>{{ $isArHeader ? 'مول البستان (التحرير)' : 'El Bustan Mall (Tahrir)' }}</span>
                                                 <span class="text-[10px] bg-blue-50 text-blue-800 font-bold px-1.5 py-0.5 rounded">{{ $isArHeader ? 'كمبيوتر وقطع غيار' : 'Computers & PC' }}</span>
                                             </a>
                                         </li>
                                         <li>
-                                            <a href="{{ route($lp.'districts.show', ['slug' => 'el-mosky-market']) }}" class="hover:text-primary flex items-center justify-between">
+                                            <a href="{{ route($lp.'districts.show', ['slug' => 'el-mosky-commercial-district']) }}" class="hover:text-primary flex items-center justify-between">
                                                 <span>{{ $isArHeader ? 'الموسكي والعتبة' : 'El Mosky (Attaba)' }}</span>
                                                 <span class="text-[10px] bg-emerald-50 text-emerald-800 font-bold px-1.5 py-0.5 rounded">{{ $isArHeader ? 'جملة وقطاعي' : 'Wholesale & Home' }}</span>
                                             </a>
@@ -301,36 +301,36 @@
                                 <div>
                                     <h4 class="font-headline-sm text-headline-sm text-primary mb-space-xs border-b border-surface-container pb-1">
                                         <a href="{{ route($lp.'categories.subcategory', ['category' => 'electronics', 'subcategory' => 'laptops-computers']) }}" class="hover:text-secondary-container">
-                                            Laptops &amp; Computers
+                                            {{ $isArHeader ? 'لابتوب وكمبيوتر' : 'Laptops & Computers' }}
                                         </a>
                                     </h4>
                                     <ul class="space-y-1 font-body-sm text-body-sm text-on-surface-variant">
-                                        <li><a href="{{ route($lp.'categories.subcategory', ['category' => 'electronics', 'subcategory' => 'laptops-computers']) }}?type=gaming" class="hover:text-primary">Gaming Laptops</a></li>
-                                        <li><a href="{{ route($lp.'categories.subcategory', ['category' => 'electronics', 'subcategory' => 'laptops-computers']) }}?type=macbooks" class="hover:text-primary">MacBooks &amp; Ultrabooks</a></li>
-                                        <li><a href="{{ route($lp.'categories.subcategory', ['category' => 'electronics', 'subcategory' => 'laptops-computers']) }}?type=monitors" class="hover:text-primary">PC Monitors &amp; Displays</a></li>
-                                        <li><a href="{{ route($lp.'categories.subcategory', ['category' => 'electronics', 'subcategory' => 'laptops-computers']) }}?type=accessories" class="hover:text-primary">Computer Accessories</a></li>
+                                        <li><a href="{{ route($lp.'categories.subcategory', ['category' => 'electronics', 'subcategory' => 'laptops-computers']) }}?type=gaming" class="hover:text-primary">{{ $isArHeader ? 'لابتوب للألعاب' : 'Gaming Laptops' }}</a></li>
+                                        <li><a href="{{ route($lp.'categories.subcategory', ['category' => 'electronics', 'subcategory' => 'laptops-computers']) }}?type=macbooks" class="hover:text-primary">{{ $isArHeader ? 'ماك بوك وألترابوك' : 'MacBooks & Ultrabooks' }}</a></li>
+                                        <li><a href="{{ route($lp.'categories.subcategory', ['category' => 'electronics', 'subcategory' => 'laptops-computers']) }}?type=monitors" class="hover:text-primary">{{ $isArHeader ? 'شاشات كمبيوتر' : 'PC Monitors & Displays' }}</a></li>
+                                        <li><a href="{{ route($lp.'categories.subcategory', ['category' => 'electronics', 'subcategory' => 'laptops-computers']) }}?type=accessories" class="hover:text-primary">{{ $isArHeader ? 'ملحقات الكمبيوتر' : 'Computer Accessories' }}</a></li>
                                     </ul>
                                 </div>
                                 <div>
                                     <h4 class="font-headline-sm text-headline-sm text-primary mb-space-xs border-b border-surface-container pb-1">
                                         <a href="{{ route($lp.'categories.subcategory', ['category' => 'electronics', 'subcategory' => 'audio-headphones']) }}" class="hover:text-secondary-container">
-                                            Audio &amp; Headphones
+                                            {{ $isArHeader ? 'صوتيات وسماعات' : 'Audio & Headphones' }}
                                         </a>
                                     </h4>
                                     <ul class="space-y-1 font-body-sm text-body-sm text-on-surface-variant">
-                                        <li><a href="{{ route($lp.'categories.subcategory', ['category' => 'electronics', 'subcategory' => 'audio-headphones']) }}?type=overear" class="hover:text-primary">Noise Cancelling Over-Ear</a></li>
-                                        <li><a href="{{ route($lp.'categories.subcategory', ['category' => 'electronics', 'subcategory' => 'audio-headphones']) }}?type=earbuds" class="hover:text-primary">True Wireless Earbuds</a></li>
-                                        <li><a href="{{ route($lp.'categories.subcategory', ['category' => 'electronics', 'subcategory' => 'audio-headphones']) }}?type=soundbars" class="hover:text-primary">Soundbars &amp; Home Audio</a></li>
-                                        <li><a href="{{ route($lp.'categories.subcategory', ['category' => 'electronics', 'subcategory' => 'audio-headphones']) }}?type=speakers" class="hover:text-primary">Bluetooth Speakers</a></li>
+                                        <li><a href="{{ route($lp.'categories.subcategory', ['category' => 'electronics', 'subcategory' => 'audio-headphones']) }}?type=overear" class="hover:text-primary">{{ $isArHeader ? 'سماعات عازلة للضوضاء' : 'Noise Cancelling Over-Ear' }}</a></li>
+                                        <li><a href="{{ route($lp.'categories.subcategory', ['category' => 'electronics', 'subcategory' => 'audio-headphones']) }}?type=earbuds" class="hover:text-primary">{{ $isArHeader ? 'سماعات لاسلكية' : 'True Wireless Earbuds' }}</a></li>
+                                        <li><a href="{{ route($lp.'categories.subcategory', ['category' => 'electronics', 'subcategory' => 'audio-headphones']) }}?type=soundbars" class="hover:text-primary">{{ $isArHeader ? 'ساوند بار ومسرح منزلي' : 'Soundbars & Home Audio' }}</a></li>
+                                        <li><a href="{{ route($lp.'categories.subcategory', ['category' => 'electronics', 'subcategory' => 'audio-headphones']) }}?type=speakers" class="hover:text-primary">{{ $isArHeader ? 'مكبرات صوت بلوتوث' : 'Bluetooth Speakers' }}</a></li>
                                         <li><a href="{{ route($lp.'categories.subcategory', ['category' => 'electronics', 'subcategory' => 'televisions']) }}" class="hover:text-primary">{{ $isArHeader ? 'شاشات وتلفزيونات ذكية' : 'Smart TVs & Screens' }}</a></li>
                                     </ul>
                                 </div>
                                 <div class="bg-surface-container-low rounded-xl p-space-md flex flex-col justify-between">
-                                    <span class="font-label-badge text-label-badge text-secondary font-bold uppercase">Featured Deal</span>
-                                    <h5 class="font-headline-sm text-headline-sm text-on-surface">Save Up to 35% on Top Tech</h5>
-                                    <p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Apple, Sony, Anker, Dell with Shaabyati Express shipping.</p>
+                                    <span class="font-label-badge text-label-badge text-secondary font-bold uppercase">{{ $isArHeader ? 'عرض مميز' : 'Featured Deal' }}</span>
+                                    <h5 class="font-headline-sm text-headline-sm text-on-surface">{{ $isArHeader ? 'وفر حتى 35% على أحدث التقنيات' : 'Save Up to 35% on Top Tech' }}</h5>
+                                    <p class="font-body-sm text-body-sm text-on-surface-variant mt-1">{{ $isArHeader ? 'أبل وسوني وأنكر وديل مع شحن شعبياتي السريع.' : 'Apple, Sony, Anker, Dell with Shaabyati Express shipping.' }}</p>
                                     <a class="font-label-button text-label-button text-secondary flex items-center gap-1 mt-space-sm" href="{{ route($lp.'categories.show', ['category' => 'electronics']) }}">
-                                        Explore Electronics<span class="material-symbols-outlined text-sm rtl-flip">arrow_forward</span>
+                                        {{ $isArHeader ? 'تصفح الإلكترونيات' : 'Explore Electronics' }}<span class="material-symbols-outlined text-sm rtl-flip">arrow_forward</span>
                                     </a>
                                 </div>
                             </div>
@@ -432,34 +432,34 @@
                         </a>
                         <div class="mega-menu-panel mega-align-right max-lg:hidden bg-surface-container-lowest text-on-surface rounded-xl p-space-lg w-[620px] grid grid-cols-2 gap-space-lg border border-outline-variant/30 text-left rtl:text-right">
                             <div>
-                                <h4 class="font-headline-sm text-headline-sm text-error mb-space-xs border-b border-surface-container pb-1">Flash Clearance Hotspots</h4>
+                                <h4 class="font-headline-sm text-headline-sm text-error mb-space-xs border-b border-surface-container pb-1">{{ $isArHeader ? 'أقوى عروض التصفية' : 'Flash Clearance Hotspots' }}</h4>
                                 <ul class="space-y-1.5 font-body-sm text-body-sm text-on-surface-variant">
                                     <li class="flex justify-between items-center hover:text-error cursor-pointer">
-                                        <span>Smart TVs &amp; Sound</span>
-                                        <span class="font-bold text-error">Up to 60%</span>
+                                        <span>{{ $isArHeader ? 'شاشات وصوتيات' : 'Smart TVs & Sound' }}</span>
+                                        <span class="font-bold text-error">{{ $isArHeader ? 'حتى 60%' : 'Up to 60%' }}</span>
                                     </li>
                                     <li class="flex justify-between items-center hover:text-error cursor-pointer">
-                                        <span>Smartphones &amp; Wearables</span>
-                                        <span class="font-bold text-error">Up to 35%</span>
+                                        <span>{{ $isArHeader ? 'هواتف وساعات ذكية' : 'Smartphones & Wearables' }}</span>
+                                        <span class="font-bold text-error">{{ $isArHeader ? 'حتى 35%' : 'Up to 35%' }}</span>
                                     </li>
                                     <li class="flex justify-between items-center hover:text-error cursor-pointer">
-                                        <span>Air Fryers &amp; Kitchen</span>
-                                        <span class="font-bold text-error">Up to 50%</span>
+                                        <span>{{ $isArHeader ? 'قلايات وأجهزة مطبخ' : 'Air Fryers & Kitchen' }}</span>
+                                        <span class="font-bold text-error">{{ $isArHeader ? 'حتى 50%' : 'Up to 50%' }}</span>
                                     </li>
                                     <li class="flex justify-between items-center hover:text-error cursor-pointer">
-                                        <span>Smart TV Flash Deals</span>
-                                        <span class="font-bold text-error">Save up to 30%</span>
+                                        <span>{{ $isArHeader ? 'عروض الشاشات السريعة' : 'Smart TV Flash Deals' }}</span>
+                                        <span class="font-bold text-error">{{ $isArHeader ? 'وفر حتى 30%' : 'Save up to 30%' }}</span>
                                     </li>
                                 </ul>
                             </div>
                             <div class="bg-error-container/40 rounded-xl p-space-md flex flex-col justify-between">
                                 <div>
-                                    <span class="font-label-badge text-label-badge text-error font-bold uppercase">Limited Time Stock</span>
-                                    <h5 class="font-headline-sm text-headline-sm text-on-surface mt-1">Countdown Steals</h5>
-                                    <p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Exclusive flash discounts refreshed hourly for Egyptian shoppers.</p>
+                                    <span class="font-label-badge text-label-badge text-error font-bold uppercase">{{ $isArHeader ? 'كمية محدودة' : 'Limited Time Stock' }}</span>
+                                    <h5 class="font-headline-sm text-headline-sm text-on-surface mt-1">{{ $isArHeader ? 'عروض العد التنازلي' : 'Countdown Steals' }}</h5>
+                                    <p class="font-body-sm text-body-sm text-on-surface-variant mt-1">{{ $isArHeader ? 'تخفيضات حصرية تتجدد كل ساعة للمتسوقين في مصر.' : 'Exclusive flash discounts refreshed hourly for Egyptian shoppers.' }}</p>
                                 </div>
                                 <a class="font-label-button text-label-button text-error flex items-center gap-1 mt-space-sm font-bold" href="{{ route($lp.'store.index') }}#deals">
-                                    View All Deals Today<span class="material-symbols-outlined text-sm rtl-flip">arrow_forward</span>
+                                    {{ $isArHeader ? 'عرض كل عروض اليوم' : 'View All Deals Today' }}<span class="material-symbols-outlined text-sm rtl-flip">arrow_forward</span>
                                 </a>
                             </div>
                         </div>

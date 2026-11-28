@@ -7,6 +7,7 @@ use App\Http\Controllers\Merchant\Concerns\HasActiveStore;
 use App\Modules\Catalog\Models\Category;
 use App\Modules\Listings\Enums\ListingStatus;
 use App\Modules\Listings\Enums\ListingVisibility;
+use App\Modules\Merchants\Enums\MerchantStatus;
 use App\Modules\Stores\Actions\CreateStore;
 use App\Modules\Stores\Data\CreateStoreData;
 use App\Modules\Stores\Enums\StoreStatus;
@@ -16,11 +17,11 @@ use App\Modules\Stores\Models\Governorate;
 use App\Modules\Stores\Models\Market;
 use App\Modules\Stores\Models\Store;
 use App\Modules\Stores\Models\StoreType;
+use App\Services\Images\ImageUploadService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response;
@@ -35,7 +36,7 @@ class StoreController extends Controller
         $activeStore = $this->getActiveStore($request, $merchant);
 
         $stores = Store::query()
-            ->when($merchant, fn ($q) => $q->where('merchant_id', $merchant->id))
+            ->where('merchant_id', $merchant?->id ?? 0)
             ->with(['market', 'location', 'storeType', 'governorate', 'city', 'categories', 'hours'])
             ->withCount(['listings', 'suborders'])
             ->get();
@@ -122,19 +123,21 @@ class StoreController extends Controller
             }
         }
 
+        $imageUpload = app(ImageUploadService::class);
+
         $logoKey = null;
         if ($request->hasFile('logo_file')) {
-            $logoKey = $request->file('logo_file')->storeAs("stores/{$merchant->public_id}", 'logo_'.Str::random(8).'.'.$request->file('logo_file')->getClientOriginalExtension(), 'local');
+            $logoKey = $imageUpload->upload($request->file('logo_file'), 'stores', $merchant->public_id)['object_key'];
         }
 
         $storefrontKey = null;
         if ($request->hasFile('storefront_file')) {
-            $storefrontKey = $request->file('storefront_file')->storeAs("stores/{$merchant->public_id}", 'front_'.Str::random(8).'.'.$request->file('storefront_file')->getClientOriginalExtension(), 'local');
+            $storefrontKey = $imageUpload->upload($request->file('storefront_file'), 'stores', $merchant->public_id)['object_key'];
         }
 
         $interiorKey = null;
         if ($request->hasFile('interior_file')) {
-            $interiorKey = $request->file('interior_file')->storeAs("stores/{$merchant->public_id}", 'interior_'.Str::random(8).'.'.$request->file('interior_file')->getClientOriginalExtension(), 'local');
+            $interiorKey = $imageUpload->upload($request->file('interior_file'), 'stores', $merchant->public_id)['object_key'];
         }
 
         $selectedMarket = Market::with('city.governorate')->find($request->input('market_id'));
@@ -297,14 +300,16 @@ class StoreController extends Controller
             $updates['visibility'] = $request->input('visibility');
         }
 
+        $imageUpload = app(ImageUploadService::class);
+
         if ($request->hasFile('logo_file')) {
-            $updates['logo_key'] = $request->file('logo_file')->storeAs("stores/{$merchant->public_id}", 'logo_'.Str::random(8).'.'.$request->file('logo_file')->getClientOriginalExtension(), 'local');
+            $updates['logo_key'] = $imageUpload->replace($request->file('logo_file'), $store->logo_key, 'stores', $merchant->public_id)['object_key'];
         }
         if ($request->hasFile('storefront_file')) {
-            $updates['storefront_photo_key'] = $request->file('storefront_file')->storeAs("stores/{$merchant->public_id}", 'front_'.Str::random(8).'.'.$request->file('storefront_file')->getClientOriginalExtension(), 'local');
+            $updates['storefront_photo_key'] = $imageUpload->replace($request->file('storefront_file'), $store->storefront_photo_key, 'stores', $merchant->public_id)['object_key'];
         }
         if ($request->hasFile('interior_file')) {
-            $updates['interior_photo_key'] = $request->file('interior_file')->storeAs("stores/{$merchant->public_id}", 'interior_'.Str::random(8).'.'.$request->file('interior_file')->getClientOriginalExtension(), 'local');
+            $updates['interior_photo_key'] = $imageUpload->replace($request->file('interior_file'), $store->interior_photo_key, 'stores', $merchant->public_id)['object_key'];
         }
         // If store was rejected and new storefront photo was uploaded, reset to pending verification
         if ($store->verification_status === StoreVerificationStatus::Rejected && $request->hasFile('storefront_file')) {
@@ -394,6 +399,16 @@ class StoreController extends Controller
 
         if (! $merchant || $store->merchant_id !== $merchant->id) {
             abort(403, 'Unauthorized store access.');
+        }
+
+        if ($merchant->status !== MerchantStatus::Active
+            || $store->status === StoreStatus::Suspended
+            || $store->verification_status !== StoreVerificationStatus::Verified) {
+            $errorMessage = app()->getLocale() === 'ar'
+                ? 'لا يمكن تنشيط المتجر قبل توثيقه أو أثناء إيقافه الإداري.'
+                : 'Cannot activate a store that is unverified or administratively suspended.';
+
+            return redirect()->back()->with('error', $errorMessage);
         }
 
         $store->update([

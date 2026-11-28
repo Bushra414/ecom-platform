@@ -163,17 +163,20 @@ class CartService
         }
 
         return DB::transaction(function () use ($cart, $listing, $quantity, $selectedColor): CartItem {
-            $existingQuery = CartItem::query()
+            $listing = Listing::query()->whereKey($listing->id)->lockForUpdate()->firstOrFail();
+
+            $candidates = CartItem::query()
                 ->where('cart_id', $cart->id)
-                ->where('listing_id', $listing->id);
+                ->where('listing_id', $listing->id)
+                ->lockForUpdate()
+                ->get();
 
-            if (! empty($selectedColor)) {
-                $existingQuery->where('selected_color', json_encode($selectedColor));
-            } else {
-                $existingQuery->whereNull('selected_color');
-            }
+            $normalizedTargetColor = ! empty($selectedColor) ? $selectedColor : null;
+            $existing = $candidates->first(function (CartItem $item) use ($normalizedTargetColor): bool {
+                $itemColor = ! empty($item->selected_color) ? $item->selected_color : null;
 
-            $existing = $existingQuery->lockForUpdate()->first();
+                return $itemColor == $normalizedTargetColor;
+            });
 
             $targetQuantity = ($existing?->quantity ?? 0) + $quantity;
 
@@ -282,6 +285,7 @@ class CartService
             ->with([
                 'listing.media',
                 'listing.warranty',
+                'listing.discounts',
                 'listing.variant.product.brand',
                 'store.market',
                 'store.location',

@@ -8,6 +8,8 @@ use App\Modules\Listings\Enums\ListingStatus;
 use App\Modules\Listings\Models\Listing;
 use App\Modules\Merchants\Enums\VerificationStatus;
 use App\Modules\Merchants\Models\Merchant;
+use App\Modules\Orders\Enums\LedgerEntryType;
+use App\Modules\Orders\Models\MerchantFinancialLedger;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\RefundRequest;
 use App\Modules\Stores\Enums\StoreStatus;
@@ -49,7 +51,12 @@ class DashboardController extends Controller
         $activeMerchants = $realMerchantsCount > 0 ? $realMerchantsCount : 18;
         $activeStores = $realStoresCount > 0 ? $realStoresCount : 24;
         $totalListings = $realListingsCount > 0 ? $realListingsCount : 142;
-        $commissionRevenue = $gmv * 0.05; // 5% marketplace commission
+        $realLedgerCommission = (float) MerchantFinancialLedger::whereIn('entry_type', [
+            LedgerEntryType::OrderCredit,
+            LedgerEntryType::CommissionObligation,
+            LedgerEntryType::CommissionReversal,
+        ])->sum('commission_amount');
+        $commissionRevenue = $isLiveWithOrders ? $realLedgerCommission : ($gmv * 0.05);
         $avgOrderValue = $totalOrders > 0 ? ($gmv / $totalOrders) : 1284.00;
 
         // 4. Commercial Districts Status

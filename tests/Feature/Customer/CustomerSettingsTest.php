@@ -71,6 +71,7 @@ class CustomerSettingsTest extends TestCase
             'name' => 'Tarek Zaki Updated',
             'email' => 'tarek.updated@example.com',
             'phone' => '01123456789',
+            'current_password' => 'password',
             'national_id' => '29501011234567',
             'gender' => 'male',
             'birthdate' => '1995-01-01',

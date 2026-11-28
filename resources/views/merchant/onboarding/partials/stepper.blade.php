@@ -31,6 +31,8 @@
         ? route($lp.'merchant.onboarding.phone_otp')
         : (! $emailVerified ? route($lp.'merchant.onboarding.email_otp') : route($lp.'merchant.onboarding.phone_otp'));
 
+    $otpEnabled = config('services.otp.enabled', false);
+
     $steps = [
         1 => [
             'num' => 1,
@@ -40,36 +42,43 @@
             'done' => $step1Done,
             'accessible' => $canAccessStep1,
         ],
-        2 => [
+    ];
+
+    if ($otpEnabled) {
+        $steps[2] = [
             'num' => 2,
             'title' => $isAr ? 'توثيق الاتصال (OTP)' : 'Contact Verification',
             'stage' => $isAr ? 'المرحلة 2' : 'Stage 2',
             'route' => $verificationRoute,
             'done' => $step2Done,
             'accessible' => $canAccessStep2,
-        ],
-        3 => [
-            'num' => 3,
-            'title' => $isAr ? 'المتجر والتصنيفات' : 'Store & Categories',
-            'stage' => $isAr ? 'المرحلة 3' : 'Stage 3',
-            'route' => route($lp.'merchant.onboarding.store'),
-            'done' => $step3Done,
-            'accessible' => $canAccessStep3,
-        ],
-        4 => [
-            'num' => 4,
-            'title' => $isAr ? 'مستندات التوثيق' : 'Verification Docs',
-            'stage' => $isAr ? 'المرحلة 4' : 'Stage 4',
-            'route' => route($lp.'merchant.onboarding.verification'),
-            'done' => $step4Done,
-            'accessible' => $canAccessStep4,
-        ],
+        ];
+    }
+
+    $storeNum = $otpEnabled ? 3 : 2;
+    $verNum = $otpEnabled ? 4 : 3;
+
+    $steps[3] = [
+        'num' => $storeNum,
+        'title' => $isAr ? 'المتجر والتصنيفات' : 'Store & Categories',
+        'stage' => ($isAr ? 'المرحلة ' : 'Stage ') . $storeNum,
+        'route' => route($lp.'merchant.onboarding.store'),
+        'done' => $step3Done,
+        'accessible' => $canAccessStep3,
+    ];
+    $steps[4] = [
+        'num' => $verNum,
+        'title' => $isAr ? 'مستندات التوثيق' : 'Verification Docs',
+        'stage' => ($isAr ? 'المرحلة ' : 'Stage ') . $verNum,
+        'route' => route($lp.'merchant.onboarding.verification'),
+        'done' => $step4Done,
+        'accessible' => $canAccessStep4,
     ];
 @endphp
 
-<div class="bg-[#081628] border border-[#1A304E] rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
+<div class="bg-[#081628] border border-[#1A304E] rounded-2xl p-4 sm:p-5 shadow-sm space-y-3 overflow-hidden">
     <!-- Stepper Steps Grid -->
-    <nav aria-label="Onboarding Progress" class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-2">
+    <nav aria-label="Onboarding Progress" class="grid grid-cols-1 sm:grid-cols-2 lg:flex items-stretch lg:items-center justify-between gap-2.5 lg:gap-2">
         @foreach($steps as $index => $step)
             @php
                 $isActive = ($activeStepIndex === $index);
@@ -135,7 +144,7 @@
             @endif
 
             @if($index < 4)
-                <div class="hidden sm:flex items-center justify-center text-slate-600 px-0.5">
+                <div class="hidden lg:flex items-center justify-center text-slate-600 px-0.5 shrink-0">
                     <span class="material-symbols-outlined text-xs rtl:rotate-180">chevron_right</span>
                 </div>
             @endif

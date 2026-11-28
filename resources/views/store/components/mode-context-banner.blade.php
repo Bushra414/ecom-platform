@@ -1,1 +1,0 @@
-{{-- Deprecated: Context banner has been organically integrated into the navigation strip and search bar scope chip --}}

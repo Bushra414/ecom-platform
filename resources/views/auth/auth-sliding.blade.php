@@ -341,7 +341,7 @@
                                            placeholder="{{ __('auth.identifier_placeholder') }}" 
                                            required 
                                            type="text" 
-                                           value="{{ old('identifier', 'merchant@shoppingstreets.eg') }}">
+                                           value="{{ old('identifier', app()->environment('local', 'testing') ? 'merchant@shoppingstreets.eg' : '') }}">
                                 </div>
                                 @error('identifier')
                                     <p class="text-xs text-error mt-1">{{ $message }}</p>
@@ -366,7 +366,7 @@
                                            placeholder="••••••••••••" 
                                            required 
                                            type="password" 
-                                           value="Merchant123!">
+                                           value="{{ app()->environment('local', 'testing') ? 'Merchant123!' : '' }}">
                                     <button class="absolute end-3 text-outline hover:text-on-surface transition-colors p-1" onclick="togglePasswordVisibility('signinPassword', this)" type="button">
                                         <span class="material-symbols-outlined text-[18px]">visibility</span>
                                     </button>
@@ -410,6 +410,7 @@
                             </button>
                         </div>
 
+                        @if(app()->environment('local', 'testing'))
                         <!-- Quick Demo Credentials (Compact Single-Row Grid) -->
                         <div class="mt-3.5 pt-2.5 border-t border-surface-container-highest/40 flex flex-col gap-1.5">
                             <span class="font-label-sm text-[11px] text-outline font-medium">{{ app()->getLocale() === 'ar' ? 'دخول تجريبي سريع:' : 'Quick Demo Sign-In:' }}</span>
@@ -424,6 +425,7 @@
                                 </button>
                             </div>
                         </div>
+                        @endif
                     </div>
 
                     <!-- STATE 2: BRAND SHOWCASE (When in Register Mode, rendered in left column) -->

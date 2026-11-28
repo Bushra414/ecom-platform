@@ -27,7 +27,7 @@ class SubmitVerification
                 $file = $docItem['file'];
                 $docType = $docItem['document_type'];
 
-                $extension = $file->getClientOriginalExtension();
+                $extension = $file->extension();
                 $filename = (string) Str::ulid().($extension ? '.'.$extension : '');
                 $path = $file->storeAs("verification/{$merchant->public_id}", $filename, 'local');
 
@@ -36,7 +36,7 @@ class SubmitVerification
                     'document_type' => $docType,
                     'private_object_key' => $path,
                     'original_filename' => $file->getClientOriginalName(),
-                    'mime_type' => $file->getClientMimeType(),
+                    'mime_type' => $file->getMimeType() ?: 'application/octet-stream',
                     'file_size_bytes' => $file->getSize(),
                     'status' => 'pending',
                     'uploaded_by' => $uploader->id,

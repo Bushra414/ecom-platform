@@ -15,6 +15,11 @@ use Illuminate\View\View;
 
 class StoreHeaderComposer
 {
+    /**
+     * @var array<string, mixed>|null
+     */
+    private ?array $memoized = null;
+
     public function __construct(
         private readonly CartService $cartService,
         private readonly ShoppingModeService $modeService,
@@ -23,6 +28,12 @@ class StoreHeaderComposer
 
     public function compose(View $view): void
     {
+        if ($this->memoized !== null) {
+            $view->with($this->memoized);
+
+            return;
+        }
+
         $user = Auth::guard('web')->user();
 
         $cartCount = 0;
@@ -104,7 +115,7 @@ class StoreHeaderComposer
         $featuredShops = $this->modeService->getAvailableShops(6);
         $derivedDistrict = $this->modeService->deriveDistrictFromCustomerLocation($this->request);
 
-        $view->with([
+        $this->memoized = [
             'headerCartSummary' => [
                 'count' => $cartCount,
                 'subtotal' => $cartSubtotal,
@@ -119,6 +130,8 @@ class StoreHeaderComposer
             'availableDistricts' => $availableDistricts,
             'featuredShops' => $featuredShops,
             'derivedDistrict' => $derivedDistrict,
-        ]);
+        ];
+
+        $view->with($this->memoized);
     }
 }

@@ -57,6 +57,11 @@ final class AuthenticateWithGoogle
 
                 if ($user->google_id === null) {
                     $user->google_id = $data->googleId;
+
+                    // Prevent pre-hijacking: if an unverified password account existed before Google linking, clear its password
+                    if ($user->email_verified_at === null) {
+                        $user->password_hash = null;
+                    }
                 }
 
                 if ($user->email_verified_at === null) {

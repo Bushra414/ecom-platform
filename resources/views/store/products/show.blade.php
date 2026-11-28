@@ -46,8 +46,14 @@
     $allMediaItems = $offers->pluck('media')->flatten()->unique('object_key')->filter()->values();
     $firstMediaItem = $bestOffer?->media?->first() ?? $allMediaItems->first();
     $primaryMedia = $firstMediaItem
-        ? \App\Services\ProductImageResolver::resolve($firstMediaItem->object_key)
+        ? \App\Services\ProductImageResolver::resolveVariant($firstMediaItem->object_key, 'detail', $firstMediaItem->variants)
         : $product->primary_image_url;
+    $primarySrcset = $firstMediaItem
+        ? \App\Services\ProductImageResolver::resolveSrcset($firstMediaItem->object_key, $firstMediaItem->variants)
+        : '';
+    $primaryZoomUrl = $firstMediaItem
+        ? \App\Services\ProductImageResolver::resolveVariant($firstMediaItem->object_key, 'zoom', $firstMediaItem->variants)
+        : $primaryMedia;
 
     // Review metrics
     $reviewsPaginator = $reviewSummary['reviews'];
@@ -142,12 +148,16 @@
                     @if($allMediaItems->count() > 1)
                         <div class="flex sm:flex-col gap-2 overflow-x-auto sm:overflow-y-auto sm:max-h-[460px] pb-1 sm:pb-0 shrink-0 no-scrollbar">
                             @foreach($allMediaItems->take(8) as $index => $mediaItem)
-                                @php $thumbUrl = \App\Services\ProductImageResolver::resolve($mediaItem->object_key); @endphp
+                                @php
+                                    $thumbUrl = \App\Services\ProductImageResolver::resolveVariant($mediaItem->object_key, 'thumbnail', $mediaItem->variants);
+                                    $detailUrl = \App\Services\ProductImageResolver::resolveVariant($mediaItem->object_key, 'detail', $mediaItem->variants);
+                                @endphp
                                 <button type="button"
-                                        data-thumb-url="{{ $thumbUrl }}"
+                                        data-thumb-url="{{ $detailUrl }}"
                                         class="gallery-thumb-btn w-14 h-14 sm:w-[58px] sm:h-[58px] rounded-xl border bg-[#F7F8FA] p-1.5 overflow-hidden transition-all cursor-pointer shrink-0 {{ $index === 0 ? 'border-[#091426] ring-1 ring-[#091426]' : 'border-slate-200 hover:border-slate-400' }}">
                                     <img src="{{ $thumbUrl }}"
                                          alt="{{ $productTitle }}"
+                                         loading="lazy"
                                          class="w-full h-full object-contain mix-blend-multiply"
                                          onerror="this.onerror=null; this.src='{{ \App\Services\ProductImageResolver::defaultPlaceholder() }}';">
                                 </button>
@@ -179,6 +189,8 @@
                         @if($primaryMedia)
                             <img id="main-product-image"
                                  src="{{ $primaryMedia }}"
+                                 @if(! empty($primarySrcset)) srcset="{{ $primarySrcset }}" sizes="(max-width: 768px) 92vw, 46vw" @endif
+                                 data-zoom-url="{{ $primaryZoomUrl }}"
                                  alt="{{ $productTitle }}"
                                  loading="eager"
                                  class="max-h-[380px] max-w-full object-contain mix-blend-multiply transition-transform duration-300 group-hover:scale-105 cursor-zoom-in"

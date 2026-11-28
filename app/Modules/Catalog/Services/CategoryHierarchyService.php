@@ -319,6 +319,8 @@ class CategoryHierarchyService
     {
         $this->descendantCache = [];
         $this->ancestorCache = [];
-        Cache::flush();
+        Cache::forget('category_tree:all');
+        Cache::forget('category_tree:active');
+        Cache::forget('category_tree:nav');
     }
 }

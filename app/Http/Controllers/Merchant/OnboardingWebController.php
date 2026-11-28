@@ -16,11 +16,11 @@ use App\Modules\Stores\Models\Governorate;
 use App\Modules\Stores\Models\Market;
 use App\Modules\Stores\Models\Store;
 use App\Modules\Stores\Models\StoreType;
+use App\Services\Images\ImageUploadService;
 use App\Services\OtpService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class OnboardingWebController extends Controller
@@ -115,14 +115,16 @@ class OnboardingWebController extends Controller
                     ->with('success', __('merchant.onboarding.flash.business_updated'));
             }
 
-            if (empty($request->user()->phone_verified_at)) {
-                return localized_redirect('merchant.onboarding.phone_otp')
-                    ->with('success', __('merchant.onboarding.flash.business_updated'));
-            }
+            if (config('services.otp.enabled')) {
+                if (empty($request->user()->phone_verified_at)) {
+                    return localized_redirect('merchant.onboarding.phone_otp')
+                        ->with('success', __('merchant.onboarding.flash.business_updated'));
+                }
 
-            if (empty($request->user()->email_verified_at)) {
-                return localized_redirect('merchant.onboarding.email_otp')
-                    ->with('success', __('merchant.onboarding.flash.business_updated'));
+                if (empty($request->user()->email_verified_at)) {
+                    return localized_redirect('merchant.onboarding.email_otp')
+                        ->with('success', __('merchant.onboarding.flash.business_updated'));
+                }
             }
 
             return localized_redirect('merchant.onboarding.store')
@@ -136,14 +138,16 @@ class OnboardingWebController extends Controller
                 ->with('success', __('merchant.onboarding.flash.business_saved'));
         }
 
-        if (empty($request->user()->phone_verified_at)) {
-            return localized_redirect('merchant.onboarding.phone_otp')
-                ->with('success', __('merchant.onboarding.flash.business_saved'));
-        }
+        if (config('services.otp.enabled')) {
+            if (empty($request->user()->phone_verified_at)) {
+                return localized_redirect('merchant.onboarding.phone_otp')
+                    ->with('success', __('merchant.onboarding.flash.business_saved'));
+            }
 
-        if (empty($request->user()->email_verified_at)) {
-            return localized_redirect('merchant.onboarding.email_otp')
-                ->with('success', __('merchant.onboarding.flash.business_saved'));
+            if (empty($request->user()->email_verified_at)) {
+                return localized_redirect('merchant.onboarding.email_otp')
+                    ->with('success', __('merchant.onboarding.flash.business_saved'));
+            }
         }
 
         return localized_redirect('merchant.onboarding.store')
@@ -155,6 +159,10 @@ class OnboardingWebController extends Controller
      */
     public function phoneOtpForm(Request $request, OtpService $otpService): View|RedirectResponse
     {
+        if (! config('services.otp.enabled')) {
+            return localized_redirect('merchant.onboarding.store');
+        }
+
         $user = $request->user();
         $merchant = $this->getActiveMerchant($request);
 
@@ -181,6 +189,7 @@ class OnboardingWebController extends Controller
         return view('merchant.onboarding.phone-otp', [
             'user' => $user,
             'merchant' => $merchant,
+            'phone' => $user->phone ?? '',
             'cooldown' => $cooldown,
         ]);
     }
@@ -230,6 +239,10 @@ class OnboardingWebController extends Controller
      */
     public function emailOtpForm(Request $request, OtpService $otpService): View|RedirectResponse
     {
+        if (! config('services.otp.enabled')) {
+            return localized_redirect('merchant.onboarding.store');
+        }
+
         $user = $request->user();
         $merchant = $this->getActiveMerchant($request);
 
@@ -251,6 +264,7 @@ class OnboardingWebController extends Controller
         return view('merchant.onboarding.email-otp', [
             'user' => $user,
             'merchant' => $merchant,
+            'email' => $user->email ?? '',
             'cooldown' => $cooldown,
         ]);
     }
@@ -369,22 +383,23 @@ class OnboardingWebController extends Controller
             }
         }
 
+        $store = $merchant->stores()->first();
+        $imageUpload = app(ImageUploadService::class);
+
         $logoKey = null;
         if ($request->hasFile('logo_file')) {
-            $logoKey = $request->file('logo_file')->storeAs("stores/{$merchant->public_id}", 'logo_'.Str::random(8).'.'.$request->file('logo_file')->getClientOriginalExtension(), 'local');
+            $logoKey = $imageUpload->replace($request->file('logo_file'), $store?->logo_key, 'stores', $merchant->public_id)['object_key'];
         }
 
         $storefrontKey = null;
         if ($request->hasFile('storefront_file')) {
-            $storefrontKey = $request->file('storefront_file')->storeAs("stores/{$merchant->public_id}", 'front_'.Str::random(8).'.'.$request->file('storefront_file')->getClientOriginalExtension(), 'local');
+            $storefrontKey = $imageUpload->replace($request->file('storefront_file'), $store?->storefront_photo_key, 'stores', $merchant->public_id)['object_key'];
         }
 
         $interiorKey = null;
         if ($request->hasFile('interior_file')) {
-            $interiorKey = $request->file('interior_file')->storeAs("stores/{$merchant->public_id}", 'interior_'.Str::random(8).'.'.$request->file('interior_file')->getClientOriginalExtension(), 'local');
+            $interiorKey = $imageUpload->replace($request->file('interior_file'), $store?->interior_photo_key, 'stores', $merchant->public_id)['object_key'];
         }
-
-        $store = $merchant->stores()->first();
 
         if ($store) {
             $this->maybeWithdrawPendingSubmission($merchant);

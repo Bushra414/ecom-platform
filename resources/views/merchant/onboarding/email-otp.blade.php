@@ -8,14 +8,14 @@
     $isAr = app()->getLocale() === 'ar';
 @endphp
 
-<div class="max-w-xl mx-auto py-8 sm:py-12 px-4">
+<div class="max-w-4xl mx-auto py-8 sm:py-12 px-4">
     <!-- Stepper Context -->
     <div class="mb-8">
         @include('merchant.onboarding.partials.stepper', ['currentStep' => 'email_otp'])
     </div>
 
     <!-- Main Card -->
-    <div class="bg-[#081628] border border-[#1A304E] rounded-2xl shadow-xl overflow-hidden">
+    <div class="max-w-xl mx-auto bg-[#081628] border border-[#1A304E] rounded-2xl shadow-xl overflow-hidden">
         <!-- Card Header -->
         <div class="bg-gradient-to-r from-[#0E1B2E] to-[#10243E] border-b border-[#1A304E] p-6 text-center">
             <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-[#FEA619]/10 border border-[#FEA619]/30 flex items-center justify-center text-[#FEA619] shadow-inner">

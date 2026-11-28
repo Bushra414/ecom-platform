@@ -3,6 +3,7 @@
 namespace App\Modules\Listings\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\Listings\Actions\CreateListing;
 use App\Modules\Listings\Actions\SubmitListingForReview;
 use App\Modules\Listings\Actions\UpdateListing;
@@ -12,6 +13,8 @@ use App\Modules\Listings\Http\Requests\CreateListingRequest;
 use App\Modules\Listings\Http\Requests\UpdateListingRequest;
 use App\Modules\Listings\Http\Resources\ListingResource;
 use App\Modules\Listings\Models\Listing;
+use App\Modules\Merchants\Enums\MerchantStatus;
+use App\Modules\Stores\Enums\StoreStatus;
 use App\Modules\Stores\Models\Store;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -51,6 +54,21 @@ class ListingController extends Controller
     public function store(Store $store, CreateListingRequest $request, CreateListing $action): JsonResponse
     {
         $this->authorize('update', $store);
+
+        $store->loadMissing('merchant');
+        if ($store->status === StoreStatus::Suspended
+            || $store->merchant?->status !== MerchantStatus::Active) {
+            return response()->json([
+                'message' => 'Store or merchant is currently suspended.',
+            ], 403);
+        }
+
+        $variant = ProductVariant::with('product')->find($request->input('product_variant_id'));
+        if ($variant?->product?->primary_category_id && ! $store->isCategoryAllowed((int) $variant->product->primary_category_id)) {
+            return response()->json([
+                'message' => 'This product category is not allowed for the selected store.',
+            ], 422);
+        }
 
         $listing = $action->execute(
             $store,

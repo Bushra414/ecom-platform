@@ -165,9 +165,8 @@
 
                                 <!-- Status Toggle -->
                                 <td class="py-4 px-4 text-center">
-                                    <form method="POST" action="{{ route($lp.'merchant.discounts.toggle', $discount) }}" class="inline-block">
+                                    <form method="POST" action="{{ route($lp.'merchant.discounts.toggle_status', $discount) }}" class="inline-block">
                                         @csrf
-                                        @method('PATCH')
                                         <button type="submit"
                                                 class="px-2.5 py-1 rounded-full text-[10px] font-bold transition cursor-pointer flex items-center gap-1 mx-auto {{ $isActiveNow ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/20' : 'bg-slate-700/50 text-slate-400 border border-slate-600/50 hover:bg-slate-700' }}"
                                                 title="{{ $isAr ? 'انقر لتغيير الحالة' : 'Click to toggle status' }}">

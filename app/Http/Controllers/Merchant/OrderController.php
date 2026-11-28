@@ -27,7 +27,7 @@ class OrderController extends Controller
         $search = $request->query('search');
 
         $query = Suborder::query()
-            ->when($merchant, fn ($q) => $q->where('merchant_id', $merchant->id))
+            ->where('merchant_id', $merchant?->id ?? 0)
             ->when($activeStore, fn ($q) => $q->where('store_id', $activeStore->id))
             ->with(['order.customer', 'store', 'items.listing.variant.product']);
 
@@ -51,10 +51,10 @@ class OrderController extends Controller
         $suborders = $query->latest()->paginate(15)->withQueryString();
 
         $storeId = $activeStore?->id;
-        $merchantId = $merchant?->id;
+        $merchantId = $merchant?->id ?? 0;
 
         $baseCountQuery = fn () => Suborder::query()
-            ->when($merchantId, fn ($q) => $q->where('merchant_id', $merchantId))
+            ->where('merchant_id', $merchantId)
             ->when($storeId, fn ($q) => $q->where('store_id', $storeId));
 
         $counts = [

@@ -280,17 +280,13 @@ class MarketplaceAuditAndBugFixesTest extends TestCase
         $resEn->assertSee('Titanium Gray');
         $resEn->assertSee('Onyx Black');
         $resEn->assertSee('data-color-btn', false);
-        $resEn->assertSee('Technical Specifications & Details');
-        $resEn->assertSee('Similar Products & Alternatives');
-        $resEn->assertSee('Compatible Accessories & Add-ons');
+        $resEn->assertSee('Know before you buy');
 
         // Arabic PDP
         $resAr = $this->get('/ar/products/'.$this->phoneProduct->public_id);
         $resAr->assertStatus(200);
         $resAr->assertSee('سامسونج جالاكسي إس 24');
-        $resAr->assertSee('المواصفات الفنية والخصائص');
-        $resAr->assertSee('منتجات مشابهة وبدائل مقترحة');
-        $resAr->assertSee('إكسسوارات ومستلزمات متوافقة');
+        $resAr->assertSee('اعرف قبل الشراء');
     }
 
     public function test_selected_color_persists_in_cart_and_order(): void

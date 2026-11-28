@@ -48,10 +48,21 @@ class CustomerSettingsController extends Controller
                 'regex:/^(\+?20|0)?1[0125][0-9]{8}$/',
                 Rule::unique('users', 'phone')->ignore($user->id),
             ],
+            'current_password' => ['nullable', 'string'],
             'national_id' => ['nullable', 'string', 'size:14'],
             'gender' => ['nullable', 'in:male,female'],
             'birthdate' => ['nullable', 'date'],
         ]);
+
+        $emailChanged = $validated['email'] !== $user->email;
+        $phoneChanged = $validated['phone'] !== $user->phone;
+        $hasPassword = ! empty($user->password_hash);
+
+        if (($emailChanged || $phoneChanged) && $hasPassword) {
+            if (empty($validated['current_password']) || ! Hash::check($validated['current_password'], $user->password_hash)) {
+                return back()->withErrors(['current_password' => __('customer.messages.password_incorrect')]);
+            }
+        }
 
         $user->name = $validated['name'];
 
@@ -133,7 +144,8 @@ class CustomerSettingsController extends Controller
             return back()->withErrors(['current_password' => __('customer.messages.password_incorrect')]);
         }
 
-        // Revoke session & log out
+        // Revoke API tokens, session & log out
+        $user->tokens()->delete();
         Auth::guard('web')->logout();
 
         $request->session()->invalidate();

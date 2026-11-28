@@ -186,45 +186,46 @@ class CheckoutService
         ?string $customerNotes = null,
         ?string $ipAddress = null
     ): Order {
-        $quote = $this->quote($cart, $address, $storeFulfillments);
-
-        if ($quote['stores']->isEmpty()) {
-            throw ValidationException::withMessages([
-                'cart' => [app()->getLocale() === 'ar'
-                    ? 'سلة التسوق فارغة.'
-                    : 'Your shopping cart is empty.'],
-            ]);
-        }
-
-        if ($quote['requires_shipping_address'] && ($address === null || $address->user_id !== $customer->id)) {
-            throw ValidationException::withMessages([
-                'address_id' => [app()->getLocale() === 'ar'
-                    ? 'يرجى اختيار عنوان توصيل صحيح لطلبات الشحن المنزلي.'
-                    : 'Please select a valid delivery address for courier delivery orders.'],
-            ]);
-        }
-
-        $selectedFulfillments = $quote['stores']
-            ->map(fn (array $group): FulfillmentType => FulfillmentType::from($group['fulfillment_type']))
-            ->all();
-
-        if (! $paymentMethod->supportsFulfillments($selectedFulfillments)) {
-            throw ValidationException::withMessages([
-                'payment_method' => [app()->getLocale() === 'ar'
-                    ? 'الدفع داخل المحل متاح فقط عندما تكون جميع الشحنات استلاماً من الفرع.'
-                    : 'Cash at Store Counter is only available when every store branch uses In-Store Pickup.'],
-            ]);
-        }
-
         return DB::transaction(function () use (
             $customer,
             $cart,
             $address,
-            $quote,
+            $storeFulfillments,
             $paymentMethod,
             $customerNotes,
             $ipAddress
         ): Order {
+            $lockedCart = Cart::query()->whereKey($cart->id)->lockForUpdate()->firstOrFail();
+            $quote = $this->quote($lockedCart, $address, $storeFulfillments);
+
+            if ($quote['stores']->isEmpty()) {
+                throw ValidationException::withMessages([
+                    'cart' => [app()->getLocale() === 'ar'
+                        ? 'سلة التسوق فارغة.'
+                        : 'Your shopping cart is empty.'],
+                ]);
+            }
+
+            if ($quote['requires_shipping_address'] && ($address === null || $address->user_id !== $customer->id)) {
+                throw ValidationException::withMessages([
+                    'address_id' => [app()->getLocale() === 'ar'
+                        ? 'يرجى اختيار عنوان توصيل صحيح لطلبات الشحن المنزلي.'
+                        : 'Please select a valid delivery address for courier delivery orders.'],
+                ]);
+            }
+
+            $selectedFulfillments = $quote['stores']
+                ->map(fn (array $group): FulfillmentType => FulfillmentType::from($group['fulfillment_type']))
+                ->all();
+
+            if (! $paymentMethod->supportsFulfillments($selectedFulfillments)) {
+                throw ValidationException::withMessages([
+                    'payment_method' => [app()->getLocale() === 'ar'
+                        ? 'الدفع داخل المحل متاح فقط عندما تكون جميع الشحنات استلاماً من الفرع.'
+                        : 'Cash at Store Counter is only available when every store branch uses In-Store Pickup.'],
+                ]);
+            }
+
             $listingIds = $quote['stores']
                 ->flatMap(fn (array $group) => collect($group['items'])->pluck('cart_item.listing_id'))
                 ->unique()
@@ -233,6 +234,7 @@ class CheckoutService
                 ->all();
 
             $lockedListings = Listing::query()
+                ->with('discounts')
                 ->whereIn('id', $listingIds)
                 ->orderBy('id')
                 ->lockForUpdate()

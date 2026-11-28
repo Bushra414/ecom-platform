@@ -31,7 +31,13 @@
                 $sProduct = $spotlight->variant?->product;
                 $sTitle = $isAr ? ($sProduct?->name_ar ?? $sProduct?->name_en) : ($sProduct?->name_en ?? $sProduct?->name_ar);
                 $sBrand = $sProduct?->brand?->name ?? '';
-                $sImg = $spotlight->media->first()?->object_key ?? 'https://images.unsplash.com/photo-1593359677879-a4bb92f829d1?w=800&auto=format&fit=crop&q=80';
+                $sMedia = $spotlight->media->first();
+                $sImg = \App\Services\ProductImageResolver::resolveVariant(
+                    $sMedia?->object_key,
+                    'card',
+                    $sMedia?->variants,
+                    'https://images.unsplash.com/photo-1593359677879-a4bb92f829d1?w=800&auto=format&fit=crop&q=80'
+                );
                 $sPrice = number_format((float) $spotlight->price);
                 $sOrigPrice = $spotlight->compare_at_price && $spotlight->compare_at_price > $spotlight->price ? number_format((float) $spotlight->compare_at_price) : null;
                 $sDiscount = $spotlight->compare_at_price && $spotlight->compare_at_price > $spotlight->price

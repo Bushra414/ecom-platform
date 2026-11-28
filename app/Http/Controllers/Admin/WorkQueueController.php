@@ -46,12 +46,17 @@ class WorkQueueController extends Controller
             ->take(20)
             ->get();
 
+        $kycCount = Merchant::where('verification_status', VerificationStatus::Pending)->count();
+        $listingsCount = Listing::where('status', ListingStatus::PendingReview)->count();
+        $proposalsCount = CatalogProposal::where('status', 'pending')->count();
+        $refundsCount = RefundRequest::where('status', 'pending')->count();
+
         $counts = [
-            'all' => $pendingMerchants->count() + $pendingListings->count() + $pendingProposals->count() + $pendingRefunds->count(),
-            'kyc' => $pendingMerchants->count(),
-            'listings' => $pendingListings->count(),
-            'proposals' => $pendingProposals->count(),
-            'refunds' => $pendingRefunds->count(),
+            'all' => $kycCount + $listingsCount + $proposalsCount + $refundsCount,
+            'kyc' => $kycCount,
+            'listings' => $listingsCount,
+            'proposals' => $proposalsCount,
+            'refunds' => $refundsCount,
         ];
 
         return view('admin.work-queue.index', compact(

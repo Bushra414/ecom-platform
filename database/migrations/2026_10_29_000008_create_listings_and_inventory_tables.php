@@ -39,6 +39,12 @@ return new class extends Migration
             $table->id();
             $table->foreignId('listing_id')->constrained('listings')->cascadeOnDelete();
             $table->string('object_key');
+            $table->json('variants')->nullable();
+            $table->string('format', 16)->nullable();
+            $table->unsignedInteger('width')->nullable();
+            $table->unsignedInteger('height')->nullable();
+            $table->unsignedBigInteger('file_size_bytes')->nullable();
+            $table->string('original_key')->nullable();
             $table->unsignedSmallInteger('sort_order')->default(0);
             $table->timestamps();
 

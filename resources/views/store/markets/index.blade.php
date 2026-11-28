@@ -139,9 +139,7 @@
                     }
                 }
                 $marketImgUrl = !empty($market->banner_image_key)
-                    ? ((str_starts_with($market->banner_image_key, 'http://') || str_starts_with($market->banner_image_key, 'https://'))
-                        ? $market->banner_image_key
-                        : asset('storage/' . ltrim($market->banner_image_key, '/')))
+                    ? \App\Services\ProductImageResolver::resolveVariant($market->banner_image_key, 'card')
                     : asset($matchedImg ?? $fallbackDistrictImages[$index % count($fallbackDistrictImages)]);
             @endphp
 

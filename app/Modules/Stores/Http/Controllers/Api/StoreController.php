@@ -47,6 +47,12 @@ class StoreController extends Controller
     {
         $this->authorize('manageStores', $merchant);
 
+        if ($merchant->stores()->exists() && ! $merchant->canCreateAdditionalStore()) {
+            return response()->json([
+                'message' => 'Merchant is not eligible to create additional stores.',
+            ], 403);
+        }
+
         $store = $action->execute($merchant, CreateStoreData::fromRequest($request));
 
         return response()->json([

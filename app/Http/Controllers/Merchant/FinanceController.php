@@ -19,30 +19,34 @@ class FinanceController extends Controller
         $merchant = $this->getMerchant($request);
         $activeStore = $this->getActiveStore($request, $merchant);
 
-        $merchantId = $merchant?->id;
+        $merchantId = $merchant?->id ?? 0;
         $storeId = $activeStore?->id;
 
         // Financial Ledger Query
         $ledgerQuery = MerchantFinancialLedger::query()
-            ->when($merchantId, fn ($q) => $q->where('merchant_id', $merchantId))
+            ->where('merchant_id', $merchantId)
             ->when($storeId, fn ($q) => $q->where('store_id', $storeId))
             ->with(['suborder.order', 'store'])
             ->latest('id');
 
         $ledgers = $ledgerQuery->paginate(20);
 
-        // Aggregate Financial Metrics
-        $salesGross = MerchantFinancialLedger::where('merchant_id', $merchantId)
+        // Aggregate Financial Metrics (scoped to active store when selected)
+        $baseMetricQuery = MerchantFinancialLedger::query()
+            ->where('merchant_id', $merchantId)
+            ->when($storeId, fn ($q) => $q->where('store_id', $storeId));
+
+        $salesGross = (clone $baseMetricQuery)
             ->whereIn('entry_type', [LedgerEntryType::OrderCredit, LedgerEntryType::CommissionObligation])
             ->sum('gross_amount');
 
-        $refundedGross = MerchantFinancialLedger::where('merchant_id', $merchantId)
+        $refundedGross = (clone $baseMetricQuery)
             ->whereIn('entry_type', [LedgerEntryType::CommissionReversal, LedgerEntryType::RefundDebit])
             ->sum('gross_amount');
 
         $totalGrossSales = max(0.0, $salesGross - $refundedGross);
 
-        $totalCommission = MerchantFinancialLedger::where('merchant_id', $merchantId)
+        $totalCommission = (clone $baseMetricQuery)
             ->whereIn('entry_type', [
                 LedgerEntryType::OrderCredit,
                 LedgerEntryType::CommissionObligation,
@@ -51,7 +55,7 @@ class FinanceController extends Controller
             ])
             ->sum('commission_amount');
 
-        $totalNetEarnings = MerchantFinancialLedger::where('merchant_id', $merchantId)
+        $totalNetEarnings = (clone $baseMetricQuery)
             ->whereIn('entry_type', [
                 LedgerEntryType::OrderCredit,
                 LedgerEntryType::CommissionObligation,

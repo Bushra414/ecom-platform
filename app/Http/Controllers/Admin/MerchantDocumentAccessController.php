@@ -22,6 +22,7 @@ class MerchantDocumentAccessController extends Controller
             $document->original_filename,
             [
                 'Content-Type' => $document->mime_type ?? 'application/octet-stream',
+                'X-Content-Type-Options' => 'nosniff',
             ],
             'inline'
         );

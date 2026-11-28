@@ -3,6 +3,9 @@
 namespace App\Http\Controllers\Store;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Stores\Enums\StoreStatus;
+use App\Modules\Stores\Enums\StoreVerificationStatus;
+use App\Modules\Stores\Enums\StoreVisibility;
 use App\Modules\Stores\Models\Market;
 use App\Modules\Stores\Models\Store;
 use App\Modules\Stores\Services\ShoppingModeService;
@@ -52,8 +55,11 @@ class ShoppingModeController extends Controller
 
             if (! empty($districtSlug)) {
                 $targetMarket = Market::query()
-                    ->where('slug', $districtSlug)
-                    ->orWhere('public_id', $districtSlug)
+                    ->where('status', 'active')
+                    ->where(function ($q) use ($districtSlug): void {
+                        $q->where('slug', $districtSlug)
+                            ->orWhere('public_id', $districtSlug);
+                    })
                     ->first();
             }
 
@@ -84,8 +90,13 @@ class ShoppingModeController extends Controller
 
             if (! empty($shopSlug)) {
                 $targetStore = Store::query()
-                    ->where('slug', $shopSlug)
-                    ->orWhere('public_id', $shopSlug)
+                    ->where('status', StoreStatus::Active)
+                    ->where('verification_status', StoreVerificationStatus::Verified)
+                    ->where('visibility', StoreVisibility::Public)
+                    ->where(function ($q) use ($shopSlug): void {
+                        $q->where('slug', $shopSlug)
+                            ->orWhere('public_id', $shopSlug);
+                    })
                     ->first();
             }
 

@@ -208,14 +208,14 @@ class ShoppingModeTest extends TestCase
         $responseEn->assertStatus(200);
         $responseEn->assertSee('Commercial Districts');
         $responseEn->assertSee('Abdel Aziz Street');
-        $responseEn->assertSee('Verified Stores');
+        $responseEn->assertSee('1 store');
 
         // Arabic
         $responseAr = $this->get('/ar/districts');
         $responseAr->assertStatus(200);
         $responseAr->assertSee('الأسواق والشوارع التجارية');
         $responseAr->assertSee('شارع عبد العزيز');
-        $responseAr->assertSee('محل معتمد');
+        $responseAr->assertSee('متجر');
 
         // Backward compatibility route /markets
         $responseMarket = $this->get('/markets');
@@ -236,7 +236,7 @@ class ShoppingModeTest extends TestCase
 
         $response = $this->get('/districts');
         $response->assertStatus(200);
-        $response->assertSee('Recommended Based on Your Delivery Location');
+        $response->assertSee('Nearest to your delivery address');
         $response->assertSee('Abdel Aziz Street');
     }
 
@@ -364,7 +364,7 @@ class ShoppingModeTest extends TestCase
         // With store parameter
         $responseStore = $this->get('/products/'.$this->product->public_id.'?store='.$this->store->slug);
         $responseStore->assertStatus(200);
-        $responseStore->assertSee('Offer from: Safari Tech Store');
+        $responseStore->assertSee('Offer from store: Safari Tech Store');
     }
 
     public function test_shopping_mode_reset_endpoint(): void

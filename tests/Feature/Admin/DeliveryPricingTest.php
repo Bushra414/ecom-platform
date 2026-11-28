@@ -6,7 +6,7 @@ use App\Models\User;
 use App\Modules\Delivery\Enums\FuelType;
 use App\Modules\Delivery\Models\DeliveryPricingConfig;
 use App\Modules\Delivery\Models\VehicleType;
-use App\Services\Delivery\PricingCalculatorService;
+use App\Modules\Delivery\Services\DeliveryPricingService as PricingCalculatorService;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
