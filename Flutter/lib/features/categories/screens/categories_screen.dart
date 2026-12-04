@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/localization/app_strings.dart';
 import '../../../core/localization/locale_provider.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/shaabyati_loader.dart';
 import '../../home/widgets/home_empty_state.dart';
 import '../models/category_models.dart';
 import '../providers/category_provider.dart';
@@ -83,7 +84,7 @@ class CategoriesScreen extends ConsumerWidget {
             // Body: 3-Column Expandable Category Grid or Search Matches
             Expanded(
               child: treeAsync.when(
-                loading: () => const Center(child: CircularProgressIndicator()),
+                loading: () => const Center(child: ShaabyatiLoader()),
                 error: (_, _) => HomeEmptyState(
                   strings: strings,
                   onRetry: () => ref.invalidate(categoryTreeProvider),

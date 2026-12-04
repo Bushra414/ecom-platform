@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/localization/app_strings.dart';
 import '../../../core/localization/locale_provider.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/shaabyati_loader.dart';
 import '../../../core/widgets/smart_network_image.dart';
 import '../../cart/providers/cart_provider.dart';
 import '../../home/models/home_models.dart';
@@ -127,7 +128,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
         ],
       ),
       body: detailAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const Center(child: ShaabyatiLoader()),
         error: (_, _) => HomeEmptyState(
           strings: strings,
           onRetry: () => ref.invalidate(productDetailProvider(args)),

@@ -6,6 +6,7 @@ import '../../../core/localization/app_strings.dart';
 import '../../../core/localization/locale_provider.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/shaabyati_loader.dart';
 import '../../auth/providers/auth_provider.dart';
 import 'map_location_picker_screen.dart';
 
@@ -323,7 +324,7 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
             // Body: Quick Actions + Saved Addresses
             Expanded(
               child: addressesAsync.when(
-                loading: () => const Center(child: CircularProgressIndicator()),
+                loading: () => const Center(child: ShaabyatiLoader()),
                 error: (_, _) => Center(child: Text(strings.emptyFeedTitle)),
                 data: (list) {
                   final filtered = _searchQuery.isEmpty

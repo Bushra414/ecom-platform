@@ -129,8 +129,12 @@ class OrderController extends Controller
             $request->ip()
         );
 
+        $statusLabel = app()->getLocale() === 'ar' ? $suborder->statusLabelAr() : $suborder->statusLabelEn();
+
         return redirect()->back()
-            ->with('success', __('تم تحديث حالة الطلب بنجاح إلى :status', ['status' => $suborder->statusLabelAr()]));
+            ->with('success', app()->getLocale() === 'ar'
+                ? "تم تحديث حالة الطلب بنجاح إلى {$statusLabel}"
+                : "Order status updated to {$statusLabel}.");
     }
 
     public function verifyDeliveryOtp(Request $request, Suborder $suborder): RedirectResponse
@@ -155,7 +159,9 @@ class OrderController extends Controller
         );
 
         return redirect()->back()
-            ->with('success', __('تم التحقق من رمز الاستلام (OTP) بنجاح! تم تسجيل الطلب كمسلّم وتسجيل عمولة المنصة.'));
+            ->with('success', app()->getLocale() === 'ar'
+                ? 'تم تأكيد التسليم بنجاح.'
+                : 'Delivery confirmed! Order marked as delivered.');
     }
 
     public function respondToDispute(Request $request, RefundRequest $refundRequest): RedirectResponse
@@ -196,9 +202,10 @@ class OrderController extends Controller
             $request->ip()
         );
 
+        $isAr = app()->getLocale() === 'ar';
         $msg = $request->input('response') === 'accepted'
-            ? __('تم قبول المرتجع وعكس العمولة بنجاح.')
-            : __('تم الاعتراض على المرتجع وإحالته لإدارة المنصة للتحكيم.');
+            ? ($isAr ? 'تم قبول المرتجع بنجاح.' : 'Refund request accepted.')
+            : ($isAr ? 'تم الاعتراض على المرتجع وإحالته للمراجعة.' : 'Dispute contested and submitted for review.');
 
         return redirect()->back()->with('success', $msg);
     }

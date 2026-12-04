@@ -7,6 +7,7 @@ import '../../../core/localization/app_strings.dart';
 import '../../../core/localization/locale_provider.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/shaabyati_loader.dart';
 import '../../cart/providers/cart_provider.dart';
 import '../../home/models/home_models.dart';
 import '../../home/providers/home_provider.dart';
@@ -165,7 +166,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               ],
             )
           : _loading
-              ? const Center(child: CircularProgressIndicator())
+              ? const Center(child: ShaabyatiLoader())
               : (products.isEmpty &&
                       matchedDistricts.isEmpty &&
                       matchedStores.isEmpty)

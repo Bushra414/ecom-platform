@@ -24,7 +24,7 @@
                 <span class="text-white font-medium font-mono text-[#E89725]">{{ $suborder->suborder_number }}</span>
             </div>
             <h1 class="text-2xl font-bold tracking-tight text-white flex items-center gap-2.5">
-                {{ app()->getLocale() === 'ar' ? 'معالجة الشحنة' : 'Suborder Fulfillment' }}
+                {{ app()->getLocale() === 'ar' ? 'تفاصيل الطلب' : 'Order Details' }}
                 <span class="text-sm font-mono text-[#E89725]">#{{ $suborder->suborder_number }}</span>
             </h1>
         </div>
@@ -35,12 +35,6 @@
             </span>
         </div>
     </div>
-
-    @if(session('success'))
-        <div class="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs">
-            {{ session('success') }}
-        </div>
-    @endif
 
     @if($errors->any())
         <div class="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs">
@@ -59,7 +53,7 @@
     @endphp
 
     <div class="p-6 rounded-2xl bg-[#132238] border border-[#1e3557] space-y-4">
-        <h3 class="text-xs font-bold text-[#8B9EB7] uppercase tracking-wider">{{ app()->getLocale() === 'ar' ? 'مراحل تنفيذ الطلب:' : 'Fulfillment Lifecycle Pipeline:' }}</h3>
+        <h3 class="text-xs font-bold text-[#8B9EB7] uppercase tracking-wider">{{ app()->getLocale() === 'ar' ? 'مراحل الطلب' : 'Order Progress' }}</h3>
         
         <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-xs">
             <div class="p-3 rounded-xl border {{ $currentIdx !== false && $currentIdx >= 0 ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-400 font-bold' : 'bg-[#0E1B2E] border-[#1e3557] text-[#8B9EB7]' }} flex items-center gap-2">
@@ -74,24 +68,29 @@
 
             <div class="p-3 rounded-xl border {{ $currentIdx !== false && $currentIdx >= 2 ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-400 font-bold' : 'bg-[#0E1B2E] border-[#1e3557] text-[#8B9EB7]' }} flex items-center gap-2">
                 <span class="w-5 h-5 rounded-full {{ $currentIdx !== false && $currentIdx >= 2 ? 'bg-emerald-500 text-[#0E1B2E]' : 'bg-[#182a45] text-[#8B9EB7]' }} font-bold text-[10px] flex items-center justify-center">3</span>
-                <span>{{ app()->getLocale() === 'ar' ? 'جاري التجهيز' : 'In Prep' }}</span>
+                <span>{{ app()->getLocale() === 'ar' ? 'جاري التجهيز' : 'Preparing' }}</span>
             </div>
 
-            <div class="p-3 rounded-xl border {{ $currentIdx !== false && $currentIdx >= 3 ? 'bg-amber-500/10 border-amber-500/40 text-amber-400 font-bold' : 'bg-[#0E1B2E] border-[#1e3557] text-[#8B9EB7]' }} flex items-center gap-2">
-                <span class="w-5 h-5 rounded-full {{ $currentIdx !== false && $currentIdx >= 3 ? 'bg-amber-500 text-[#0E1B2E]' : 'bg-[#182a45] text-[#8B9EB7]' }} font-bold text-[10px] flex items-center justify-center">4</span>
+            @php
+                $step4Done = $currentIdx !== false && $currentIdx >= 4;
+                $step4Active = $currentIdx === 3;
+            @endphp
+            <div class="p-3 rounded-xl border {{ $step4Done ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-400 font-bold' : ($step4Active ? 'bg-amber-500/10 border-amber-500/40 text-amber-400 font-bold' : 'bg-[#0E1B2E] border-[#1e3557] text-[#8B9EB7]') }} flex items-center gap-2">
+                <span class="w-5 h-5 rounded-full {{ $step4Done ? 'bg-emerald-500 text-[#0E1B2E]' : ($step4Active ? 'bg-amber-500 text-[#0E1B2E]' : 'bg-[#182a45] text-[#8B9EB7]') }} font-bold text-[10px] flex items-center justify-center">4</span>
                 <span>{{ app()->getLocale() === 'ar' ? 'خرج للتوصيل' : 'Out for Delivery' }}</span>
             </div>
 
             <div class="p-3 rounded-xl border {{ $currentIdx !== false && $currentIdx >= 4 ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-400 font-bold' : 'bg-[#0E1B2E] border-[#1e3557] text-[#8B9EB7]' }} flex items-center gap-2 col-span-2 sm:col-span-1">
                 <span class="w-5 h-5 rounded-full {{ $currentIdx !== false && $currentIdx >= 4 ? 'bg-emerald-500 text-[#0E1B2E]' : 'bg-[#182a45] text-[#8B9EB7]' }} font-bold text-[10px] flex items-center justify-center">5</span>
-                <span>{{ app()->getLocale() === 'ar' ? 'تم التسليم (OTP)' : 'Delivered' }}</span>
+                <span>{{ app()->getLocale() === 'ar' ? 'تم التسليم' : 'Delivered' }}</span>
             </div>
         </div>
 
+        @if(in_array($suborder->status, ['pending', 'confirmed', 'in_preparation', 'preparing'], true))
         <!-- Action Buttons for Status Progression -->
         <div class="pt-3 border-t border-[#1e3557] flex flex-wrap items-center justify-between gap-3">
             <div class="text-xs text-[#8B9EB7]">
-                {{ app()->getLocale() === 'ar' ? 'الإجراء التالي للشحنة:' : 'Next Fulfillment Action:' }}
+                {{ app()->getLocale() === 'ar' ? 'الخطوة التالية:' : 'Next Step:' }}
             </div>
 
             <div class="flex items-center gap-2 flex-wrap">
@@ -145,19 +144,20 @@
                 @endif
             </div>
         </div>
+        @endif
     </div>
 
-    <!-- FRAUD PREVENTION & OTP HANDSHAKE VERIFICATION CARD -->
+    <!-- DELIVERY CONFIRMATION CARD -->
     @if(in_array($suborder->status, ['out_for_delivery', 'ready_for_pickup', 'handed_to_courier']) && empty($suborder->delivery_otp_verified_at))
         <div class="p-6 rounded-2xl bg-amber-500/10 border-2 border-amber-500/50 space-y-4 shadow-lg">
             <div class="flex items-start justify-between gap-4">
                 <div>
                     <h3 class="text-base font-bold text-amber-400 flex items-center gap-2">
                         <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
-                        <span>{{ app()->getLocale() === 'ar' ? 'توثيق التسليم برمز الاستلام (OTP Handshake)' : 'Delivery Confirmation OTP' }}</span>
+                        <span>{{ app()->getLocale() === 'ar' ? 'تأكيد التسليم' : 'Confirm Delivery' }}</span>
                     </h3>
                     <p class="text-xs text-[#8B9EB7] mt-1 leading-relaxed">
-                        {{ app()->getLocale() === 'ar' ? 'حماية من الادعاءات الكاذبة بعدم الاستلام: يمتلك العميل رمز تحقق سري مكوّن من 6 أرقام. اطلب الرمز من العميل أو المندوب عند تسليم الطرد وأدخله هنا لتأكيد التسليم وتسجيل العمولة.' : 'To protect against false undelivery claims, enter the 6-digit confirmation code provided by the customer at physical handover.' }}
+                        {{ app()->getLocale() === 'ar' ? 'أدخل رمز التسليم المكوّن من 6 أرقام الذي يقدمه العميل عند الاستلام لتأكيد إتمام الطلب.' : 'Enter the 6-digit delivery code from the customer at handover to mark this order as delivered.' }}
                     </p>
                 </div>
             </div>
@@ -165,21 +165,21 @@
             <form method="POST" action="{{ route($lp.'merchant.orders.verify_delivery_otp', $suborder) }}" class="flex flex-col sm:flex-row items-center gap-3 pt-2">
                 @csrf
                 <input type="text" name="delivery_otp" maxlength="6" pattern="[0-9]{6}" required
-                       placeholder="مثال: 123456"
+                       placeholder="{{ app()->getLocale() === 'ar' ? 'مثال: 123456' : 'e.g. 123456' }}"
                        class="w-full sm:w-64 px-4 py-2.5 rounded-xl bg-[#0E1B2E] border-2 border-amber-500/60 text-white font-mono text-center text-lg tracking-widest font-bold focus:border-[#E89725] outline-none">
                 
                 <button type="submit" class="w-full sm:w-auto px-6 py-2.5 rounded-xl font-bold text-xs bg-[#E89725] hover:bg-[#d48518] text-[#0E1B2E] transition shadow-md">
-                    {{ app()->getLocale() === 'ar' ? 'التحقق وإتمام التسليم' : 'Verify & Complete Delivery' }}
+                    {{ app()->getLocale() === 'ar' ? 'تأكيد التسليم' : 'Confirm Delivery' }}
                 </button>
             </form>
         </div>
     @elseif($suborder->delivery_otp_verified_at)
         <div class="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs flex items-center justify-between">
             <div class="flex items-center gap-2">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                <span>{{ app()->getLocale() === 'ar' ? 'تم توثيق تسليم الشحنة بنجاح عبر رمز العميل (OTP) بتاريخ:' : 'Delivery OTP verified on:' }} {{ $suborder->delivery_otp_verified_at->format('Y-m-d H:i') }}</span>
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <span>{{ app()->getLocale() === 'ar' ? 'تم تأكيد التسليم بتاريخ' : 'Delivery confirmed on' }} {{ $suborder->delivery_otp_verified_at->format('Y-m-d H:i') }}</span>
             </div>
-            <span class="font-bold text-[11px] bg-emerald-500/20 px-2.5 py-0.5 rounded-full">{{ app()->getLocale() === 'ar' ? 'موثق ضد النزاعات' : 'Tamper Protected' }}</span>
+            <span class="font-bold text-[11px] bg-emerald-500/20 px-2.5 py-0.5 rounded-full">{{ app()->getLocale() === 'ar' ? 'مؤكد' : 'Verified' }}</span>
         </div>
     @endif
 
@@ -302,24 +302,32 @@
                 </div>
             </div>
 
-            <!-- Immutable Status History Audit Log -->
+            <!-- Order Timeline -->
             <div class="p-6 rounded-2xl bg-[#132238] border border-[#1e3557] space-y-4">
                 <h3 class="text-xs font-bold text-[#8B9EB7] uppercase tracking-wider flex items-center gap-2">
                     <svg class="w-4 h-4 text-[#E89725]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-                    <span>{{ app()->getLocale() === 'ar' ? 'سجل تتبع الشحنة غير القابل للتعديل (Audit Trail)' : 'Immutable Status Audit Trail' }}</span>
+                    <span>{{ app()->getLocale() === 'ar' ? 'سجل حالة الطلب' : 'Order Timeline' }}</span>
                 </h3>
 
                 <div class="space-y-3">
                     @forelse($suborder->statusHistory as $hist)
+                        @php
+                            $actorRole = match ($hist->actor_type) {
+                                'merchant' => app()->getLocale() === 'ar' ? 'التاجر' : 'Merchant',
+                                'customer' => app()->getLocale() === 'ar' ? 'العميل' : 'Customer',
+                                'admin' => app()->getLocale() === 'ar' ? 'الإدارة' : 'Admin',
+                                default => app()->getLocale() === 'ar' ? 'النظام' : 'System',
+                            };
+                        @endphp
                         <div class="flex items-start gap-3 text-xs border-s-2 border-[#1e3557] ps-3 py-1">
                             <span class="w-2 h-2 rounded-full bg-[#E89725] mt-1 shrink-0"></span>
                             <div class="space-y-0.5 flex-1">
                                 <div class="flex items-center justify-between">
-                                    <span class="font-bold text-white">{{ $hist->to_status }}</span>
+                                    <span class="font-bold text-white">{{ \App\Modules\Orders\Models\Suborder::labelForStatus($hist->to_status) }}</span>
                                     <span class="text-[10px] text-[#5D7290]">{{ $hist->created_at->format('Y-m-d H:i') }}</span>
                                 </div>
                                 <div class="text-[11px] text-[#8B9EB7]">
-                                    {{ app()->getLocale() === 'ar' ? 'بواسطة:' : 'By:' }} {{ $hist->actor?->name ?? 'System' }} ({{ $hist->actor_type }})
+                                    {{ app()->getLocale() === 'ar' ? 'بواسطة:' : 'By:' }} {{ $hist->actor?->name ?? (app()->getLocale() === 'ar' ? 'النظام' : 'System') }} ({{ $actorRole }})
                                 </div>
                                 @if($hist->notes)
                                     <div class="text-[11px] text-[#E2EAF4] italic">{{ $hist->notes }}</div>
@@ -327,7 +335,7 @@
                             </div>
                         </div>
                     @empty
-                        <p class="text-xs text-[#8B9EB7]">{{ app()->getLocale() === 'ar' ? 'لا توجد حركات مسجلة بعد.' : 'No recorded movement yet.' }}</p>
+                        <p class="text-xs text-[#8B9EB7]">{{ app()->getLocale() === 'ar' ? 'لا توجد حركات مسجلة بعد.' : 'No updates yet.' }}</p>
                     @endforelse
                 </div>
             </div>

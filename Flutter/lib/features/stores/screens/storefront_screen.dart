@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/localization/app_strings.dart';
 import '../../../core/localization/locale_provider.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/shaabyati_loader.dart';
 import '../../cart/providers/cart_provider.dart';
 import '../../home/models/home_models.dart';
 import '../../home/providers/home_provider.dart';
@@ -170,7 +171,7 @@ class StorefrontScreen extends ConsumerWidget {
                 },
               ),
             ),
-            orElse: () => const Center(child: CircularProgressIndicator()),
+            orElse: () => const Center(child: ShaabyatiLoader()),
           ),
         ],
       ),

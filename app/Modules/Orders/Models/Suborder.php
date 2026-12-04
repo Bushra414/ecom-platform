@@ -191,26 +191,40 @@ class Suborder extends Model
 
     public function statusLabelAr(): string
     {
-        return match ($this->status) {
-            'pending' => 'في انتظار التأكيد',
-            'confirmed' => 'مؤكد',
-            'in_preparation', 'preparing' => 'جاري التجهيز',
-            'ready_for_pickup' => 'جاهز للاستلام من الفرع',
-            'handed_to_courier', 'out_for_delivery' => 'خرج للتوصيل',
-            'delivered' => 'تم التوصيل',
-            'completed' => 'مكتمل بنجاح',
-            'cancelled' => 'ملغي',
-            'rejected' => 'مرفوض',
-            'delivery_failed' => 'تعذر التوصيل',
-            'disputed' => 'قيد النزاع',
-            'refunded' => 'مسترد',
-            default => $this->status,
-        };
+        return self::labelForStatus($this->status, 'ar');
     }
 
     public function statusLabelEn(): string
     {
-        return match ($this->status) {
+        return self::labelForStatus($this->status, 'en');
+    }
+
+    /**
+     * Resolve a human-readable label for any suborder status code.
+     */
+    public static function labelForStatus(string $status, ?string $locale = null): string
+    {
+        $locale ??= app()->getLocale();
+
+        if ($locale === 'ar') {
+            return match ($status) {
+                'pending' => 'في انتظار التأكيد',
+                'confirmed' => 'مؤكد',
+                'in_preparation', 'preparing' => 'جاري التجهيز',
+                'ready_for_pickup' => 'جاهز للاستلام من الفرع',
+                'handed_to_courier', 'out_for_delivery' => 'خرج للتوصيل',
+                'delivered' => 'تم التوصيل',
+                'completed' => 'مكتمل بنجاح',
+                'cancelled' => 'ملغي',
+                'rejected' => 'مرفوض',
+                'delivery_failed' => 'تعذر التوصيل',
+                'disputed' => 'قيد النزاع',
+                'refunded' => 'مسترد',
+                default => $status,
+            };
+        }
+
+        return match ($status) {
             'pending' => 'Pending Confirmation',
             'confirmed' => 'Confirmed',
             'in_preparation', 'preparing' => 'Preparing',
@@ -223,7 +237,7 @@ class Suborder extends Model
             'delivery_failed' => 'Delivery Failed',
             'disputed' => 'Disputed',
             'refunded' => 'Refunded',
-            default => ucfirst(str_replace('_', ' ', $this->status)),
+            default => ucfirst(str_replace('_', ' ', $status)),
         };
     }
 

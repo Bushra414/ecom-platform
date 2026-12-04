@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/localization/app_strings.dart';
 import '../../../core/localization/locale_provider.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/shaabyati_loader.dart';
 import '../../../core/widgets/smart_network_image.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../home/providers/home_provider.dart';
@@ -94,7 +95,7 @@ class CartScreen extends ConsumerWidget {
               onRefresh: () => ref.read(cartProvider.notifier).syncFromServer(),
               child: cart.items.isEmpty
                   ? (cart.isSyncing
-                      ? const Center(child: CircularProgressIndicator())
+                      ? const Center(child: ShaabyatiLoader())
                       : ListView(
                           physics: const AlwaysScrollableScrollPhysics(),
                           children: [

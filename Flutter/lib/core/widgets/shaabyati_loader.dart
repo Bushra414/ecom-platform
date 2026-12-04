@@ -104,42 +104,45 @@ class ShaabyatiPageTransitionsBuilder extends PageTransitionsBuilder {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    final isTransitioning =
-        animation.status == AnimationStatus.forward ||
-        animation.status == AnimationStatus.reverse;
-
-    return FadeTransition(
-      opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
-      child: Stack(
-        fit: StackFit.passthrough,
-        children: [
-          child,
-          if (isTransitioning)
-            AnimatedBuilder(
-              animation: animation,
-              builder: (context, _) {
-                final v = animation.value;
-                if (v <= 0.02 || v >= 0.9) {
-                  return const SizedBox.shrink();
-                }
-                final overlayOpacity = (1.0 - ((v - 0.35).abs() / 0.55))
-                    .clamp(0.0, 1.0);
-                return IgnorePointer(
-                  child: Opacity(
-                    opacity: overlayOpacity,
-                    child: Container(
-                      color: Theme.of(context)
-                          .scaffoldBackgroundColor
-                          .withValues(alpha: 0.72),
-                      alignment: Alignment.center,
-                      child: const ShaabyatiLoader(),
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        FadeTransition(
+          opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
+          child: child,
+        ),
+        Positioned.fill(
+          child: AnimatedBuilder(
+            animation: animation,
+            builder: (context, _) {
+              final isTransitioning =
+                  animation.status == AnimationStatus.forward ||
+                  animation.status == AnimationStatus.reverse;
+              final v = animation.value;
+              if (!isTransitioning || v <= 0.02 || v >= 0.9) {
+                return const SizedBox.shrink();
+              }
+              final overlayOpacity =
+                  (1.0 - ((v - 0.35).abs() / 0.55)).clamp(0.0, 1.0);
+              return IgnorePointer(
+                child: Opacity(
+                  opacity: overlayOpacity,
+                  child: ColoredBox(
+                    color: Theme.of(context)
+                        .scaffoldBackgroundColor
+                        .withValues(alpha: 0.72),
+                    child: const SafeArea(
+                      child: Center(
+                        child: ShaabyatiLoader(),
+                      ),
                     ),
                   ),
-                );
-              },
-            ),
-        ],
-      ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 }

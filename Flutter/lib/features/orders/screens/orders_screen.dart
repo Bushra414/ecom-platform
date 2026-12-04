@@ -6,6 +6,7 @@ import '../../../core/localization/app_strings.dart';
 import '../../../core/localization/locale_provider.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/shaabyati_loader.dart';
 import '../../auth/providers/auth_provider.dart';
 
 class CustomerOrderSummary {
@@ -144,7 +145,7 @@ class OrdersScreen extends ConsumerWidget {
                   )
                 : ordersAsync.when(
                     loading: () =>
-                        const Center(child: CircularProgressIndicator()),
+                        const Center(child: ShaabyatiLoader()),
                     error: (_, _) => Center(child: Text(strings.noOrdersYet)),
                     data: (orders) {
                       if (orders.isEmpty) {

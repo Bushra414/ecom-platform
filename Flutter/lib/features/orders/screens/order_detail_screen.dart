@@ -8,6 +8,7 @@ import '../../../core/localization/app_strings.dart';
 import '../../../core/localization/locale_provider.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/shaabyati_loader.dart';
 import '../../../core/widgets/smart_network_image.dart';
 import 'orders_screen.dart';
 
@@ -219,7 +220,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
         ),
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: ShaabyatiLoader())
           : _error != null || _order == null
               ? Center(child: Text(_error ?? 'Order not found'))
               : RefreshIndicator(
