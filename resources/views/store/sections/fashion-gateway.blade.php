@@ -2,6 +2,12 @@
     $isAr = app()->getLocale() === 'ar';
     $lp = $isAr ? 'ar.' : '';
 
+    $dbFashionCategories = \Illuminate\Support\Facades\Schema::hasTable('categories')
+        ? \App\Modules\Catalog\Models\Category::query()
+            ->whereIn('slug', ['mens-clothing', 'womens-clothing', 'kids-clothing'])
+            ->pluck('image_key', 'slug')
+        : collect();
+
     $departments = [
         [
             'slug' => 'mens-clothing',
@@ -9,7 +15,7 @@
             'ar' => 'ملابس وأزياء رجالية',
             'tag_en' => 'Tailored & Casual',
             'tag_ar' => 'كلاسيك وكاجوال',
-            'img' => asset('images/shaabyati-logo.svg'),
+            'img' => \App\Services\ProductImageResolver::resolve($dbFashionCategories->get('mens-clothing') ?: 'categories/mens-clothing.jpg'),
         ],
         [
             'slug' => 'womens-clothing',
@@ -17,7 +23,7 @@
             'ar' => 'ملابس وأزياء نسائية',
             'tag_en' => 'Atelier & Modest',
             'tag_ar' => 'أزياء عصرية ومحتشمة',
-            'img' => asset('images/shaabyati-logo.svg'),
+            'img' => \App\Services\ProductImageResolver::resolve($dbFashionCategories->get('womens-clothing') ?: 'categories/womens-clothing.jpg'),
         ],
         [
             'slug' => 'kids-clothing',
@@ -25,7 +31,7 @@
             'ar' => 'ملابس الأطفال',
             'tag_en' => 'Baby, Toddlers & Juniors',
             'tag_ar' => 'رضّع وأطفال وناشئين',
-            'img' => asset('images/shaabyati-logo.svg'),
+            'img' => \App\Services\ProductImageResolver::resolve($dbFashionCategories->get('kids-clothing') ?: 'categories/kids-clothing.jpg'),
         ],
     ];
 @endphp

@@ -7,25 +7,25 @@
             'en' => 'Audio Devices',
             'ar' => 'أجهزة الصوت',
             'url' => route($lp.'categories.subcategory', ['category' => 'electronics', 'subcategory' => 'audio-headphones']),
-            'img' => asset('images/shaabyati-logo.svg'),
+            'img' => asset('images/categories/electronics/headphones.jpg'),
         ],
         [
             'en' => 'Wearables',
             'ar' => 'ساعات ذكية',
             'url' => route($lp.'categories.show', ['category' => 'electronics']).'?q=watch',
-            'img' => asset('images/shaabyati-logo.svg'),
+            'img' => asset('images/categories/electronics/wearables.jpg'),
         ],
         [
             'en' => 'Tablets',
             'ar' => 'أجهزة تابلت',
             'url' => route($lp.'categories.show', ['category' => 'electronics']).'?q=tablet',
-            'img' => asset('images/shaabyati-logo.svg'),
+            'img' => asset('images/categories/electronics/tablets.jpg'),
         ],
         [
             'en' => 'Mobile Accessories',
             'ar' => 'ملحقات الموبايل',
             'url' => route($lp.'categories.subcategory', ['category' => 'electronics', 'subcategory' => 'accessories']),
-            'img' => asset('images/shaabyati-logo.svg'),
+            'img' => asset('images/categories/electronics/covers.jpg'),
         ],
     ];
 @endphp
@@ -47,7 +47,7 @@
         <a href="{{ route($lp.'categories.subcategory', ['category' => 'electronics', 'subcategory' => 'smartphones']) }}"
            class="lg:col-span-6 noon-warm-glow rounded-2xl border border-slate-200/70 p-5 sm:p-8 flex flex-col items-center justify-between text-center group hover:border-slate-300 hover:shadow-md transition-all min-h-[220px] sm:min-h-[260px] lg:min-h-[300px]">
             <div class="w-full max-w-[340px] aspect-[16/10] flex items-center justify-center my-auto">
-                <img src="{{ asset('images/shaabyati-logo.svg') }}"
+                <img src="{{ asset('images/categories/smartphones.jpg') }}"
                      alt="{{ __('Mobiles') }}"
                      loading="lazy"
                      class="w-full h-full object-contain mix-blend-multiply group-hover:scale-105 transition-transform duration-300">

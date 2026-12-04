@@ -47,4 +47,10 @@ return [
         'enabled' => filter_var(env('OTP_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
     ],
 
+    'firebase' => [
+        'project_id' => trim((string) env('FIREBASE_PROJECT_ID')) ?: null,
+        'credentials' => trim((string) env('FIREBASE_CREDENTIALS')) ?: null,
+        'vapid_key' => trim((string) env('FIREBASE_VAPID_KEY')) ?: null,
+    ],
+
 ];

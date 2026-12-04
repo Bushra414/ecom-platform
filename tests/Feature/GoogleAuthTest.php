@@ -8,6 +8,7 @@ use App\Modules\Catalog\Models\Category;
 use App\Modules\Catalog\Models\Product;
 use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\Identity\Events\UserRegistered;
+use App\Modules\Listings\Enums\ListingVisibility;
 use App\Modules\Listings\Models\Listing;
 use App\Modules\Merchants\Actions\CreateMerchant;
 use App\Modules\Merchants\Data\CreateMerchantData;
@@ -15,6 +16,8 @@ use App\Modules\Merchants\Enums\BusinessType;
 use App\Modules\Orders\Services\CartService;
 use App\Modules\Stores\Actions\CreateStore;
 use App\Modules\Stores\Data\CreateStoreData;
+use App\Modules\Stores\Enums\StoreStatus;
+use App\Modules\Stores\Enums\StoreVerificationStatus;
 use App\Modules\Stores\Models\Market;
 use Database\Seeders\CategoryAndBrandSeeder;
 use Database\Seeders\GeographyAndMarketSeeder;
@@ -310,6 +313,10 @@ class GoogleAuthTest extends TestCase
             nameEn: 'Bostan Branch',
             addressText: 'Bostan Mall',
         ));
+        $store->update([
+            'status' => StoreStatus::Active,
+            'verification_status' => StoreVerificationStatus::Verified,
+        ]);
 
         $category = Category::query()->where('slug', 'mobile-phones')->firstOrFail();
         $product = Product::create([
@@ -331,6 +338,7 @@ class GoogleAuthTest extends TestCase
             'stock_quantity' => 5,
             'condition' => 'new',
             'status' => 'active',
+            'visibility' => ListingVisibility::Public,
         ]);
 
         $this->post(route('cart.items.store'), [

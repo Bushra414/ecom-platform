@@ -40,7 +40,12 @@ class ProductImageResolver
             return asset(ltrim($trimmed, '/'));
         }
 
-        // 4. Stored on Laravel public disk (storage/app/public/...)
+        // 4. Known storage prefixes resolve directly without filesystem stat() I/O
+        if (preg_match('#^(?:categories|products|listings|markets|drivers|vehicles|refunds|stores)/#', $trimmed)) {
+            return self::normalizeDiskUrl(Storage::disk('public')->url($trimmed));
+        }
+
+        // 5. Stored on Laravel public disk (storage/app/public/...)
         try {
             if (Storage::disk('public')->exists($trimmed)) {
                 return self::normalizeDiskUrl(Storage::disk('public')->url($trimmed));
@@ -49,17 +54,100 @@ class ProductImageResolver
             // Fall through safely if storage driver encounters permission or configuration issues
         }
 
-        // 5. Existing direct public file
+        // 6. Existing direct public file
         if (file_exists(public_path($trimmed))) {
             return asset($trimmed);
         }
 
-        // 6. If path starts with products/, listings/, markets/, drivers/, vehicles/, refunds/, or stores/, attempt public storage url
-        if (preg_match('#^(?:products|listings|markets|drivers|vehicles|refunds|stores)/#', $trimmed)) {
-            return self::normalizeDiskUrl(Storage::disk('public')->url($trimmed));
+        return $fallback ?? self::defaultPlaceholder();
+    }
+
+    /**
+     * Resolve a category's image URL, falling back to curated local category assets by slug.
+     */
+    public static function resolveCategoryImage(?string $imagePath, ?string $slug = null): string
+    {
+        if (! empty($imagePath)) {
+            $resolved = self::resolve($imagePath, '');
+            if ($resolved !== '') {
+                return $resolved;
+            }
         }
 
-        return $fallback ?? self::defaultPlaceholder();
+        $slugMap = [
+            'electronics' => 'images/categories/electronics.jpg',
+            'mobile-phones' => 'images/categories/smartphones.jpg',
+            'smartphones' => 'images/categories/smartphones.jpg',
+            'televisions' => 'images/categories/tvs.svg',
+            'laptops-computers' => 'images/categories/laptops.jpg',
+            'gaming-consoles' => 'images/categories/electronics/gaming.jpg',
+            'audio-headphones' => 'images/categories/electronics/headphones.jpg',
+            'accessories' => 'images/categories/electronics/covers.jpg',
+            'powerbanks' => 'images/categories/electronics/powerbanks.jpg',
+            'wearables' => 'images/categories/electronics/wearables.jpg',
+            'headphones' => 'images/categories/electronics/headphones.jpg',
+            'data-storage' => 'images/categories/electronics/data-storage.jpg',
+            'cameras' => 'images/categories/electronics/cameras.jpg',
+            'tablets' => 'images/categories/electronics/tablets.jpg',
+            'networking' => 'images/categories/electronics/networking.jpg',
+            'printers' => 'images/categories/electronics/printers.jpg',
+            'controllers' => 'images/categories/electronics/controllers.jpg',
+            'covers' => 'images/categories/electronics/covers.jpg',
+            'games' => 'images/categories/electronics/games.jpg',
+            'home-audio' => 'images/categories/electronics/home-audio.svg',
+            'monitors' => 'images/categories/electronics/monitors.svg',
+            'input-devices' => 'images/categories/electronics/input-devices.svg',
+            'speakers' => 'images/categories/electronics/speakers.svg',
+            'receivers' => 'images/categories/electronics/receivers.svg',
+            'chargers-cables' => 'images/categories/electronics/chargers-cables.svg',
+            'surveillance-cameras' => 'images/categories/electronics/surveillance-cameras.svg',
+            'home-appliances' => 'images/categories/home-appliances.svg',
+            'kitchen-appliances' => 'images/categories/kitchen-gear.svg',
+            'fashion-clothing' => 'images/categories/mens-fashion.svg',
+            'mens-clothing' => 'images/categories/mens-fashion.svg',
+            'womens-clothing' => 'images/categories/womens-fashion.svg',
+            'kids-clothing' => 'images/categories/kids-clothing.svg',
+        ];
+
+        $normalizedSlug = strtolower(trim((string) $slug));
+        if ($normalizedSlug !== '' && isset($slugMap[$normalizedSlug]) && file_exists(public_path($slugMap[$normalizedSlug]))) {
+            return asset($slugMap[$normalizedSlug]);
+        }
+
+        return self::defaultPlaceholder();
+    }
+
+    /**
+     * Resolve a commercial district's banner image URL, falling back to curated local district photos.
+     */
+    public static function resolveDistrictImage(?string $imagePath, ?string $slug = null): string
+    {
+        if (! empty($imagePath)) {
+            $resolved = self::resolve($imagePath, '');
+            if ($resolved !== '') {
+                return $resolved;
+            }
+        }
+
+        $slugMap = [
+            'abdel-aziz' => 'images/districts/abdel-aziz.jpg',
+            'el-bustan' => 'images/districts/el-bustan.jpg',
+            'el-mansheya' => 'images/districts/el-mansheya.jpg',
+            'el-mosky' => 'images/districts/el-mosky.jpg',
+        ];
+
+        $normalizedSlug = strtolower(trim((string) $slug));
+        foreach ($slugMap as $needle => $assetPath) {
+            if ($normalizedSlug !== '' && str_contains($normalizedSlug, $needle) && file_exists(public_path($assetPath))) {
+                return asset($assetPath);
+            }
+        }
+
+        $fallbacks = array_values($slugMap);
+        $index = $normalizedSlug !== '' ? abs(crc32($normalizedSlug)) % count($fallbacks) : 0;
+        $chosen = $fallbacks[$index];
+
+        return file_exists(public_path($chosen)) ? asset($chosen) : self::defaultPlaceholder();
     }
 
     /**

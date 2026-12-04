@@ -4,6 +4,8 @@ namespace App\Modules\Catalog\Services;
 
 use App\Modules\Catalog\Models\Category;
 use App\Modules\Catalog\Models\CategoryAttribute;
+use App\Modules\Stores\Models\Store;
+use App\Modules\Stores\Models\StoreType;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Cache;
 
@@ -313,6 +315,51 @@ class CategoryHierarchyService
     }
 
     /**
+     * Resolve the default assignable category for the given store (or global fallback).
+     */
+    public function resolveDefaultCategoryForStore(?Store $activeStore): ?Category
+    {
+        if ($activeStore !== null) {
+            $cat = $activeStore->categories()->wherePivot('is_primary', true)->where('is_assignable', true)->first();
+            if ($cat !== null) {
+                return $cat;
+            }
+
+            $storeType = $activeStore->storeType ?: StoreType::where('slug', 'mobiles-computers')->first();
+            if ($storeType !== null) {
+                $preferred = $storeType->categories()
+                    ->whereIn('slug', ['smartphones', 'mobile-phones'])
+                    ->where('is_assignable', true)
+                    ->orderByRaw("CASE WHEN slug = 'smartphones' THEN 1 WHEN slug = 'mobile-phones' THEN 2 ELSE 3 END")
+                    ->first();
+                if ($preferred !== null) {
+                    return $preferred;
+                }
+
+                $subcat = $storeType->categories()
+                    ->where('is_assignable', true)
+                    ->orderBy('sort_order')
+                    ->first();
+                if ($subcat !== null) {
+                    return $subcat;
+                }
+            }
+
+            $allowedIds = $activeStore->getAllowedCategoryIds();
+            if (! empty($allowedIds)) {
+                $firstAssignable = Category::whereIn('id', $allowedIds)->where('is_assignable', true)->first();
+                if ($firstAssignable !== null) {
+                    return $firstAssignable;
+                }
+            }
+        }
+
+        return Category::where('slug', 'smartphones')->where('is_assignable', true)->first()
+            ?? Category::where('slug', 'mobile-phones')->where('is_assignable', true)->first()
+            ?? Category::where('is_assignable', true)->first();
+    }
+
+    /**
      * Clear all cached category trees and paths.
      */
     public function clearCache(): void
@@ -322,5 +369,10 @@ class CategoryHierarchyService
         Cache::forget('category_tree:all');
         Cache::forget('category_tree:active');
         Cache::forget('category_tree:nav');
+        Cache::forget('categories:active:ids_tree');
+        Cache::forget('api_categories_tree');
+        Cache::forget('api_categories_flat');
+        Cache::forget('store_catalog:all_categories');
+        Cache::forget('mobile_home_feed');
     }
 }

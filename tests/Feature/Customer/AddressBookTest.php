@@ -189,4 +189,30 @@ class AddressBookTest extends TestCase
         $response->assertOk()
             ->assertJsonStructure(['data' => [['id', 'name', 'name_ar', 'name_en']]]);
     }
+
+    public function test_api_address_can_be_created_with_google_maps_coordinates_without_governorate(): void
+    {
+        $response = $this->actingAs($this->customer, 'sanctum')
+            ->postJson('/api/v1/customer/addresses', [
+                'title' => 'Map Pin',
+                'recipient_name' => 'Ahmed Ali',
+                'phone' => '01012345678',
+                'street_address' => 'Tahrir Square, Cairo',
+                'latitude' => 30.0444,
+                'longitude' => 31.2357,
+                'is_default' => true,
+            ]);
+
+        $response->assertCreated()
+            ->assertJsonPath('data.title', 'Map Pin')
+            ->assertJsonPath('data.latitude', 30.0444)
+            ->assertJsonPath('data.longitude', 31.2357)
+            ->assertJsonPath('data.is_default', true);
+
+        $this->assertDatabaseHas('customer_addresses', [
+            'user_id' => $this->customer->id,
+            'title' => 'Map Pin',
+            'governorate_id' => null,
+        ]);
+    }
 }

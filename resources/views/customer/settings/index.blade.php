@@ -71,10 +71,10 @@
                     <label class="font-semibold text-slate-300">
                         {{ __('customer.profile.email') }} <span class="text-red-400">*</span>
                     </label>
-                    <div class="relative flex items-center bg-[#051424] border border-[#1c2d42] rounded-lg px-3 py-2.5 focus-within:border-[#fea619] transition-colors">
-                        <span class="material-symbols-outlined text-slate-500 text-lg me-2">mail</span>
+                    <div class="relative flex items-center bg-[#051424] border border-[#1c2d42] rounded-xl px-3.5 py-2.5 focus-within:border-[#fea619] focus-within:ring-2 focus-within:ring-[#fea619]/20 transition-all">
+                        <span class="material-symbols-outlined text-slate-500 text-lg me-2.5 shrink-0">mail</span>
                         <input type="email" name="email" value="{{ old('email', $user->email) }}" required
-                            class="w-full bg-transparent text-xs text-white font-mono focus:outline-none">
+                            class="w-full bg-transparent border-0 p-0 text-xs text-white font-mono shadow-none ring-0 focus:ring-0 focus:outline-none placeholder:text-slate-500">
                     </div>
                     <div class="flex items-center gap-1.5 text-xs text-[#22c55e] mt-0.5">
                         <span class="material-symbols-outlined text-sm">check_circle</span>
@@ -93,13 +93,13 @@
                             <span>{{ __('customer.profile.phone_verified') }}</span>
                         </span>
                     </div>
-                    <div class="relative flex items-center bg-[#051424] border border-[#1c2d42] rounded-lg px-3 py-2.5 focus-within:border-[#fea619] transition-colors">
-                        <span class="flex items-center gap-1 text-xs text-slate-300 me-2 pe-2 border-e border-[#1c2d42] font-semibold">
+                    <div class="relative flex items-center bg-[#051424] border border-[#1c2d42] rounded-xl px-3.5 py-2.5 focus-within:border-[#fea619] focus-within:ring-2 focus-within:ring-[#fea619]/20 transition-all">
+                        <span class="flex items-center gap-1.5 text-xs text-slate-300 me-2.5 pe-2.5 border-e border-[#1c2d42] font-semibold shrink-0">
                             <span>🇪🇬</span>
                             <span dir="ltr">+20</span>
                         </span>
                         <input type="text" name="phone" value="{{ old('phone', $user->phone) }}" required placeholder="1012345678" dir="ltr"
-                            class="w-full bg-transparent text-xs text-white font-mono tracking-wider focus:outline-none">
+                            class="w-full bg-transparent border-0 p-0 text-xs text-white font-mono tracking-wider shadow-none ring-0 focus:ring-0 focus:outline-none placeholder:text-slate-500">
                     </div>
                     <span class="text-[11px] text-slate-400 mt-0.5">{{ __('customer.profile.phone_help') }}</span>
                 </div>
@@ -121,15 +121,26 @@
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                <!-- Full Name with Edit Icon Affordance -->
-                <div class="flex flex-col gap-1.5 md:col-span-2">
+                <!-- First Name & Last Name -->
+                <div class="flex flex-col gap-1.5">
                     <label class="font-semibold text-slate-300">
-                        {{ __('customer.profile.full_name') }} <span class="text-red-400">*</span>
+                        {{ __('First Name') }} <span class="text-red-400">*</span>
                     </label>
-                    <div class="relative flex items-center bg-[#051424] border border-[#1c2d42] rounded-lg px-3 py-2.5 focus-within:border-[#fea619] transition-all">
-                        <input type="text" name="name" value="{{ old('name', $user->name) }}" required
-                            class="w-full bg-transparent text-xs text-white font-medium focus:outline-none">
-                        <span class="material-symbols-outlined text-slate-400 text-base">edit</span>
+                    <div class="relative flex items-center bg-[#051424] border border-[#1c2d42] rounded-xl px-3.5 py-2.5 focus-within:border-[#fea619] focus-within:ring-2 focus-within:ring-[#fea619]/20 transition-all">
+                        <input type="text" name="first_name" value="{{ old('first_name', $user->first_name) }}" required
+                            class="w-full bg-transparent border-0 p-0 text-xs text-white font-medium shadow-none ring-0 focus:ring-0 focus:outline-none placeholder:text-slate-500">
+                        <span class="material-symbols-outlined text-slate-400 text-base ms-2 shrink-0">edit</span>
+                    </div>
+                </div>
+
+                <div class="flex flex-col gap-1.5">
+                    <label class="font-semibold text-slate-300">
+                        {{ __('Last Name') }}
+                    </label>
+                    <div class="relative flex items-center bg-[#051424] border border-[#1c2d42] rounded-xl px-3.5 py-2.5 focus-within:border-[#fea619] focus-within:ring-2 focus-within:ring-[#fea619]/20 transition-all">
+                        <input type="text" name="last_name" value="{{ old('last_name', $user->last_name) }}"
+                            class="w-full bg-transparent border-0 p-0 text-xs text-white font-medium shadow-none ring-0 focus:ring-0 focus:outline-none placeholder:text-slate-500">
+                        <span class="material-symbols-outlined text-slate-400 text-base ms-2 shrink-0">edit</span>
                     </div>
                 </div>
 
@@ -138,10 +149,10 @@
                     <label class="font-semibold text-slate-300">
                         {{ __('customer.profile.birthdate') }}
                     </label>
-                    <div class="relative flex items-center bg-[#051424] border border-[#1c2d42] rounded-lg px-3 py-2.5 focus-within:border-[#fea619] transition-colors">
+                    <div class="relative flex items-center bg-[#051424] border border-[#1c2d42] rounded-xl px-3.5 py-2.5 focus-within:border-[#fea619] focus-within:ring-2 focus-within:ring-[#fea619]/20 transition-all">
                         <input type="date" name="birthdate" value="{{ old('birthdate', $userPrefs['birthdate'] ?? '') }}"
-                            class="w-full bg-transparent text-xs text-white focus:outline-none font-medium">
-                        <span class="material-symbols-outlined text-slate-400 text-lg pointer-events-none">calendar_month</span>
+                            style="color-scheme: dark;"
+                            class="w-full bg-transparent border-0 p-0 text-xs text-white font-medium shadow-none ring-0 focus:ring-0 focus:outline-none">
                     </div>
                 </div>
 
@@ -152,14 +163,14 @@
                         {{ __('customer.profile.gender') }}
                     </label>
                     <input type="hidden" name="gender" id="genderInput" value="{{ $currentGender }}">
-                    <div class="grid grid-cols-2 gap-2 h-10">
+                    <div class="grid grid-cols-2 gap-2.5 h-10">
                         <button type="button" id="genderMale"
-                            class="flex items-center justify-center gap-1.5 rounded-lg text-xs font-bold transition-all shadow-sm cursor-pointer {{ $currentGender === 'male' ? 'bg-[#fea619] text-[#091426]' : 'bg-[#051424] border border-[#1c2d42] text-slate-300 hover:text-white hover:bg-[#162638] font-medium' }}">
+                            class="flex items-center justify-center gap-1.5 rounded-xl text-xs font-bold transition-all shadow-sm cursor-pointer {{ $currentGender === 'male' ? 'bg-[#fea619] text-[#091426]' : 'bg-[#051424] border border-[#1c2d42] text-slate-300 hover:text-white hover:bg-[#162638] font-medium' }}">
                             <span class="material-symbols-outlined text-base">male</span>
                             <span>{{ __('customer.profile.male') }}</span>
                         </button>
                         <button type="button" id="genderFemale"
-                            class="flex items-center justify-center gap-1.5 rounded-lg text-xs font-bold transition-all shadow-sm cursor-pointer {{ $currentGender === 'female' ? 'bg-[#fea619] text-[#091426]' : 'bg-[#051424] border border-[#1c2d42] text-slate-300 hover:text-white hover:bg-[#162638] font-medium' }}">
+                            class="flex items-center justify-center gap-1.5 rounded-xl text-xs font-bold transition-all shadow-sm cursor-pointer {{ $currentGender === 'female' ? 'bg-[#fea619] text-[#091426]' : 'bg-[#051424] border border-[#1c2d42] text-slate-300 hover:text-white hover:bg-[#162638] font-medium' }}">
                             <span class="material-symbols-outlined text-base">female</span>
                             <span>{{ __('customer.profile.female') }}</span>
                         </button>
@@ -171,10 +182,10 @@
                     <label class="font-semibold text-slate-300">
                         {{ __('customer.profile.national_id') }}
                     </label>
-                    <div class="relative flex items-center bg-[#051424] border border-[#1c2d42] rounded-lg px-3 py-2.5 focus-within:border-[#fea619] transition-all">
-                        <span class="material-symbols-outlined text-slate-500 text-lg me-2">badge</span>
+                    <div class="relative flex items-center bg-[#051424] border border-[#1c2d42] rounded-xl px-3.5 py-2.5 focus-within:border-[#fea619] focus-within:ring-2 focus-within:ring-[#fea619]/20 transition-all">
+                        <span class="material-symbols-outlined text-slate-500 text-lg me-2.5 shrink-0">badge</span>
                         <input type="text" name="national_id" value="{{ old('national_id', $userPrefs['national_id'] ?? '') }}" maxlength="14" placeholder="14-digit Egyptian National ID"
-                            class="w-full bg-transparent text-xs text-white font-mono outline-none focus:outline-none">
+                            class="w-full bg-transparent border-0 p-0 text-xs text-white font-mono shadow-none ring-0 focus:ring-0 focus:outline-none placeholder:text-slate-500">
                     </div>
                     <span class="text-[11px] text-slate-400 mt-0.5">{{ __('customer.profile.national_id_help') }}</span>
                 </div>

@@ -8,9 +8,11 @@ use App\Modules\Delivery\Models\VehicleType;
 use App\Modules\Delivery\Services\DeliveryPricingService;
 use App\Modules\Delivery\Services\RouteDistanceService;
 use App\Modules\Listings\Enums\ListingStatus;
+use App\Modules\Listings\Enums\ListingVisibility;
 use App\Modules\Listings\Models\InventoryMovement;
 use App\Modules\Listings\Models\Listing;
 use App\Modules\Orders\Enums\FulfillmentType;
+use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Enums\PaymentMethod;
 use App\Modules\Orders\Models\Cart;
 use App\Modules\Orders\Models\CustomerAddress;
@@ -18,6 +20,8 @@ use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderItem;
 use App\Modules\Orders\Models\Suborder;
 use App\Modules\Orders\Models\SuborderStatusHistory;
+use App\Modules\Stores\Enums\StoreStatus;
+use App\Modules\Stores\Enums\StoreVerificationStatus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -28,6 +32,7 @@ class CheckoutService
         private readonly CartService $cartService,
         private readonly RouteDistanceService $routeDistanceService,
         private readonly DeliveryPricingService $deliveryPricingService,
+        private readonly CustomerAddressService $addressService,
     ) {}
 
     /**
@@ -169,6 +174,8 @@ class CheckoutService
             'discount_amount' => 0.0,
             'total_amount' => round($subtotal + $shippingTotal, 2),
             'allowed_payment_methods' => $allowedPaymentMethods,
+            'active_pricing_config' => $activePricingConfig,
+            'active_vehicle_type' => $activeVehicleType,
         ];
     }
 
@@ -176,6 +183,7 @@ class CheckoutService
      * Atomically place a multi-store order, locking inventory and logging audit/stock movements.
      *
      * @param  array<string, string>  $storeFulfillments
+     * @param  array<string, mixed>|null  $newAddressData
      */
     public function placeOrder(
         User $customer,
@@ -184,7 +192,8 @@ class CheckoutService
         array $storeFulfillments,
         PaymentMethod $paymentMethod,
         ?string $customerNotes = null,
-        ?string $ipAddress = null
+        ?string $ipAddress = null,
+        ?array $newAddressData = null
     ): Order {
         return DB::transaction(function () use (
             $customer,
@@ -193,9 +202,15 @@ class CheckoutService
             $storeFulfillments,
             $paymentMethod,
             $customerNotes,
-            $ipAddress
+            $ipAddress,
+            $newAddressData
         ): Order {
             $lockedCart = Cart::query()->whereKey($cart->id)->lockForUpdate()->firstOrFail();
+
+            if ($address === null && ! empty($newAddressData)) {
+                $address = $this->addressService->createForUser($customer, $newAddressData);
+            }
+
             $quote = $this->quote($lockedCart, $address, $storeFulfillments);
 
             if ($quote['stores']->isEmpty()) {
@@ -247,6 +262,20 @@ class CheckoutService
             $preparedStores = [];
 
             foreach ($quote['stores'] as $group) {
+                $store = $group['store'];
+                if (
+                    $store === null
+                    || $store->status !== StoreStatus::Active
+                    || $store->verification_status !== StoreVerificationStatus::Verified
+                ) {
+                    $storeTitle = $store?->name_en ?? $store?->name_ar ?? 'Store';
+                    throw ValidationException::withMessages([
+                        'cart' => [app()->getLocale() === 'ar'
+                            ? "المتجر ({$storeTitle}) غير متاح حالياً لاستقبال الطلبات."
+                            : "Store ({$storeTitle}) is currently unavailable to accept orders."],
+                    ]);
+                }
+
                 $storeSubtotal = 0.0;
                 $preparedItems = [];
 
@@ -254,7 +283,7 @@ class CheckoutService
                     $cartItem = $line['cart_item'];
                     $listing = $lockedListings->get($cartItem->listing_id);
 
-                    if ($listing === null || $listing->status !== ListingStatus::Active) {
+                    if ($listing === null || $listing->status !== ListingStatus::Active || $listing->visibility !== ListingVisibility::Public) {
                         $title = $line['product']?->name ?? 'Product';
                         throw ValidationException::withMessages([
                             'cart' => [app()->getLocale() === 'ar'
@@ -273,7 +302,7 @@ class CheckoutService
                     }
 
                     $unitPrice = round((float) $listing->effective_price, 4);
-                    $lineTotal = round($unitPrice * $cartItem->quantity, 4);
+                    $lineTotal = round($unitPrice * $cartItem->quantity, 2);
                     $storeSubtotal += $lineTotal;
 
                     $preparedItems[] = [
@@ -296,6 +325,8 @@ class CheckoutService
                         distanceKm: (float) $params['distance_km'],
                         durationMinutes: (float) $params['duration_minutes'],
                         coordinates: $params['coordinates'],
+                        vehicleType: $quote['active_vehicle_type'] ?? null,
+                        pricingConfig: $quote['active_pricing_config'] ?? null,
                         persist: true
                     );
                     if ($persistedEstimate !== null) {
@@ -342,7 +373,7 @@ class CheckoutService
             $order = Order::create([
                 'order_number' => $this->generateUniqueOrderNumber(),
                 'customer_id' => $customer->id,
-                'status' => 'pending',
+                'status' => OrderStatus::Pending,
                 'payment_status' => 'pending',
                 'payment_method' => $paymentMethod->value,
                 'subtotal' => round($orderSubtotal, 4),

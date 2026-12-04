@@ -3,10 +3,14 @@
 namespace App\Modules\Orders\Services;
 
 use App\Models\User;
+use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\Listings\Enums\ListingStatus;
+use App\Modules\Listings\Enums\ListingVisibility;
 use App\Modules\Listings\Models\Listing;
 use App\Modules\Orders\Models\Cart;
 use App\Modules\Orders\Models\CartItem;
+use App\Modules\Stores\Enums\StoreStatus;
+use App\Modules\Stores\Enums\StoreVerificationStatus;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -39,10 +43,12 @@ class CartService
      */
     public function resolveCart(?User $user, ?string $sessionToken = null): Cart
     {
+        $currency = (string) config('storefront.currency', 'EGP');
+
         if ($user !== null) {
             return Cart::firstOrCreate(
                 ['user_id' => $user->id],
-                ['currency' => 'EGP']
+                ['currency' => $currency]
             );
         }
 
@@ -55,7 +61,7 @@ class CartService
                 'session_token' => $token,
             ],
             [
-                'currency' => 'EGP',
+                'currency' => $currency,
                 'expires_at' => now()->addDays($ttlDays),
             ]
         );
@@ -89,13 +95,13 @@ class CartService
 
             $userCart = Cart::firstOrCreate(
                 ['user_id' => $user->id],
-                ['currency' => 'EGP']
+                ['currency' => (string) config('storefront.currency', 'EGP')]
             );
 
             foreach ($guestCart->items as $guestItem) {
                 $listing = $guestItem->listing;
 
-                if ($listing === null || $listing->status !== ListingStatus::Active || $listing->stock_quantity <= 0) {
+                if ($listing === null || ! $this->isPurchasableListing($listing) || $listing->stock_quantity <= 0) {
                     continue;
                 }
 
@@ -142,11 +148,118 @@ class CartService
     }
 
     /**
+     * Normalize selected_color payload from JSON string or array.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function normalizeSelectedColor(mixed $selectedColor): ?array
+    {
+        if (is_string($selectedColor)) {
+            $decoded = json_decode($selectedColor, true);
+
+            return is_array($decoded) ? $decoded : null;
+        }
+
+        return is_array($selectedColor) ? $selectedColor : null;
+    }
+
+    /**
+     * Validate that a color is chosen when the product has multiple color variants.
+     *
+     * @param  array<string, mixed>|null  $selectedColor
+     *
+     * @throws ValidationException
+     */
+    public function validateColorSelection(Listing $listing, ?array $selectedColor): void
+    {
+        if ($listing->variant?->product
+            && $listing->variant->product->variants()->whereNotNull('color_hex')->count() > 1
+            && empty($selectedColor['hex'])) {
+            $msg = app()->getLocale() === 'ar'
+                ? 'يرجى اختيار لون المنتج قبل الإضافة إلى السلة.'
+                : 'Please select an available product color before adding to cart.';
+
+            throw ValidationException::withMessages([
+                'selected_color' => [$msg],
+            ]);
+        }
+    }
+
+    /**
+     * Resolve the store listing matching the selected color variant, falling back to the original listing.
+     *
+     * @param  array<string, mixed>|null  $selectedColor
+     */
+    public function resolveColorVariantListing(Listing $listing, ?array $selectedColor): Listing
+    {
+        if (empty($selectedColor['hex']) || ! $listing->variant) {
+            return $listing;
+        }
+
+        $hex = strtoupper(trim((string) $selectedColor['hex']));
+        if (strtoupper($listing->variant->color_hex ?? '') === $hex) {
+            return $listing;
+        }
+
+        $colorVariant = ProductVariant::query()
+            ->where('product_id', $listing->variant->product_id)
+            ->where('color_hex', $hex)
+            ->first();
+
+        if ($colorVariant !== null) {
+            $colorListing = Listing::query()
+                ->where('store_id', $listing->store_id)
+                ->where('product_variant_id', $colorVariant->id)
+                ->first();
+
+            if ($colorListing !== null) {
+                return $colorListing;
+            }
+        }
+
+        return $listing;
+    }
+
+    public function isPurchasableListing(Listing $listing): bool
+    {
+        if ($listing->status !== ListingStatus::Active || $listing->visibility !== ListingVisibility::Public) {
+            return false;
+        }
+
+        $listing->loadMissing('store');
+        $store = $listing->store;
+
+        return $store !== null
+            && $store->status === StoreStatus::Active
+            && $store->verification_status === StoreVerificationStatus::Verified;
+    }
+
+    /**
+     * Validate, resolve color variant, add item to cart, and return updated cart summary.
+     *
+     * @return array<string, mixed>
+     */
+    public function addListingToCart(Cart $cart, string $listingPublicId, int $quantity = 1, mixed $rawSelectedColor = null): array
+    {
+        $listing = Listing::query()
+            ->where('public_id', $listingPublicId)
+            ->firstOrFail();
+
+        $selectedColor = $this->normalizeSelectedColor($rawSelectedColor);
+        $this->validateColorSelection($listing, $selectedColor);
+        $listing = $this->resolveColorVariantListing($listing, $selectedColor);
+
+        $this->addItem($cart, $listing, $quantity, $selectedColor);
+
+        return $this->summarize($cart);
+    }
+
+    /**
      * Add or increment an active listing inside the customer's cart.
      */
     public function addItem(Cart $cart, Listing $listing, int $quantity = 1, ?array $selectedColor = null): CartItem
     {
-        if ($listing->status !== ListingStatus::Active) {
+        if (! $this->isPurchasableListing($listing)) {
             throw ValidationException::withMessages([
                 'listing_id' => [app()->getLocale() === 'ar'
                     ? 'عذراً، هذا العرض غير متاح للشراء حالياً.'
@@ -221,9 +334,9 @@ class CartService
             return null;
         }
 
-        $listing = $item->listing()->firstOrFail();
+        $listing = $item->listing()->with('store')->firstOrFail();
 
-        if ($listing->status !== ListingStatus::Active) {
+        if (! $this->isPurchasableListing($listing)) {
             throw ValidationException::withMessages([
                 'quantity' => [app()->getLocale() === 'ar'
                     ? 'تم إيقاف هذا العرض مؤقتاً من قبل التاجر.'
@@ -309,7 +422,7 @@ class CartService
                 $priceChanged = abs($livePrice - $snapshotPrice) > 0.01;
 
                 $issueMessage = null;
-                if ($listing === null || $listing->status !== ListingStatus::Active) {
+                if ($listing === null || ! $this->isPurchasableListing($listing)) {
                     $issueMessage = app()->getLocale() === 'ar'
                         ? 'هذا العرض لم يعد متاحاً للشراء.'
                         : 'This offer is no longer active.';
@@ -361,7 +474,7 @@ class CartService
         return [
             'cart' => $cart,
             'cart_id' => $cart->public_id,
-            'currency' => $cart->currency ?? 'EGP',
+            'currency' => $cart->currency ?? (string) config('storefront.currency', 'EGP'),
             'item_count' => $itemCount,
             'unique_count' => $items->count(),
             'subtotal' => round($totalSubtotal, 2),

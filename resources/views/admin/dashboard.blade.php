@@ -408,7 +408,7 @@
                                 </td>
                                 <td class="px-5 py-3.5">
                                     <span class="px-2 py-0.5 rounded text-[10px] font-mono text-[#34d399] bg-[#102d24] border border-[#1b4d3e]">
-                                        {{ ucfirst($order->status) }}
+                                        {{ ucfirst($order->status instanceof \BackedEnum ? $order->status->value : (string) $order->status) }}
                                     </span>
                                 </td>
                                 <td class="px-5 py-3.5 text-right">

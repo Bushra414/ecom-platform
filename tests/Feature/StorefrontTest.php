@@ -42,12 +42,7 @@ class StorefrontTest extends TestCase
         $response = $this->get('/categories/electronics');
 
         $response->assertStatus(200);
-        $response->assertSee('Browse by Subcategory');
-        $response->assertSee('Laptops &amp; Computers', false);
-        $response->assertSee('Audio &amp; Headphones', false);
-        $response->assertSee('Gaming &amp; Consoles', false);
-        $response->assertSee('Powerbanks');
-        $response->assertSee('Large Appliances');
+        $response->assertDontSee('Browse by Subcategory');
         $response->assertSee('Mobiles and Accessories');
         $response->assertSee('Best Selling Mobiles');
         $response->assertSee('Laptops and Accessories');

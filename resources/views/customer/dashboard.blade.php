@@ -158,9 +158,17 @@
                                         <span class="block text-[11px] text-slate-400">{{ $order->paymentMethodLabel() }}</span>
                                     </td>
                                     <td class="px-5 py-3.5 whitespace-nowrap">
-                                        <span class="px-2 py-0.5 rounded text-[11px] font-semibold border {{ $order->statusBadgeClasses() }}">
-                                            {{ $order->statusLabel() }}
-                                        </span>
+                                        <div class="flex flex-wrap items-center gap-1.5">
+                                            <span class="px-2 py-0.5 rounded text-[11px] font-semibold border {{ $order->statusBadgeClasses() }}">
+                                                {{ $order->statusLabel() }}
+                                            </span>
+                                            @if($refundBadge = $order->refundSummaryBadge())
+                                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold border {{ $refundBadge['badge_classes'] }}">
+                                                    <span class="material-symbols-outlined text-[13px]">{{ $refundBadge['icon'] }}</span>
+                                                    <span>{{ $refundBadge['label'] }}</span>
+                                                </span>
+                                            @endif
+                                        </div>
                                     </td>
                                     <td class="px-5 py-3.5 whitespace-nowrap text-end font-mono font-bold text-[#fea619] tabular-nums">
                                         {{ number_format((float) $order->total_amount, 2) }} {{ $order->currency ?? 'EGP' }}

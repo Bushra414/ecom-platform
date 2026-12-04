@@ -15,4 +15,8 @@ return [
     'return_window_days' => (int) env('STOREFRONT_RETURN_WINDOW_DAYS', 14),
 
     'cart_guest_ttl_days' => (int) env('STOREFRONT_CART_GUEST_TTL_DAYS', 30),
+
+    'currency' => (string) env('MARKETPLACE_CURRENCY', 'EGP'),
+
+    'mobile_home_cache_minutes' => (int) env('STOREFRONT_MOBILE_HOME_CACHE_MINUTES', 5),
 ];

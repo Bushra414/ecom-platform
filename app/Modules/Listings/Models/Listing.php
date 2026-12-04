@@ -62,7 +62,7 @@ class Listing extends Model
                 $listing->visibility = ListingVisibility::Hidden;
             }
             if (empty($listing->currency)) {
-                $listing->currency = 'EGP';
+                $listing->currency = (string) config('storefront.currency', 'EGP');
             }
         });
     }

@@ -12,6 +12,7 @@ use App\Modules\Stores\Enums\StoreStatus;
 use App\Modules\Stores\Enums\StoreVerificationStatus;
 use App\Modules\Stores\Enums\StoreVisibility;
 use App\Modules\Stores\Services\StoreCategoryEligibilityService;
+use App\Support\Traits\HasLocalizedName;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -23,7 +24,7 @@ use Illuminate\Support\Str;
 
 class Store extends Model
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory, HasLocalizedName, SoftDeletes;
 
     protected $fillable = [
         'public_id',
@@ -85,11 +86,6 @@ class Store extends Model
     public function getRouteKeyName(): string
     {
         return 'public_id';
-    }
-
-    public function getNameAttribute(): string
-    {
-        return app()->getLocale() === 'ar' ? ($this->name_ar ?: ($this->name_en ?? '')) : ($this->name_en ?: ($this->name_ar ?? ''));
     }
 
     public function merchant(): BelongsTo

@@ -14,16 +14,31 @@
     ];
 
     $circleCategories = [
-        ['en' => 'Refrigerators', 'ar' => 'ثلاجات', 'url' => route($lp.'categories.subcategory', ['category' => 'home-appliances', 'subcategory' => 'refrigerators']), 'img' => asset('images/shaabyati-logo.svg')],
-        ['en' => 'Ovens & Ranges', 'ar' => 'أفران وبوتاجازات', 'url' => route($lp.'categories.subcategory', ['category' => 'home-appliances', 'subcategory' => 'kitchen-appliances']).'?q=oven', 'img' => asset('images/shaabyati-logo.svg')],
-        ['en' => 'Coffee Machines', 'ar' => 'ماكينات قهوة', 'url' => route($lp.'categories.subcategory', ['category' => 'home-appliances', 'subcategory' => 'kitchen-appliances']).'?q=coffee', 'img' => asset('images/shaabyati-logo.svg')],
-        ['en' => 'Blenders & Mixers', 'ar' => 'خلاطات وعجانات', 'url' => route($lp.'categories.subcategory', ['category' => 'home-appliances', 'subcategory' => 'kitchen-appliances']).'?q=blender', 'img' => asset('images/shaabyati-logo.svg')],
-        ['en' => 'Vacuum Cleaners', 'ar' => 'مكانس كهربائية', 'url' => route($lp.'categories.subcategory', ['category' => 'home-appliances', 'subcategory' => 'kitchen-appliances']).'?q=vacuum', 'img' => asset('images/shaabyati-logo.svg')],
-        ['en' => 'Air Purifiers', 'ar' => 'منقيات الهواء', 'url' => route($lp.'categories.subcategory', ['category' => 'home-appliances', 'subcategory' => 'air-conditioners']), 'img' => asset('images/shaabyati-logo.svg')],
-        ['en' => 'Washers & Dryers', 'ar' => 'غسالات ومجففات', 'url' => route($lp.'categories.subcategory', ['category' => 'home-appliances', 'subcategory' => 'washing-machines']), 'img' => asset('images/shaabyati-logo.svg')],
-        ['en' => 'Microwaves', 'ar' => 'ميكروويف', 'url' => route($lp.'categories.subcategory', ['category' => 'home-appliances', 'subcategory' => 'kitchen-appliances']).'?q=microwave', 'img' => asset('images/shaabyati-logo.svg')],
-        ['en' => 'Toasters', 'ar' => 'محمصات خبز', 'url' => route($lp.'categories.subcategory', ['category' => 'home-appliances', 'subcategory' => 'kitchen-appliances']).'?q=toaster', 'img' => asset('images/shaabyati-logo.svg')],
+        ['en' => 'Refrigerators', 'ar' => 'ثلاجات', 'slug' => 'refrigerators', 'url' => route($lp.'categories.subcategory', ['category' => 'home-appliances', 'subcategory' => 'refrigerators']), 'fallback' => 'categories/refrigerators.png'],
+        ['en' => 'Ovens & Ranges', 'ar' => 'أفران وبوتاجازات', 'slug' => null, 'url' => route($lp.'categories.subcategory', ['category' => 'home-appliances', 'subcategory' => 'kitchen-appliances']).'?q=oven', 'fallback' => 'categories/ovens-ranges.png'],
+        ['en' => 'Coffee Machines', 'ar' => 'ماكينات قهوة', 'slug' => 'kitchen-appliances', 'url' => route($lp.'categories.subcategory', ['category' => 'home-appliances', 'subcategory' => 'kitchen-appliances']).'?q=coffee', 'fallback' => 'categories/coffee-machines.png'],
+        ['en' => 'Blenders & Mixers', 'ar' => 'خلاطات وعجانات', 'slug' => null, 'url' => route($lp.'categories.subcategory', ['category' => 'home-appliances', 'subcategory' => 'kitchen-appliances']).'?q=blender', 'fallback' => 'categories/blenders-mixers.png'],
+        ['en' => 'Vacuum Cleaners', 'ar' => 'مكانس كهربائية', 'slug' => null, 'url' => route($lp.'categories.subcategory', ['category' => 'home-appliances', 'subcategory' => 'kitchen-appliances']).'?q=vacuum', 'fallback' => 'categories/vacuum-cleaners.png'],
+        ['en' => 'Air Purifiers', 'ar' => 'منقيات الهواء', 'slug' => 'air-conditioners', 'url' => route($lp.'categories.subcategory', ['category' => 'home-appliances', 'subcategory' => 'air-conditioners']), 'fallback' => 'categories/air-conditioners.png'],
+        ['en' => 'Washers & Dryers', 'ar' => 'غسالات ومجففات', 'slug' => 'washing-machines', 'url' => route($lp.'categories.subcategory', ['category' => 'home-appliances', 'subcategory' => 'washing-machines']), 'fallback' => 'categories/washing-machines.png'],
+        ['en' => 'Microwaves', 'ar' => 'ميكروويف', 'slug' => null, 'url' => route($lp.'categories.subcategory', ['category' => 'home-appliances', 'subcategory' => 'kitchen-appliances']).'?q=microwave', 'fallback' => 'categories/ovens-ranges.png'],
+        ['en' => 'Toasters', 'ar' => 'محمصات خبز', 'slug' => null, 'url' => route($lp.'categories.subcategory', ['category' => 'home-appliances', 'subcategory' => 'kitchen-appliances']).'?q=toaster', 'fallback' => 'categories/toasters.png'],
     ];
+
+    $dbApplianceCategories = \Illuminate\Support\Facades\Schema::hasTable('categories')
+        ? \App\Modules\Catalog\Models\Category::query()
+            ->whereIn('slug', ['refrigerators', 'kitchen-appliances', 'air-conditioners', 'washing-machines'])
+            ->pluck('image_key', 'slug')
+        : collect();
+
+    $heroImg = \App\Services\ProductImageResolver::resolve('categories/home-appliances-hero.jpg');
+
+    $circleCategories = array_map(function (array $item) use ($dbApplianceCategories): array {
+        $imageKey = $item['slug'] ? ($dbApplianceCategories->get($item['slug']) ?: $item['fallback']) : $item['fallback'];
+        $item['img'] = \App\Services\ProductImageResolver::resolve($imageKey);
+
+        return $item;
+    }, $circleCategories);
 @endphp
 
 
@@ -72,7 +87,7 @@
 
             <!-- Right Sunlit Kitchen Lifestyle Visual -->
             <div class="lg:col-span-7 relative min-h-[200px] sm:min-h-[260px] lg:min-h-[300px]">
-                <img src="{{ asset('images/shaabyati-logo.svg') }}"
+                <img src="{{ $heroImg }}"
                      alt="{{ __('Modern Kitchen Appliances') }}"
                      class="w-full h-full object-cover">
                 <div class="hidden lg:block absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-[#eff4ff] to-transparent pointer-events-none"></div>

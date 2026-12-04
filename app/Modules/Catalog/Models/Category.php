@@ -4,6 +4,7 @@ namespace App\Modules\Catalog\Models;
 
 use App\Modules\Catalog\Services\CategoryHierarchyService;
 use App\Modules\Stores\Models\StoreType;
+use App\Support\Traits\HasLocalizedName;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -15,7 +16,7 @@ use Illuminate\Support\Str;
 
 class Category extends Model
 {
-    use HasFactory;
+    use HasFactory, HasLocalizedName;
 
     protected $fillable = [
         'parent_id',
@@ -64,11 +65,6 @@ class Category extends Model
                 // Ignore if container is bootstrapping
             }
         });
-    }
-
-    public function getNameAttribute(): string
-    {
-        return app()->getLocale() === 'ar' ? ($this->name_ar ?: ($this->name_en ?? '')) : ($this->name_en ?: ($this->name_ar ?? ''));
     }
 
     public function getDescriptionAttribute(): ?string

@@ -3,6 +3,7 @@
 namespace App\Modules\Orders\Models;
 
 use App\Models\User;
+use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Enums\PaymentMethod;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -31,6 +32,7 @@ class Order extends Model
     ];
 
     protected $casts = [
+        'status' => OrderStatus::class,
         'subtotal' => 'decimal:4',
         'shipping_fee' => 'decimal:4',
         'discount_amount' => 'decimal:4',
@@ -48,6 +50,9 @@ class Order extends Model
             }
             if (empty($order->order_number)) {
                 $order->order_number = 'ORD-'.strtoupper(Str::random(8));
+            }
+            if (empty($order->status)) {
+                $order->status = OrderStatus::Pending;
             }
         });
     }
@@ -93,64 +98,69 @@ class Order extends Model
         $terminalCancelled = ['cancelled', 'rejected'];
         $terminalDone = ['delivered', 'completed', 'cancelled', 'rejected', 'refunded'];
 
+        $nonCancelled = collect($statuses)->reject(fn (string $status): bool => in_array($status, $terminalCancelled, true));
+        $paymentUpdates = [];
+
+        if ($nonCancelled->isNotEmpty() && $nonCancelled->every(fn (string $status): bool => $status === 'refunded')) {
+            $paymentUpdates['payment_status'] = 'refunded';
+        } elseif ($nonCancelled->isNotEmpty() && $nonCancelled->every(fn (string $status): bool => in_array($status, ['delivered', 'completed'], true))) {
+            if ($this->payment_status === 'pending') {
+                $paymentUpdates['payment_status'] = 'paid';
+            }
+        }
+
         if (collect($statuses)->every(fn (string $status): bool => in_array($status, $terminalCancelled, true))) {
-            $this->update(['status' => 'cancelled']);
+            $this->update(array_merge(['status' => OrderStatus::Cancelled], $paymentUpdates));
 
             return;
         }
 
         if (collect($statuses)->every(fn (string $status): bool => in_array($status, $terminalDone, true))) {
-            $this->update(['status' => 'completed']);
+            $this->update(array_merge(['status' => OrderStatus::Completed], $paymentUpdates));
 
             return;
         }
 
         if (collect($statuses)->every(fn (string $status): bool => in_array($status, ['confirmed', ...$terminalCancelled], true))) {
-            $this->update(['status' => 'confirmed']);
+            $this->update(array_merge(['status' => OrderStatus::Confirmed], $paymentUpdates));
 
             return;
         }
 
         if (collect($statuses)->contains(fn (string $status): bool => $status !== 'pending')) {
-            $this->update(['status' => 'processing']);
+            $this->update(array_merge(['status' => OrderStatus::Processing], $paymentUpdates));
 
             return;
         }
 
-        $this->update(['status' => 'pending']);
+        $this->update(array_merge(['status' => OrderStatus::Pending], $paymentUpdates));
     }
 
     public function statusLabel(): string
     {
-        if (app()->getLocale() === 'ar') {
-            return match ($this->status) {
-                'pending' => 'بانتظار التأكيد',
-                'confirmed' => 'تم التأكيد',
-                'processing' => 'قيد التجهيز والشحن',
-                'completed' => 'مكتمل',
-                'cancelled' => 'ملغي',
-                default => $this->status,
-            };
+        if ($this->status instanceof OrderStatus) {
+            return $this->status->label();
         }
 
-        return match ($this->status) {
-            'pending' => 'Pending Confirmation',
-            'confirmed' => 'Confirmed',
-            'processing' => 'Processing',
-            'completed' => 'Completed',
-            'cancelled' => 'Cancelled',
-            default => ucfirst($this->status),
-        };
+        $enum = OrderStatus::tryFrom((string) $this->status);
+        if ($enum !== null) {
+            return $enum->label();
+        }
+
+        return app()->getLocale() === 'ar'
+            ? (string) $this->status
+            : ucfirst((string) $this->status);
     }
 
     public function statusBadgeClasses(): string
     {
-        return match ($this->status) {
-            'completed' => 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
-            'confirmed', 'processing' => 'bg-blue-500/10 text-blue-400 border-blue-500/20',
-            'cancelled' => 'bg-rose-500/10 text-rose-400 border-rose-500/20',
-            default => 'bg-amber-500/10 text-amber-400 border-amber-500/20',
-        };
+        if ($this->status instanceof OrderStatus) {
+            return $this->status->badgeClasses();
+        }
+
+        $enum = OrderStatus::tryFrom((string) $this->status);
+
+        return $enum?->badgeClasses() ?? OrderStatus::Pending->badgeClasses();
     }
 
     public function paymentMethodLabel(): string
@@ -162,5 +172,43 @@ class Order extends Model
         }
 
         return ucfirst(str_replace('_', ' ', (string) $this->payment_method));
+    }
+
+    /**
+     * Summarize the highest-priority return/refund claim across the order for UI badges.
+     *
+     * @return array{status: string, label: string, badge_classes: string, icon: string, amount: float, count: int}|null
+     */
+    public function refundSummaryBadge(?string $locale = null): ?array
+    {
+        $refunds = $this->relationLoaded('refundRequests')
+            ? $this->refundRequests
+            : ($this->relationLoaded('suborders') && $this->suborders->every(fn (Suborder $sub): bool => $sub->relationLoaded('refundRequests'))
+                ? $this->suborders->flatMap->refundRequests
+                : $this->refundRequests()->get());
+
+        if ($refunds->isEmpty()) {
+            return null;
+        }
+
+        $priority = ['under_review' => 1, 'pending' => 2, 'approved' => 3, 'rejected' => 4];
+
+        /** @var RefundRequest $primary */
+        $primary = $refunds->sortBy(fn (RefundRequest $refund): int => $priority[$refund->status] ?? 99)->first();
+
+        $amount = match ($primary->status) {
+            'approved' => (float) $refunds->where('status', 'approved')->sum('amount'),
+            'pending', 'under_review' => (float) $refunds->whereIn('status', ['pending', 'under_review'])->sum('amount'),
+            default => (float) $primary->amount,
+        };
+
+        return [
+            'status' => $primary->status,
+            'label' => $primary->statusLabel($locale),
+            'badge_classes' => $primary->statusBadgeClasses(),
+            'icon' => $primary->statusIcon(),
+            'amount' => round($amount, 2),
+            'count' => $refunds->count(),
+        ];
     }
 }

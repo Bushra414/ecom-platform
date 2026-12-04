@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Store;
 
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Merchant\ProductController;
 use App\Modules\Catalog\Enums\CatalogStatus;
 use App\Modules\Catalog\Models\Brand;
 use App\Modules\Catalog\Models\Category;
@@ -11,6 +10,7 @@ use App\Modules\Catalog\Models\Product;
 use App\Modules\Catalog\Models\Wishlist;
 use App\Modules\Catalog\Services\CategoryHierarchyService;
 use App\Modules\Catalog\Services\CategorySpecificationService;
+use App\Modules\Catalog\Services\ColorEngineService;
 use App\Modules\Catalog\Services\ProductReviewService;
 use App\Modules\Catalog\Services\StoreCatalogService;
 use App\Modules\Listings\Enums\ListingStatus;
@@ -51,8 +51,13 @@ class StorefrontController extends Controller
             ]);
         }
 
-        $activeShop = $this->modeService->getActiveShop($request);
-        $activeDistrict = $this->modeService->getActiveDistrict($request);
+        $shoppingMode = $this->modeService->determineMode($request);
+        $activeShop = $shoppingMode === ShoppingModeService::MODE_SHOP
+            ? $this->modeService->getActiveShop($request)
+            : null;
+        $activeDistrict = $shoppingMode === ShoppingModeService::MODE_DISTRICT
+            ? $this->modeService->getActiveDistrict($request)
+            : null;
 
         // Base query for active public listings
         $baseListingQuery = function () use ($activeShop, $activeDistrict) {
@@ -430,7 +435,7 @@ class StorefrontController extends Controller
                 $originalPrice = $l ? (float) $l->price : $defaultOriginalPrice;
                 $discountPct = $l ? $l->discount_percentage : ($preferredOffer?->discount_percentage ?? null);
 
-                $englishName = ProductController::normalizeColorName($variant->color_name_en ?: ($variant->color_name_ar ?: 'Standard'), $hex);
+                $englishName = ColorEngineService::normalizeColorName($variant->color_name_en ?: ($variant->color_name_ar ?: 'Standard'), $hex);
 
                 $colorAvailability->put($hex, [
                     'name' => $englishName,
@@ -455,7 +460,7 @@ class StorefrontController extends Controller
                     $hex = strtoupper($c['hex']);
                     if (! $colorAvailability->has($hex)) {
                         $stock = isset($c['stock']) ? (int) $c['stock'] : ($colorAvailability->isEmpty() ? $defaultStock : 0);
-                        $englishName = ProductController::normalizeColorName($c['name_en'] ?? ($c['name'] ?? 'Color'), $hex);
+                        $englishName = ColorEngineService::normalizeColorName($c['name_en'] ?? ($c['name'] ?? 'Color'), $hex);
                         $colorAvailability->put($hex, [
                             'name' => $englishName,
                             'name_ar' => $englishName,
@@ -486,7 +491,7 @@ class StorefrontController extends Controller
                 }
                 $hex = strtoupper($c['hex']);
                 $stock = isset($c['stock']) ? (int) $c['stock'] : $defaultStock;
-                $englishName = ProductController::normalizeColorName($c['name_en'] ?? ($c['name'] ?? 'Color'), $hex);
+                $englishName = ColorEngineService::normalizeColorName($c['name_en'] ?? ($c['name'] ?? 'Color'), $hex);
                 $colorAvailability->put($hex, [
                     'name' => $englishName,
                     'name_ar' => $englishName,

@@ -3,13 +3,18 @@
     $lp = $isAr ? 'ar.' : '';
     $listings = $categoryListings ?? collect();
 
+    $kidsImgKey = \Illuminate\Support\Facades\Schema::hasTable('categories')
+        ? (\App\Modules\Catalog\Models\Category::where('slug', 'kids-clothing')->value('image_key') ?: 'categories/kids-clothing.jpg')
+        : 'categories/kids-clothing.jpg';
+    $kidsImg = \App\Services\ProductImageResolver::resolve($kidsImgKey);
+
     $ageGroups = [
-        ['en' => 'Baby (0–24M)', 'ar' => 'رضّع (0–24 شهر)', 'badge' => 'bg-sky-100 text-sky-800', 'q' => 'baby', 'img' => asset('images/shaabyati-logo.svg')],
-        ['en' => 'Toddlers (2–5Y)', 'ar' => 'أطفال (2–5 سنوات)', 'badge' => 'bg-amber-100 text-amber-800', 'q' => 'toddler', 'img' => asset('images/shaabyati-logo.svg')],
-        ['en' => 'Girls (6–14Y)', 'ar' => 'بنات (6–14 سنة)', 'badge' => 'bg-rose-100 text-rose-800', 'q' => 'girls', 'img' => asset('images/shaabyati-logo.svg')],
-        ['en' => 'Boys (6–14Y)', 'ar' => 'أولاد (6–14 سنة)', 'badge' => 'bg-emerald-100 text-emerald-800', 'q' => 'boys', 'img' => asset('images/shaabyati-logo.svg')],
-        ['en' => 'School & Bags', 'ar' => 'مدرسة وحقائب', 'badge' => 'bg-indigo-100 text-indigo-800', 'q' => 'school', 'img' => asset('images/shaabyati-logo.svg')],
-        ['en' => 'Kids Footwear', 'ar' => 'أحذية أطفال', 'badge' => 'bg-orange-100 text-orange-800', 'q' => 'shoes', 'img' => asset('images/shaabyati-logo.svg')],
+        ['en' => 'Baby (0–24M)', 'ar' => 'رضّع (0–24 شهر)', 'badge' => 'bg-sky-100 text-sky-800', 'q' => 'baby', 'img' => $kidsImg],
+        ['en' => 'Toddlers (2–5Y)', 'ar' => 'أطفال (2–5 سنوات)', 'badge' => 'bg-amber-100 text-amber-800', 'q' => 'toddler', 'img' => $kidsImg],
+        ['en' => 'Girls (6–14Y)', 'ar' => 'بنات (6–14 سنة)', 'badge' => 'bg-rose-100 text-rose-800', 'q' => 'girls', 'img' => $kidsImg],
+        ['en' => 'Boys (6–14Y)', 'ar' => 'أولاد (6–14 سنة)', 'badge' => 'bg-emerald-100 text-emerald-800', 'q' => 'boys', 'img' => $kidsImg],
+        ['en' => 'School & Bags', 'ar' => 'مدرسة وحقائب', 'badge' => 'bg-indigo-100 text-indigo-800', 'q' => 'school', 'img' => $kidsImg],
+        ['en' => 'Kids Footwear', 'ar' => 'أحذية أطفال', 'badge' => 'bg-orange-100 text-orange-800', 'q' => 'shoes', 'img' => $kidsImg],
     ];
 @endphp
 

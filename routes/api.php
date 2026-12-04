@@ -1,9 +1,13 @@
 <?php
 
 use App\Modules\Catalog\Http\Controllers\Api\CatalogController;
+use App\Modules\Catalog\Http\Controllers\Api\MobileHomeController;
+use App\Modules\Catalog\Http\Controllers\Api\MobileProductDetailController;
 use App\Modules\Catalog\Http\Controllers\Api\ProductReviewController;
 use App\Modules\Catalog\Http\Controllers\Api\WishlistController;
 use App\Modules\Identity\Http\Controllers\Api\AuthController;
+use App\Modules\Identity\Http\Controllers\Api\CustomerNotificationController;
+use App\Modules\Identity\Http\Controllers\Api\DeviceController;
 use App\Modules\Identity\Http\Controllers\Api\ProfileController;
 use App\Modules\Listings\Http\Controllers\Api\ListingController;
 use App\Modules\Merchants\Http\Controllers\Api\MerchantBusinessController;
@@ -27,13 +31,19 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::prefix('v1')->group(function (): void {
+    // Mobile Home Discovery Feed
+    Route::get('/home', [MobileHomeController::class, 'index'])->name('api.v1.home');
+
     // Public Catalog & Market Discovery
     Route::get('/markets', [MarketController::class, 'index'])->name('api.v1.markets.index');
     Route::get('/markets/{market}', [MarketController::class, 'show'])->name('api.v1.markets.show');
     Route::get('/categories', [CatalogController::class, 'categories'])->name('api.v1.categories.index');
     Route::get('/brands', [CatalogController::class, 'brands'])->name('api.v1.brands.index');
     Route::get('/catalog/search', [CatalogController::class, 'search'])->name('api.v1.catalog.search');
+    Route::get('/catalog/suggestions', [CatalogController::class, 'suggestions'])->name('api.v1.catalog.suggestions');
+    Route::get('/products/{slug}', [MobileProductDetailController::class, 'show'])->name('api.v1.products.show');
     Route::get('/products/{product}/reviews', [ProductReviewController::class, 'publicIndex'])->name('api.v1.products.reviews.index');
+    Route::get('/stores/{slug}/public', [StoreController::class, 'publicProfile'])->name('api.v1.stores.public');
 
     // Authenticated Customer Portal API
     Route::middleware(['auth:sanctum', 'role:customer|super_admin', 'throttle:60,1'])
@@ -66,6 +76,10 @@ Route::prefix('v1')->group(function (): void {
             Route::get('/reviews', [ProductReviewController::class, 'index'])->name('reviews.index');
             Route::post('/reviews', [ProductReviewController::class, 'store'])->name('reviews.store');
             Route::delete('/reviews/{review}', [ProductReviewController::class, 'destroy'])->name('reviews.destroy');
+
+            Route::get('/notifications', [CustomerNotificationController::class, 'index'])->name('notifications.index');
+            Route::patch('/notifications/{notification}/read', [CustomerNotificationController::class, 'markRead'])->name('notifications.read');
+            Route::post('/notifications/read-all', [CustomerNotificationController::class, 'markAllRead'])->name('notifications.read-all');
         });
 
     // Throttled auth endpoints (10 attempts per minute)
@@ -79,6 +93,8 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/auth/logout', [AuthController::class, 'logout'])->name('api.v1.auth.logout');
         Route::get('/me', [ProfileController::class, 'show'])->name('api.v1.me.show');
         Route::patch('/me', [ProfileController::class, 'update'])->name('api.v1.me.update');
+        Route::post('/devices', [DeviceController::class, 'store'])->name('api.v1.devices.store');
+        Route::delete('/devices/{device}', [DeviceController::class, 'destroy'])->name('api.v1.devices.destroy');
 
         // Merchant Business & Onboarding
         Route::prefix('merchant')->group(function (): void {

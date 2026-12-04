@@ -98,6 +98,11 @@ return [
             'variants' => ['card', 'detail'],
             'primary' => 'detail',
         ],
+        'categories' => [
+            'disk' => 'public',
+            'variants' => ['thumbnail', 'card', 'detail'],
+            'primary' => 'detail',
+        ],
         'drivers' => [
             'disk' => 'public',
             'variants' => ['thumbnail', 'card'],

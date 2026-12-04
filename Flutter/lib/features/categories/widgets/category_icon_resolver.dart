@@ -1,0 +1,74 @@
+import 'package:flutter/material.dart';
+
+IconData resolveCategoryIcon(String key) {
+  switch (key.toLowerCase()) {
+    case 'smartphone':
+    case 'smartphones':
+    case 'mobile-phones':
+      return Icons.smartphone_rounded;
+    case 'tablet':
+    case 'tablets':
+      return Icons.tablet_mac_rounded;
+    case 'watch':
+    case 'smartwatches':
+      return Icons.watch_rounded;
+    case 'battery':
+    case 'power-banks':
+      return Icons.battery_charging_full_rounded;
+    case 'laptop':
+    case 'laptops':
+    case 'computers':
+      return Icons.laptop_mac_rounded;
+    case 'monitor':
+    case 'monitors':
+      return Icons.desktop_windows_rounded;
+    case 'memory':
+    case 'pc-components':
+      return Icons.memory_rounded;
+    case 'router':
+    case 'networking':
+      return Icons.router_rounded;
+    case 'camera':
+    case 'cameras':
+      return Icons.camera_alt_rounded;
+    case 'speaker':
+    case 'speakers':
+      return Icons.speaker_rounded;
+    case 'smart_home':
+    case 'smart-home':
+      return Icons.home_max_rounded;
+    case 'tv':
+    case 'tvs':
+    case 'smart-tvs':
+      return Icons.tv_rounded;
+    case 'cast':
+    case 'receivers':
+      return Icons.cast_rounded;
+    case 'kitchen':
+    case 'home-appliances':
+    case 'kitchen-appliances':
+      return Icons.kitchen_rounded;
+    case 'ac':
+    case 'air-conditioners':
+      return Icons.ac_unit_rounded;
+    case 'cleaning':
+    case 'vacuums':
+      return Icons.cleaning_services_rounded;
+    case 'gamepad':
+    case 'gaming':
+    case 'consoles':
+      return Icons.sports_esports_rounded;
+    case 'headset':
+    case 'gaming-accessories':
+      return Icons.headset_mic_rounded;
+    case 'headphones':
+    case 'accessories':
+    case 'earbuds':
+      return Icons.headphones_rounded;
+    case 'cable':
+    case 'cables-cases':
+      return Icons.cable_rounded;
+    default:
+      return Icons.devices_other_rounded;
+  }
+}

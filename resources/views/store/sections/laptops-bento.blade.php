@@ -7,37 +7,37 @@
             'en' => 'Monitors',
             'ar' => 'شاشات كمبيوتر',
             'url' => route($lp.'categories.subcategory', ['category' => 'electronics', 'subcategory' => 'laptops-computers']),
-            'img' => asset('images/shaabyati-logo.svg'),
+            'img' => asset('images/categories/electronics/monitors.svg'),
         ],
         [
             'en' => 'Laptops',
             'ar' => 'أجهزة لابتوب',
             'url' => route($lp.'categories.subcategory', ['category' => 'electronics', 'subcategory' => 'laptops-computers']),
-            'img' => asset('images/shaabyati-logo.svg'),
+            'img' => asset('images/categories/laptops.jpg'),
         ],
         [
             'en' => 'Printers',
             'ar' => 'طابعات وماسحات',
             'url' => route($lp.'categories.show', ['category' => 'electronics']).'?q=printer',
-            'img' => asset('images/shaabyati-logo.svg'),
+            'img' => asset('images/categories/electronics/printers.jpg'),
         ],
         [
             'en' => 'Data Storage',
             'ar' => 'وحدات تخزين',
             'url' => route($lp.'categories.subcategory', ['category' => 'electronics', 'subcategory' => 'laptops-computers']),
-            'img' => asset('images/shaabyati-logo.svg'),
+            'img' => asset('images/categories/electronics/data-storage.jpg'),
         ],
         [
             'en' => 'Laptop Accessories',
             'ar' => 'ملحقات اللابتوب',
             'url' => route($lp.'categories.subcategory', ['category' => 'electronics', 'subcategory' => 'accessories']),
-            'img' => asset('images/shaabyati-logo.svg'),
+            'img' => asset('images/categories/electronics/laptop-accessories.svg'),
         ],
         [
             'en' => 'Networking',
             'ar' => 'شبكات وراوتر',
             'url' => route($lp.'categories.show', ['category' => 'electronics']).'?q=router',
-            'img' => asset('images/shaabyati-logo.svg'),
+            'img' => asset('images/categories/electronics/networking.jpg'),
         ],
     ];
 @endphp

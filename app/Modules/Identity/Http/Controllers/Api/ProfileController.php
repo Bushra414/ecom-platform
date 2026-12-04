@@ -37,6 +37,8 @@ class ProfileController extends Controller
         $hasPassword = ! empty($user->getAuthPassword());
 
         $validated = $request->validate([
+            'first_name' => ['sometimes', 'required', 'string', 'max:120'],
+            'last_name' => ['sometimes', 'nullable', 'string', 'max:120'],
             'name' => ['sometimes', 'required', 'string', 'max:255'],
             'locale' => ['sometimes', 'required', 'string', 'in:ar,en'],
             'email' => [
@@ -55,6 +57,9 @@ class ProfileController extends Controller
             ],
             'current_password' => [$hasPassword ? 'required_with:new_password' : 'nullable', 'string'],
             'new_password' => ['sometimes', 'string', 'min:8', 'confirmed'],
+            'gender' => ['sometimes', 'nullable', 'in:male,female'],
+            'birthdate' => ['sometimes', 'nullable', 'date'],
+            'nationality' => ['sometimes', 'nullable', 'string', 'max:100'],
         ]);
 
         $emailChanged = array_key_exists('email', $validated) && $validated['email'] !== $user->email;
@@ -76,6 +81,14 @@ class ProfileController extends Controller
             $user->name = $validated['name'];
         }
 
+        if (isset($validated['first_name'])) {
+            $user->first_name = $validated['first_name'];
+        }
+
+        if (array_key_exists('last_name', $validated)) {
+            $user->last_name = (string) ($validated['last_name'] ?? '');
+        }
+
         if (isset($validated['locale'])) {
             $user->locale = $validated['locale'];
         }
@@ -93,6 +106,14 @@ class ProfileController extends Controller
                 $user->phone_verified_at = null;
             }
         }
+
+        $prefs = is_array($user->preferences) ? $user->preferences : [];
+        foreach (['gender', 'birthdate', 'nationality'] as $prefKey) {
+            if (array_key_exists($prefKey, $validated)) {
+                $prefs[$prefKey] = $validated[$prefKey];
+            }
+        }
+        $user->preferences = $prefs;
 
         $user->save();
 

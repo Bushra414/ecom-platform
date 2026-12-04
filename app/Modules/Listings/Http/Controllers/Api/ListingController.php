@@ -16,11 +16,14 @@ use App\Modules\Listings\Models\Listing;
 use App\Modules\Merchants\Enums\MerchantStatus;
 use App\Modules\Stores\Enums\StoreStatus;
 use App\Modules\Stores\Models\Store;
+use App\Support\Traits\PaginationMeta;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class ListingController extends Controller
 {
+    use PaginationMeta;
+
     /**
      * List listings for a specific store.
      */
@@ -38,12 +41,7 @@ class ListingController extends Controller
 
         return response()->json([
             'data' => ListingResource::collection($listings->items()),
-            'meta' => [
-                'current_page' => $listings->currentPage(),
-                'last_page' => $listings->lastPage(),
-                'per_page' => $listings->perPage(),
-                'total' => $listings->total(),
-            ],
+            'meta' => $this->paginationMeta($listings),
             'message' => 'Listings retrieved successfully.',
         ]);
     }

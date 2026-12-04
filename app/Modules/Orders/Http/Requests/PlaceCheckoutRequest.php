@@ -31,7 +31,12 @@ class PlaceCheckoutRequest extends FormRequest
             'new_address.title' => ['required_with:new_address', 'string', 'max:64'],
             'new_address.recipient_name' => ['required_with:new_address', 'string', 'max:255'],
             'new_address.phone' => ['required_with:new_address', 'string', 'regex:/^(\+?20|0)?1[0125][0-9]{8}$/'],
-            'new_address.governorate_id' => ['required_with:new_address', 'integer', 'exists:governorates,id'],
+            'new_address.governorate_id' => [
+                'nullable',
+                Rule::requiredIf(fn (): bool => $this->filled('new_address') && ! $this->filled('new_address.latitude')),
+                'integer',
+                'exists:governorates,id',
+            ],
             'new_address.city_id' => ['nullable', 'integer', 'exists:cities,id'],
             'new_address.street_address' => ['required_with:new_address', 'string', 'max:500'],
             'new_address.building_no' => ['nullable', 'string', 'max:32'],

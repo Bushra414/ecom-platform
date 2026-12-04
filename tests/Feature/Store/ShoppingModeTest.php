@@ -379,4 +379,78 @@ class ShoppingModeTest extends TestCase
         $this->assertEquals(ShoppingModeService::MODE_GENERAL, session(ShoppingModeService::SESSION_MODE));
         $this->assertNull(session(ShoppingModeService::SESSION_DISTRICT_SLUG));
     }
+
+    public function test_homepage_in_general_mode_shows_listings_across_all_districts(): void
+    {
+        $secondMarket = Market::create([
+            'public_id' => (string) Str::ulid(),
+            'city_id' => $this->city->id,
+            'name_ar' => 'مول البستان',
+            'name_en' => 'Al-Bustan Mall',
+            'slug' => 'el-bustan-mall',
+            'status' => 'active',
+        ]);
+
+        $secondStore = Store::create([
+            'public_id' => (string) Str::ulid(),
+            'merchant_id' => $this->merchant->id,
+            'market_id' => $secondMarket->id,
+            'governorate_id' => $this->governorate->id,
+            'city_id' => $this->city->id,
+            'name_ar' => 'متجر البستان',
+            'name_en' => 'Bustan Tech Store',
+            'slug' => 'bustan-tech-store',
+            'status' => StoreStatus::Active,
+            'verification_status' => StoreVerificationStatus::Verified,
+            'visibility' => StoreVisibility::Public,
+        ]);
+
+        $gamingCategory = Category::create([
+            'public_id' => (string) Str::ulid(),
+            'slug' => 'gaming-consoles',
+            'name_ar' => 'أجهزة ألعاب',
+            'name_en' => 'Gaming Consoles',
+            'is_active' => true,
+        ]);
+
+        $gamingProduct = Product::create([
+            'public_id' => (string) Str::ulid(),
+            'brand_id' => $this->brand->id,
+            'primary_category_id' => $gamingCategory->id,
+            'name_ar' => 'بلايستيشن 5 سليم',
+            'name_en' => 'PlayStation 5 Slim Console',
+            'catalog_status' => 'active',
+        ]);
+
+        $gamingVariant = ProductVariant::create([
+            'public_id' => (string) Str::ulid(),
+            'product_id' => $gamingProduct->id,
+            'canonical_sku' => 'PS5-SLIM-01',
+            'status' => 'active',
+        ]);
+
+        Listing::create([
+            'public_id' => (string) Str::ulid(),
+            'merchant_id' => $this->merchant->id,
+            'store_id' => $secondStore->id,
+            'product_variant_id' => $gamingVariant->id,
+            'seller_sku' => 'BST-PS5-01',
+            'price' => 28500.00,
+            'currency' => 'EGP',
+            'condition' => 'new',
+            'status' => ListingStatus::Active,
+            'visibility' => 'public',
+            'stock_quantity' => 5,
+        ]);
+
+        // General mode homepage must include listings from all active markets, not just the first pilot market
+        $generalResponse = $this->get('/');
+        $generalResponse->assertStatus(200);
+        $generalResponse->assertSee('PlayStation 5 Slim Console');
+
+        // Explicit district mode must scope homepage listings to the selected district
+        $districtResponse = $this->get('/?mode=district&district='.$this->market->slug);
+        $districtResponse->assertStatus(200);
+        $districtResponse->assertDontSee('PlayStation 5 Slim Console');
+    }
 }

@@ -177,7 +177,10 @@
                                         @else
                                             {{ $quote['currency'] }} {{ number_format($storeGroup['shipping_fee'], 2) }}
                                             @if($storeGroup['distance_km'])
-                                                ({{ number_format($storeGroup['distance_km'], 1) }} km)
+                                                ({{ number_format($storeGroup['distance_km'], 1) }} km
+                                                @if(!empty($storeGroup['duration_minutes']))
+                                                    · ~{{ round((float) $storeGroup['duration_minutes']) }} min
+                                                @endif)
                                             @endif
                                         @endif
                                     </span>

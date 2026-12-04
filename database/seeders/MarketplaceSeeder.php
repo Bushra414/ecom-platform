@@ -236,21 +236,21 @@ class MarketplaceSeeder extends Seeder
         // 3. 15 CUSTOMER ACCOUNTS WITH ADDRESSES
         // =========================================================================
         $customersData = [
-            ['name' => 'Mohamed El-Sayed', 'email' => 'customer1@shoppingstreets.eg', 'phone' => '+201011112001', 'gov' => $cairo, 'city' => $cairoCity, 'street' => '15 Tahrir St, Downtown'],
-            ['name' => 'Ahmed Hassan', 'email' => 'customer2@shoppingstreets.eg', 'phone' => '+201011112002', 'gov' => $giza, 'city' => $gizaCity, 'street' => '24 Dokki St, Giza'],
-            ['name' => 'Mahmoud Farouk', 'email' => 'customer3@shoppingstreets.eg', 'phone' => '+201011112003', 'gov' => $alex, 'city' => $alexCity, 'street' => '8 Saad Zaghloul St, Mansheya'],
-            ['name' => 'Sara Abdelrahman', 'email' => 'customer4@shoppingstreets.eg', 'phone' => '+201011112004', 'gov' => $cairo, 'city' => $cairoCity, 'street' => '42 Abbas El-Akkad, Nasr City'],
-            ['name' => 'Nour El-Din Ibrahim', 'email' => 'customer5@shoppingstreets.eg', 'phone' => '+201011112005', 'gov' => $giza, 'city' => $gizaCity, 'street' => '12 Gameat El-Dowal, Mohandessin'],
-            ['name' => 'Youssef Mansour', 'email' => 'customer6@shoppingstreets.eg', 'phone' => '+201011112006', 'gov' => $alex, 'city' => $alexCity, 'street' => '31 Fouad Street, Alexandria'],
-            ['name' => 'Fatima El-Zahraa', 'email' => 'customer7@shoppingstreets.eg', 'phone' => '+201011112007', 'gov' => $cairo, 'city' => $cairoCity, 'street' => '5 El-Mosky St, Attaba'],
-            ['name' => 'Khaled Mostafa', 'email' => 'customer8@shoppingstreets.eg', 'phone' => '+201011112008', 'gov' => $cairo, 'city' => $cairoCity, 'street' => '78 El-Merghany St, Heliopolis'],
-            ['name' => 'Dina El-Shazly', 'email' => 'customer9@shoppingstreets.eg', 'phone' => '+201011112009', 'gov' => $giza, 'city' => $gizaCity, 'street' => '10 Shehab St, Mohandessin'],
-            ['name' => 'Omar Abdelaziz', 'email' => 'customer10@shoppingstreets.eg', 'phone' => '+201011112010', 'gov' => $alex, 'city' => $alexCity, 'street' => '19 Corniche Road, Stanley'],
-            ['name' => 'Mariam Taha', 'email' => 'customer11@shoppingstreets.eg', 'phone' => '+201011112011', 'gov' => $cairo, 'city' => $cairoCity, 'street' => '88 Makram Ebeid, Nasr City'],
-            ['name' => 'Hassan El-Ghamry', 'email' => 'customer12@shoppingstreets.eg', 'phone' => '+201011112012', 'gov' => $giza, 'city' => $gizaCity, 'street' => '5 Faisal Main St, Giza'],
-            ['name' => 'Layla Radwan', 'email' => 'customer13@shoppingstreets.eg', 'phone' => '+201011112013', 'gov' => $cairo, 'city' => $cairoCity, 'street' => '14 Road 9, Maadi'],
-            ['name' => 'Ali El-Naggar', 'email' => 'customer14@shoppingstreets.eg', 'phone' => '+201011112014', 'gov' => $alex, 'city' => $alexCity, 'street' => '22 Sidi Bishr, Alexandria'],
-            ['name' => 'Tarek Hegazy', 'email' => 'customer15@shoppingstreets.eg', 'phone' => '+201011112015', 'gov' => $cairo, 'city' => $cairoCity, 'street' => '60 El-Bustan St, Downtown'],
+            ['first_name' => 'Mohamed', 'last_name' => 'El-Sayed', 'email' => 'customer1@shoppingstreets.eg', 'phone' => '+201011112001', 'gov' => $cairo, 'city' => $cairoCity, 'street' => '15 Tahrir St, Downtown'],
+            ['first_name' => 'Ahmed', 'last_name' => 'Hassan', 'email' => 'customer2@shoppingstreets.eg', 'phone' => '+201011112002', 'gov' => $giza, 'city' => $gizaCity, 'street' => '24 Dokki St, Giza'],
+            ['first_name' => 'Mahmoud', 'last_name' => 'Farouk', 'email' => 'customer3@shoppingstreets.eg', 'phone' => '+201011112003', 'gov' => $alex, 'city' => $alexCity, 'street' => '8 Saad Zaghloul St, Mansheya'],
+            ['first_name' => 'Sara', 'last_name' => 'Abdelrahman', 'email' => 'customer4@shoppingstreets.eg', 'phone' => '+201011112004', 'gov' => $cairo, 'city' => $cairoCity, 'street' => '42 Abbas El-Akkad, Nasr City'],
+            ['first_name' => 'Nour El-Din', 'last_name' => 'Ibrahim', 'email' => 'customer5@shoppingstreets.eg', 'phone' => '+201011112005', 'gov' => $giza, 'city' => $gizaCity, 'street' => '12 Gameat El-Dowal, Mohandessin'],
+            ['first_name' => 'Youssef', 'last_name' => 'Mansour', 'email' => 'customer6@shoppingstreets.eg', 'phone' => '+201011112006', 'gov' => $alex, 'city' => $alexCity, 'street' => '31 Fouad Street, Alexandria'],
+            ['first_name' => 'Fatima', 'last_name' => 'El-Zahraa', 'email' => 'customer7@shoppingstreets.eg', 'phone' => '+201011112007', 'gov' => $cairo, 'city' => $cairoCity, 'street' => '5 El-Mosky St, Attaba'],
+            ['first_name' => 'Khaled', 'last_name' => 'Mostafa', 'email' => 'customer8@shoppingstreets.eg', 'phone' => '+201011112008', 'gov' => $cairo, 'city' => $cairoCity, 'street' => '78 El-Merghany St, Heliopolis'],
+            ['first_name' => 'Dina', 'last_name' => 'El-Shazly', 'email' => 'customer9@shoppingstreets.eg', 'phone' => '+201011112009', 'gov' => $giza, 'city' => $gizaCity, 'street' => '10 Shehab St, Mohandessin'],
+            ['first_name' => 'Omar', 'last_name' => 'Abdelaziz', 'email' => 'customer10@shoppingstreets.eg', 'phone' => '+201011112010', 'gov' => $alex, 'city' => $alexCity, 'street' => '19 Corniche Road, Stanley'],
+            ['first_name' => 'Mariam', 'last_name' => 'Taha', 'email' => 'customer11@shoppingstreets.eg', 'phone' => '+201011112011', 'gov' => $cairo, 'city' => $cairoCity, 'street' => '88 Makram Ebeid, Nasr City'],
+            ['first_name' => 'Hassan', 'last_name' => 'El-Ghamry', 'email' => 'customer12@shoppingstreets.eg', 'phone' => '+201011112012', 'gov' => $giza, 'city' => $gizaCity, 'street' => '5 Faisal Main St, Giza'],
+            ['first_name' => 'Layla', 'last_name' => 'Radwan', 'email' => 'customer13@shoppingstreets.eg', 'phone' => '+201011112013', 'gov' => $cairo, 'city' => $cairoCity, 'street' => '14 Road 9, Maadi'],
+            ['first_name' => 'Ali', 'last_name' => 'El-Naggar', 'email' => 'customer14@shoppingstreets.eg', 'phone' => '+201011112014', 'gov' => $alex, 'city' => $alexCity, 'street' => '22 Sidi Bishr, Alexandria'],
+            ['first_name' => 'Tarek', 'last_name' => 'Hegazy', 'email' => 'customer15@shoppingstreets.eg', 'phone' => '+201011112015', 'gov' => $cairo, 'city' => $cairoCity, 'street' => '60 El-Bustan St, Downtown'],
         ];
 
         foreach ($customersData as $c) {
@@ -258,7 +258,8 @@ class MarketplaceSeeder extends Seeder
                 ['email' => $c['email']],
                 [
                     'public_id' => (string) Str::ulid(),
-                    'name' => $c['name'],
+                    'first_name' => $c['first_name'],
+                    'last_name' => $c['last_name'],
                     'phone' => $c['phone'],
                     'password_hash' => Hash::make('Customer123!'),
                     'locale' => 'ar',
@@ -274,7 +275,7 @@ class MarketplaceSeeder extends Seeder
                 ['user_id' => $user->id, 'is_default' => true],
                 [
                     'title' => 'عنوان التوصيل الرئيسي',
-                    'recipient_name' => $c['name'],
+                    'recipient_name' => trim($c['first_name'].' '.$c['last_name']),
                     'phone' => $c['phone'],
                     'governorate_id' => $c['gov']?->id,
                     'city_id' => $c['city']?->id,
@@ -538,11 +539,13 @@ class MarketplaceSeeder extends Seeder
         $storesMap = [];
 
         foreach ($merchantsConfig as $mConf) {
+            $nameParts = preg_split('/\s+/', trim((string) $mConf['user_name']), 2) ?: [];
             $user = User::firstOrCreate(
                 ['email' => $mConf['user_email']],
                 [
                     'public_id' => (string) Str::ulid(),
-                    'name' => $mConf['user_name'],
+                    'first_name' => $nameParts[0] ?? $mConf['user_name'],
+                    'last_name' => $nameParts[1] ?? '',
                     'phone' => $mConf['stores'][0]['phone'],
                     'password_hash' => Hash::make('Merchant123!'),
                     'locale' => 'ar',
@@ -1690,5 +1693,7 @@ class MarketplaceSeeder extends Seeder
                 Listing::whereIn('id', $incompatibleListingIds)->delete();
             }
         }
+
+        $this->call(CategoryCoverageMarketplaceSeeder::class);
     }
 }

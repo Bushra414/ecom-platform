@@ -3,6 +3,8 @@
 namespace App\Modules\Stores\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Listings\Enums\ListingStatus;
+use App\Modules\Listings\Enums\ListingVisibility;
 use App\Modules\Merchants\Models\Merchant;
 use App\Modules\Stores\Actions\CreateStore;
 use App\Modules\Stores\Actions\SaveStoreHours;
@@ -10,6 +12,7 @@ use App\Modules\Stores\Actions\SaveStoreLocation;
 use App\Modules\Stores\Actions\UpdateStore;
 use App\Modules\Stores\Data\CreateStoreData;
 use App\Modules\Stores\Data\UpdateStoreData;
+use App\Modules\Stores\Enums\StoreVerificationStatus;
 use App\Modules\Stores\Http\Requests\CreateStoreRequest;
 use App\Modules\Stores\Http\Requests\SaveStoreHoursRequest;
 use App\Modules\Stores\Http\Requests\SaveStoreLocationRequest;
@@ -17,6 +20,7 @@ use App\Modules\Stores\Http\Requests\UpdateStoreRequest;
 use App\Modules\Stores\Http\Resources\StoreResource;
 use App\Modules\Stores\Models\Store;
 use App\Modules\Stores\Services\EvaluateStorePublicationEligibility;
+use App\Services\ProductImageResolver;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -148,6 +152,84 @@ class StoreController extends Controller
         return response()->json([
             'data' => $result,
             'message' => 'Store publication eligibility evaluated successfully.',
+        ]);
+    }
+
+    /**
+     * Public store profile and its catalog listings for the mobile app.
+     */
+    public function publicProfile(string $slug): JsonResponse
+    {
+        $store = Store::query()
+            ->where('verification_status', StoreVerificationStatus::Verified)
+            ->where(function ($q) use ($slug): void {
+                $q->where('slug', $slug)
+                    ->orWhere('public_id', $slug);
+            })
+            ->with(['market.city', 'location', 'hours', 'categories'])
+            ->first();
+
+        if (! $store) {
+            return response()->json([
+                'message' => 'Store not found or not currently verified.',
+            ], 404);
+        }
+
+        $listings = $store->listings()
+            ->where('status', ListingStatus::Active)
+            ->where('visibility', ListingVisibility::Public)
+            ->with(['variant.product.brand', 'variant.product.primaryCategory', 'media', 'discounts'])
+            ->latest('id')
+            ->take(30)
+            ->get()
+            ->map(function ($listing) {
+                $product = $listing->variant?->product;
+                $primaryMedia = $listing->media->firstWhere('is_primary', true) ?? $listing->media->first();
+
+                return [
+                    'listing_id' => $listing->public_id,
+                    'product_id' => $product?->public_id,
+                    'slug' => $product?->slug,
+                    'name_ar' => $product?->name_ar ?? $listing->title,
+                    'name_en' => $product?->name_en ?? $listing->title,
+                    'brand' => $product?->brand?->name,
+                    'price' => (float) ($listing->effective_price ?? $listing->price),
+                    'original_price' => (float) $listing->price,
+                    'discount_percentage' => $listing->discount_percentage,
+                    'stock' => (int) $listing->stock_quantity,
+                    'image_url' => ProductImageResolver::resolveVariant(
+                        $primaryMedia?->media_path ?? $product?->primary_image_url,
+                        'card',
+                        $primaryMedia?->variants
+                    ),
+                ];
+            });
+
+        return response()->json([
+            'data' => [
+                'store' => [
+                    'id' => $store->public_id,
+                    'name' => $store->name,
+                    'slug' => $store->slug,
+                    'description' => $store->description,
+                    'contact_phone' => $store->contact_phone,
+                    'logo_url' => ProductImageResolver::resolve($store->logo_path),
+                    'district' => $store->market?->name_ar ?? $store->market?->name_en,
+                    'city' => $store->market?->city?->name_ar ?? $store->market?->city?->name_en,
+                    'address' => $store->location?->address_text,
+                    'latitude' => $store->location?->latitude,
+                    'longitude' => $store->location?->longitude,
+                    'hours' => $store->hours->map(fn ($h) => [
+                        'weekday' => $h->weekday,
+                        'opens_at' => $h->opens_at,
+                        'closes_at' => $h->closes_at,
+                        'is_closed' => (bool) $h->is_closed,
+                    ]),
+                ],
+                'listings_count' => $listings->count(),
+                'listings' => $listings,
+            ],
+            'message' => 'Store profile retrieved successfully.',
         ]);
     }
 }

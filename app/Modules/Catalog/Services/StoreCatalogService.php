@@ -10,7 +10,6 @@ use App\Modules\Catalog\Services\Testing\LegacyStoreCatalogFallback;
 use App\Modules\Listings\Enums\ListingStatus;
 use App\Modules\Listings\Models\Listing;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
@@ -18,6 +17,21 @@ use Illuminate\Support\Facades\Storage;
 
 class StoreCatalogService
 {
+    public function __construct(
+        private readonly ?RelatedProductsService $relatedProductsService = null,
+        private readonly ?SearchSuggestionService $searchSuggestionService = null,
+    ) {}
+
+    private function relatedProducts(): RelatedProductsService
+    {
+        return $this->relatedProductsService ?? app(RelatedProductsService::class);
+    }
+
+    private function searchSuggestions(): SearchSuggestionService
+    {
+        return $this->searchSuggestionService ?? app(SearchSuggestionService::class);
+    }
+
     /**
      * Category visual metadata dictionary.
      *
@@ -1318,52 +1332,11 @@ class StoreCatalogService
     }
 
     /**
-     * Return structured autocomplete suggestions for brands, categories, products, and search terms.
-     *
-     * @return array{
-     *     brands: array<int, array<string, mixed>>,
-     *     categories: array<int, array<string, mixed>>,
-     *     products: array<int, array<string, mixed>>,
-     *     terms: array<int, array<string, string>>
-     * }
+     * Record a search query to track popular terms.
      */
     public function recordSearchTerm(string $query, ?string $locale = null): void
     {
-        $cleanTerm = trim(preg_replace('/\s+/', ' ', $query) ?? '');
-        if ($cleanTerm === '' || ! Schema::hasTable('popular_searches')) {
-            return;
-        }
-
-        if (mb_strlen($cleanTerm) > 120) {
-            $cleanTerm = mb_substr($cleanTerm, 0, 120);
-        }
-
-        $resolvedLocale = $locale ?? (app()->getLocale() === 'ar' ? 'ar' : 'en');
-        $normalized = mb_strtolower($cleanTerm);
-        $now = now();
-
-        $updated = DB::table('popular_searches')
-            ->where('locale', $resolvedLocale)
-            ->where('normalized_term', $normalized)
-            ->increment('search_count', 1, [
-                'term' => $cleanTerm,
-                'last_searched_at' => $now,
-                'updated_at' => $now,
-            ]);
-
-        if ($updated === 0) {
-            DB::table('popular_searches')->insertOrIgnore([
-                'term' => $cleanTerm,
-                'normalized_term' => $normalized,
-                'locale' => $resolvedLocale,
-                'search_count' => 1,
-                'last_searched_at' => $now,
-                'created_at' => $now,
-                'updated_at' => $now,
-            ]);
-        }
-
-        Cache::forget('popular_searches:'.$resolvedLocale);
+        $this->searchSuggestions()->recordSearchTerm($query, $locale);
     }
 
     /**
@@ -1371,128 +1344,23 @@ class StoreCatalogService
      */
     public function getPopularSearchTerms(string $prefix = '', int $limit = 6, ?string $locale = null): array
     {
-        $resolvedLocale = $locale ?? (app()->getLocale() === 'ar' ? 'ar' : 'en');
-        $lp = $resolvedLocale === 'ar' ? 'ar.' : '';
-        $cleanPrefix = mb_strtolower(trim($prefix));
-
-        if ($cleanPrefix === '') {
-            return Cache::remember("popular_searches:{$resolvedLocale}:{$limit}", now()->addMinutes(5), function () use ($resolvedLocale, $limit, $lp): array {
-                if (! Schema::hasTable('popular_searches')) {
-                    return [];
-                }
-
-                return DB::table('popular_searches')
-                    ->select(['term', 'search_count'])
-                    ->where('locale', $resolvedLocale)
-                    ->orderByDesc('search_count')
-                    ->orderByDesc('last_searched_at')
-                    ->limit($limit)
-                    ->get()
-                    ->map(fn (object $row): array => [
-                        'term' => (string) $row->term,
-                        'count' => (int) $row->search_count,
-                        'url' => route($lp.'search.index', ['q' => (string) $row->term]),
-                    ])
-                    ->all();
-            });
-        }
-
-        if (! Schema::hasTable('popular_searches')) {
-            return [];
-        }
-
-        return DB::table('popular_searches')
-            ->select(['term', 'search_count'])
-            ->where('locale', $resolvedLocale)
-            ->where('normalized_term', 'like', $cleanPrefix.'%')
-            ->orderByDesc('search_count')
-            ->orderByDesc('last_searched_at')
-            ->limit($limit)
-            ->get()
-            ->map(fn (object $row): array => [
-                'term' => (string) $row->term,
-                'count' => (int) $row->search_count,
-                'url' => route($lp.'search.index', ['q' => (string) $row->term]),
-            ])
-            ->all();
+        return $this->searchSuggestions()->getPopularSearchTerms($prefix, $limit, $locale);
     }
 
+    /**
+     * Return structured autocomplete suggestions for brands, categories, products, and search terms.
+     *
+     * @return array{
+     *     brands: array<int, array<string, mixed>>,
+     *     categories: array<int, array<string, mixed>>,
+     *     products: array<int, array<string, mixed>>,
+     *     terms: array<int, array<string, string>>,
+     *     popular: array<int, array{term: string, count: int, url: string}>
+     * }
+     */
     public function getSuggestions(string $query, int $limit = 6): array
     {
-        $q = trim($query);
-        $isAr = app()->getLocale() === 'ar';
-        $locale = $isAr ? 'ar' : 'en';
-        $lp = $isAr ? 'ar.' : '';
-
-        if ($q === '') {
-            return [
-                'brands' => [],
-                'categories' => [],
-                'products' => [],
-                'terms' => [],
-                'popular' => $this->getPopularSearchTerms('', 6, $locale),
-            ];
-        }
-
-        $normalizedKey = 'search_suggestions:'.$locale.':'.$limit.':'.md5(mb_strtolower($q));
-
-        return Cache::remember($normalizedKey, now()->addMinutes(5), function () use ($q, $limit, $isAr, $locale, $lp): array {
-            if (! Schema::hasTable('products')) {
-                return [
-                    'brands' => [],
-                    'categories' => [],
-                    'products' => [],
-                    'terms' => [],
-                    'popular' => [],
-                ];
-            }
-
-            $minPriceSubquery = Listing::query()
-                ->selectRaw('MIN(price)')
-                ->join('product_variants', 'listings.product_variant_id', '=', 'product_variants.id')
-                ->whereColumn('product_variants.product_id', 'products.id')
-                ->where('listings.status', ListingStatus::Active->value);
-
-            $likePrefix = $q.'%';
-            $products = Product::query()
-                ->select(['products.id', 'products.public_id', 'products.slug', 'products.name_en', 'products.name_ar', 'products.brand_id', 'products.primary_category_id'])
-                ->selectSub($minPriceSubquery, 'min_listing_price')
-                ->where('catalog_status', CatalogStatus::Active)
-                ->whereHas('variants.listings', fn ($lq) => $lq->where('status', ListingStatus::Active))
-                ->where(function ($pq) use ($q): void {
-                    $pq->where('name_en', 'like', "%{$q}%")
-                        ->orWhere('name_ar', 'like', "%{$q}%")
-                        ->orWhere('model', 'like', "%{$q}%");
-                })
-                ->with(['brand:id,name,slug', 'primaryCategory:id,slug'])
-                ->orderByRaw('CASE WHEN products.name_en LIKE ? OR products.name_ar LIKE ? THEN 0 ELSE 1 END', [$likePrefix, $likePrefix])
-                ->orderByDesc('products.id')
-                ->take($limit)
-                ->get()
-                ->map(function (Product $p) use ($isAr, $lp): array {
-                    $catSlug = $p->primaryCategory?->slug ?? 'electronics';
-
-                    return [
-                        'public_id' => $p->public_id,
-                        'title' => $isAr ? ($p->name_ar ?: ($p->name_en ?? '')) : ($p->name_en ?: ($p->name_ar ?? '')),
-                        'brand' => $p->brand?->name ?? 'Shaabyati',
-                        'price' => (float) ($p->min_listing_price ?? 0),
-                        'thumbnail' => $this->resolveCategoryFallbackImage($catSlug),
-                        'url' => route($lp.'products.show', $p->slug ?: $p->public_id),
-                    ];
-                })
-                ->all();
-
-            $popular = $this->getPopularSearchTerms($q, 4, $locale);
-
-            return [
-                'brands' => [],
-                'categories' => [],
-                'products' => $products,
-                'terms' => [],
-                'popular' => $popular,
-            ];
-        });
+        return $this->searchSuggestions()->getSuggestions($query, $limit);
     }
 
     /**
@@ -1502,59 +1370,7 @@ class StoreCatalogService
      */
     public function getSimilarProducts(Product $product, int $limit = 4)
     {
-        $primaryCategoryId = $product->primary_category_id;
-
-        $query = Product::query()
-            ->where('id', '!=', $product->id)
-            ->where('catalog_status', CatalogStatus::Active)
-            ->whereHas('variants.listings', function ($lq): void {
-                $lq->where('status', ListingStatus::Active);
-            })
-            ->with([
-                'brand',
-                'primaryCategory',
-                'variants.listings' => function ($lq): void {
-                    $lq->where('status', ListingStatus::Active)
-                        ->with(['store.market', 'media']);
-                },
-            ]);
-
-        // Prioritize same subcategory / primary category
-        if ($primaryCategoryId) {
-            $query->where('primary_category_id', $primaryCategoryId);
-        }
-
-        $results = $query->take($limit)->get();
-
-        // If not enough products in same subcategory, fallback to parent category
-        if ($results->count() < $limit && $product->primaryCategory?->parent_id) {
-            $parentCatId = $product->primaryCategory->parent_id;
-            $existingIds = $results->pluck('id')->push($product->id)->all();
-
-            $fallback = Product::query()
-                ->whereNotIn('id', $existingIds)
-                ->where('catalog_status', CatalogStatus::Active)
-                ->whereHas('primaryCategory', function ($cq) use ($parentCatId): void {
-                    $cq->where('parent_id', $parentCatId);
-                })
-                ->whereHas('variants.listings', function ($lq): void {
-                    $lq->where('status', ListingStatus::Active);
-                })
-                ->with([
-                    'brand',
-                    'primaryCategory',
-                    'variants.listings' => function ($lq): void {
-                        $lq->where('status', ListingStatus::Active)
-                            ->with(['store.market', 'media']);
-                    },
-                ])
-                ->take($limit - $results->count())
-                ->get();
-
-            $results = $results->merge($fallback);
-        }
-
-        return $results;
+        return $this->relatedProducts()->getSimilarProducts($product, $limit);
     }
 
     /**
@@ -1564,67 +1380,6 @@ class StoreCatalogService
      */
     public function getRelatedAccessories(Product $product, int $limit = 4)
     {
-        $catSlug = $product->primaryCategory?->slug ?? '';
-        $parentCatSlug = $product->primaryCategory?->parent?->slug ?? '';
-
-        // Determine target accessory category slugs
-        $accessoryCategorySlugs = [];
-
-        if (str_contains($catSlug, 'gaming') || str_contains($parentCatSlug, 'gaming')) {
-            $accessoryCategorySlugs = ['gaming-consoles', 'accessories', 'pc-accessories', 'audio-headphones'];
-        } elseif (str_contains($catSlug, 'tv') || str_contains($catSlug, 'television') || str_contains($parentCatSlug, 'tv') || str_contains($parentCatSlug, 'television')) {
-            $accessoryCategorySlugs = ['audio-headphones', 'accessories', 'gaming-consoles'];
-        } elseif (str_contains($catSlug, 'mobile') || str_contains($catSlug, 'phone') || str_contains($catSlug, 'smartphone')) {
-            $accessoryCategorySlugs = ['accessories', 'power-banks', 'audio-headphones', 'smartwatches'];
-        } elseif (str_contains($catSlug, 'laptop') || str_contains($catSlug, 'computer')) {
-            $accessoryCategorySlugs = ['pc-accessories', 'accessories', 'audio-headphones'];
-        } else {
-            $accessoryCategorySlugs = ['accessories', 'pc-accessories', 'audio-headphones', 'power-banks'];
-        }
-
-        $query = Product::query()
-            ->where('id', '!=', $product->id)
-            ->where('catalog_status', CatalogStatus::Active)
-            ->whereHas('primaryCategory', function ($cq) use ($accessoryCategorySlugs): void {
-                $cq->whereIn('slug', $accessoryCategorySlugs);
-            })
-            ->whereHas('variants.listings', function ($lq): void {
-                $lq->where('status', ListingStatus::Active);
-            })
-            ->with([
-                'brand',
-                'primaryCategory',
-                'variants.listings' => function ($lq): void {
-                    $lq->where('status', ListingStatus::Active)
-                        ->with(['store.market', 'media']);
-                },
-            ])
-            ->take($limit)
-            ->get();
-
-        // If no products found in specific accessory categories, get accessories with slug like 'accessor'
-        if ($query->isEmpty()) {
-            $query = Product::query()
-                ->where('id', '!=', $product->id)
-                ->where('catalog_status', CatalogStatus::Active)
-                ->whereHas('primaryCategory', function ($cq): void {
-                    $cq->where('slug', 'like', '%accessor%');
-                })
-                ->whereHas('variants.listings', function ($lq): void {
-                    $lq->where('status', ListingStatus::Active);
-                })
-                ->with([
-                    'brand',
-                    'primaryCategory',
-                    'variants.listings' => function ($lq): void {
-                        $lq->where('status', ListingStatus::Active)
-                            ->with(['store.market', 'media']);
-                    },
-                ])
-                ->take($limit)
-                ->get();
-        }
-
-        return $query;
+        return $this->relatedProducts()->getRelatedAccessories($product, $limit);
     }
 }

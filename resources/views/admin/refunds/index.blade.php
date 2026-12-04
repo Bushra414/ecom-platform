@@ -28,6 +28,20 @@
         </div>
     </div>
 
+    @if(session('success'))
+        <div class="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs">
+            {{ session('success') }}
+        </div>
+    @endif
+
+    @if($errors->any())
+        <div class="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs space-y-1">
+            @foreach($errors->all() as $error)
+                <p>{{ $error }}</p>
+            @endforeach
+        </div>
+    @endif
+
     <!-- Status Tabs -->
     @php
         $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
@@ -65,20 +79,87 @@
                         {{ app()->getLocale() === 'ar' ? 'سبب النزاع:' : 'Reason:' }} <span class="text-rose-300 font-medium">{{ $refund->reason }}</span> · {{ $refund->description }}
                     </p>
 
-                    <div class="flex items-center gap-4 text-xs text-[#8B9EB7] pt-1">
+                    <div class="flex items-center gap-4 text-xs text-[#8B9EB7] pt-1 flex-wrap">
                         <span>{{ app()->getLocale() === 'ar' ? 'العميل:' : 'Customer:' }} <strong class="text-white">{{ $refund->customer?->name }}</strong></span>
                         <span>{{ app()->getLocale() === 'ar' ? 'المتجر:' : 'Merchant:' }} <strong class="text-white">{{ $refund->merchant?->display_name }}</strong></span>
+                        <span>{{ app()->getLocale() === 'ar' ? 'رد التاجر:' : 'Merchant Response:' }} <strong class="text-white">{{ $refund->merchant_response }}</strong></span>
+                        @if($refund->order)
+                            <a href="{{ route($lp.'admin.orders.show', $refund->order) }}" class="text-[#E89725] hover:underline font-semibold">
+                                {{ app()->getLocale() === 'ar' ? 'عرض الطلب' : 'View Order' }}
+                            </a>
+                        @endif
                     </div>
+
+                    @if($refund->merchant_notes)
+                        <p class="text-xs text-slate-300"><strong class="text-[#E89725]">{{ app()->getLocale() === 'ar' ? 'ملاحظات التاجر:' : 'Merchant Notes:' }}</strong> {{ $refund->merchant_notes }}</p>
+                    @endif
+                    @if($refund->admin_notes)
+                        <p class="text-xs text-slate-300"><strong class="text-emerald-400">{{ app()->getLocale() === 'ar' ? 'قرار الإدارة:' : 'Admin Notes:' }}</strong> {{ $refund->admin_notes }}</p>
+                    @endif
+
+                    @if(!empty($refund->evidence_media) || !empty($refund->merchant_evidence_media))
+                        <div class="flex flex-wrap gap-4 pt-2">
+                            @if(!empty($refund->evidence_media))
+                                <div class="space-y-1">
+                                    <span class="text-[11px] text-[#8B9EB7] block">{{ app()->getLocale() === 'ar' ? 'أدلة العميل:' : 'Customer Evidence:' }}</span>
+                                    <div class="flex gap-2">
+                                        @foreach($refund->evidence_media as $mediaKey)
+                                            @php $url = \App\Services\ProductImageResolver::resolve($mediaKey); @endphp
+                                            <a href="{{ $url }}" target="_blank" rel="noopener" class="w-12 h-12 rounded-lg overflow-hidden border border-[#1e3557] block">
+                                                <img src="{{ $url }}" alt="Customer evidence" class="w-full h-full object-cover">
+                                            </a>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            @endif
+                            @if(!empty($refund->merchant_evidence_media))
+                                <div class="space-y-1">
+                                    <span class="text-[11px] text-[#8B9EB7] block">{{ app()->getLocale() === 'ar' ? 'أدلة التاجر:' : 'Merchant Evidence:' }}</span>
+                                    <div class="flex gap-2">
+                                        @foreach($refund->merchant_evidence_media as $mediaKey)
+                                            @php $url = \App\Services\ProductImageResolver::resolve($mediaKey); @endphp
+                                            <a href="{{ $url }}" target="_blank" rel="noopener" class="w-12 h-12 rounded-lg overflow-hidden border border-[#1e3557] block">
+                                                <img src="{{ $url }}" alt="Merchant evidence" class="w-full h-full object-cover">
+                                            </a>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            @endif
+                        </div>
+                    @endif
                 </div>
 
-                <div class="flex items-center gap-2 self-end md:self-center shrink-0">
-                    <button type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 border border-emerald-500/40 transition">
-                        {{ app()->getLocale() === 'ar' ? 'موافقة على الاسترداد' : 'Approve Refund' }}
-                    </button>
-                    <button type="button" class="px-3 py-2 rounded-xl text-xs font-bold bg-[#182a45] hover:bg-[#1e3557] text-white border border-[#1e3557] transition">
-                        {{ app()->getLocale() === 'ar' ? 'رفض الطلب' : 'Reject' }}
-                    </button>
-                </div>
+                @if(in_array($refund->status, ['pending', 'under_review'], true))
+                    <form method="POST" action="{{ route($lp.'admin.refunds.decide', $refund) }}" class="w-full md:w-80 space-y-2.5 shrink-0">
+                        @csrf
+                        <input type="text" name="admin_notes" placeholder="{{ app()->getLocale() === 'ar' ? 'ملاحظات قرار التحكيم...' : 'Arbitration notes...' }}"
+                               class="w-full px-3 py-2 rounded-xl bg-[#0E1B2E] border border-[#1e3557] text-xs text-white outline-none focus:border-[#E89725]">
+                        <label class="inline-flex items-center gap-1.5 text-[11px] text-[#8B9EB7] cursor-pointer">
+                            <input type="checkbox" name="restock_items" value="1" class="rounded bg-[#0E1B2E] border-[#1e3557] text-[#E89725]">
+                            <span>{{ app()->getLocale() === 'ar' ? 'إرجاع الكمية للمخزون عند القبول' : 'Restock returned items on approval' }}</span>
+                        </label>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <button type="submit" name="decision" value="approved" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 border border-emerald-500/40 transition cursor-pointer">
+                                {{ app()->getLocale() === 'ar' ? 'موافقة على الاسترداد' : 'Approve Refund' }}
+                            </button>
+                            @if($refund->status === 'pending')
+                                <button type="submit" name="decision" value="under_review" class="px-3 py-2 rounded-xl text-xs font-bold bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 transition cursor-pointer">
+                                    {{ app()->getLocale() === 'ar' ? 'قيد التحقيق' : 'Under Review' }}
+                                </button>
+                            @endif
+                            <button type="submit" name="decision" value="rejected" class="px-3 py-2 rounded-xl text-xs font-bold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 transition cursor-pointer">
+                                {{ app()->getLocale() === 'ar' ? 'رفض الطلب' : 'Reject' }}
+                            </button>
+                        </div>
+                    </form>
+                @else
+                    <div class="text-xs text-[#8B9EB7] self-end md:self-center shrink-0">
+                        <div>{{ app()->getLocale() === 'ar' ? 'تم الحسم بواسطة:' : 'Reviewed by:' }} <strong class="text-white">{{ $refund->reviewer?->name ?? 'Merchant/System' }}</strong></div>
+                        @if($refund->reviewed_at)
+                            <div class="text-[11px]">{{ $refund->reviewed_at->format('Y-m-d H:i') }}</div>
+                        @endif
+                    </div>
+                @endif
             </div>
         @empty
             <div class="p-12 text-center rounded-2xl bg-[#132238] border border-[#1e3557]">

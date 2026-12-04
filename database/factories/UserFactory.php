@@ -26,7 +26,8 @@ class UserFactory extends Factory
     {
         return [
             'public_id' => (string) Str::ulid(),
-            'name' => fake()->name(),
+            'first_name' => fake()->firstName(),
+            'last_name' => fake()->lastName(),
             'email' => fake()->unique()->safeEmail(),
             'phone' => fake()->unique()->numerify('+2010########'),
             'password_hash' => static::$password ??= Hash::make('password'),

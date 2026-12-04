@@ -3,23 +3,24 @@
 namespace App\Modules\Catalog\Models;
 
 use App\Models\User;
+use App\Modules\Catalog\Actions\DuplicateProductForMerchant;
 use App\Modules\Catalog\Enums\CatalogStatus;
 use App\Modules\Listings\Enums\ListingStatus;
 use App\Modules\Listings\Models\Listing;
 use App\Modules\Listings\Models\ProductMatchRequest;
 use App\Services\ProductImageResolver;
+use App\Support\Traits\HasLocalizedName;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class Product extends Model
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory, HasLocalizedName, SoftDeletes;
 
     protected $fillable = [
         'public_id',
@@ -87,11 +88,6 @@ class Product extends Model
     public function getRouteKeyName(): string
     {
         return 'public_id';
-    }
-
-    public function getNameAttribute(): string
-    {
-        return app()->getLocale() === 'ar' ? ($this->name_ar ?: ($this->name_en ?? '')) : ($this->name_en ?: ($this->name_ar ?? ''));
     }
 
     public function getDescriptionAttribute(): ?string
@@ -184,42 +180,6 @@ class Product extends Model
 
     public function duplicateForMerchant(int $userId): self
     {
-        return DB::transaction(function () use ($userId) {
-            $clone = self::create([
-                'brand_id' => $this->brand_id,
-                'primary_category_id' => $this->primary_category_id,
-                'name_ar' => $this->name_ar,
-                'name_en' => $this->name_en,
-                'model' => $this->model,
-                'colors' => $this->colors,
-                'color_variant_state' => $this->color_variant_state,
-                'description_ar' => $this->description_ar,
-                'description_en' => $this->description_en,
-                'catalog_status' => CatalogStatus::Provisional,
-                'created_by' => $userId,
-            ]);
-
-            // Sync categories
-            $categoryIds = $this->categories()->pluck('categories.id')->all();
-            if (! empty($categoryIds)) {
-                $clone->categories()->sync($categoryIds);
-            }
-
-            // Copy attribute values
-            foreach ($this->attributeValues as $val) {
-                ProductAttributeValue::create([
-                    'product_id' => $clone->id,
-                    'category_attribute_id' => $val->category_attribute_id,
-                    'value_text_ar' => $val->value_text_ar,
-                    'value_text_en' => $val->value_text_en,
-                    'value_number' => $val->value_number,
-                    'value_boolean' => $val->value_boolean,
-                    'value_json' => $val->value_json,
-                    'value_date' => $val->value_date,
-                ]);
-            }
-
-            return $clone;
-        });
+        return app(DuplicateProductForMerchant::class)->execute($this, $userId);
     }
 }

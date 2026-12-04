@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Customer;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Catalog\Models\ProductReview;
+use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Http\Requests\CancelSuborderRequest;
 use App\Modules\Orders\Http\Requests\StoreRefundRequest;
 use App\Modules\Orders\Models\Order;
@@ -25,10 +26,10 @@ class CustomerOrderController extends Controller
 
         $orders = Order::query()
             ->ownedBy($request->user())
-            ->when($statusFilter === 'active', fn ($q) => $q->whereNotIn('status', ['completed', 'cancelled']))
-            ->when($statusFilter === 'completed', fn ($q) => $q->where('status', 'completed'))
-            ->when($statusFilter === 'cancelled', fn ($q) => $q->where('status', 'cancelled'))
-            ->with(['suborders.store.market', 'items'])
+            ->when($statusFilter === 'active', fn ($q) => $q->whereNotIn('status', [OrderStatus::Completed->value, OrderStatus::Cancelled->value]))
+            ->when($statusFilter === 'completed', fn ($q) => $q->where('status', OrderStatus::Completed->value))
+            ->when($statusFilter === 'cancelled', fn ($q) => $q->where('status', OrderStatus::Cancelled->value))
+            ->with(['suborders.store.market', 'items', 'refundRequests'])
             ->latest('id')
             ->paginate(10)
             ->withQueryString();

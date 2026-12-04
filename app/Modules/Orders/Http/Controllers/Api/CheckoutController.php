@@ -67,10 +67,11 @@ class CheckoutController extends Controller
         $cart = $this->cartService->resolveCart($user);
 
         $address = null;
+        $newAddressData = null;
         if ($request->filled('address_id')) {
             $address = CustomerAddress::query()->ownedBy($user)->findOrFail($request->integer('address_id'));
         } elseif ($request->filled('new_address')) {
-            $address = $this->addressService->createForUser($user, (array) $request->input('new_address'));
+            $newAddressData = (array) $request->input('new_address');
         }
 
         $paymentMethod = PaymentMethod::from($request->string('payment_method')->toString());
@@ -82,11 +83,17 @@ class CheckoutController extends Controller
             (array) $request->input('fulfillments', []),
             $paymentMethod,
             $request->input('customer_notes'),
-            $request->ip()
+            $request->ip(),
+            $newAddressData
         );
 
         return response()->json([
-            'data' => new OrderResource($order->load(['suborders.store.market', 'suborders.items', 'suborders.deliveryPriceEstimate'])),
+            'data' => new OrderResource($order->load([
+                'suborders.store.market',
+                'suborders.items.listing.media',
+                'suborders.items.listing.variant.product',
+                'suborders.deliveryPriceEstimate',
+            ])),
             'message' => 'Order placed successfully.',
         ], 201);
     }

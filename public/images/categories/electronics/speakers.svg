@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <ellipse cx="120" cy="192" rx="58" ry="9" fill="#0F172A" opacity="0.12"/>
+  <!-- Cylindrical Portable Bluetooth Speaker -->
+  <rect x="76" y="48" width="88" height="138" rx="24" fill="#1E293B" stroke="#0F172A" stroke-width="2.5"/>
+  <rect x="82" y="66" width="76" height="102" rx="8" fill="#0F172A"/>
+  <!-- Fabric Mesh Dots -->
+  <g fill="#334155">
+    <circle cx="96" cy="80" r="2.5"/><circle cx="108" cy="80" r="2.5"/><circle cx="120" cy="80" r="2.5"/><circle cx="132" cy="80" r="2.5"/><circle cx="144" cy="80" r="2.5"/>
+    <circle cx="96" cy="94" r="2.5"/><circle cx="108" cy="94" r="2.5"/><circle cx="120" cy="94" r="2.5"/><circle cx="132" cy="94" r="2.5"/><circle cx="144" cy="94" r="2.5"/>
+    <circle cx="96" cy="108" r="2.5"/><circle cx="108" cy="108" r="2.5"/><circle cx="120" cy="108" r="2.5"/><circle cx="132" cy="108" r="2.5"/><circle cx="144" cy="108" r="2.5"/>
+    <circle cx="96" cy="122" r="2.5"/><circle cx="108" cy="122" r="2.5"/><circle cx="120" cy="122" r="2.5"/><circle cx="132" cy="122" r="2.5"/><circle cx="144" cy="122" r="2.5"/>
+    <circle cx="96" cy="136" r="2.5"/><circle cx="108" cy="136" r="2.5"/><circle cx="120" cy="136" r="2.5"/><circle cx="132" cy="136" r="2.5"/><circle cx="144" cy="136" r="2.5"/>
+    <circle cx="96" cy="150" r="2.5"/><circle cx="108" cy="150" r="2.5"/><circle cx="120" cy="150" r="2.5"/><circle cx="132" cy="150" r="2.5"/><circle cx="144" cy="150" r="2.5"/>
+  </g>
+  <!-- Top Controls & LED -->
+  <circle cx="106" cy="57" r="2.5" fill="#94A3B8"/>
+  <circle cx="120" cy="57" r="3" fill="#3B82F6"/>
+  <circle cx="134" cy="57" r="2.5" fill="#94A3B8"/>
+  <!-- Accent Band -->
+  <rect x="86" y="174" width="68" height="4" rx="2" fill="#F59E0B"/>
+</svg>

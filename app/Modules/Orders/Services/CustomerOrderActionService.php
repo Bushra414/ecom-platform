@@ -9,6 +9,7 @@ use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\RefundRequest;
 use App\Modules\Orders\Models\Suborder;
 use App\Modules\Orders\Models\SuborderStatusHistory;
+use App\Notifications\SuborderStatusUpdated;
 use App\Services\Images\ImageUploadService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -97,6 +98,14 @@ class CustomerOrderActionService
 
             $order->recalculateStatusFromSuborders();
 
+            DB::afterCommit(function () use ($suborder, $oldStatus): void {
+                $notifiableSuborder = $suborder->fresh(['order.customer', 'store']);
+                $customer = $notifiableSuborder?->order?->customer;
+                if ($notifiableSuborder !== null && $customer !== null) {
+                    $customer->notify(new SuborderStatusUpdated($notifiableSuborder, $oldStatus, 'cancelled'));
+                }
+            });
+
             return $suborder->fresh(['items', 'statusHistory', 'store.market']);
         });
     }
@@ -105,7 +114,7 @@ class CustomerOrderActionService
      * Submit a statutory 14-day return / refund request into the merchant dispute workflow.
      *
      * @param  array{reason: string, description?: string|null, amount?: float|int|string|null}  $data
-     * @param  array<int, UploadedFile>  $evidenceFiles
+     * @param  array<int, UploadedFile>  $uploadedFiles
      */
     public function requestRefund(
         Order $order,

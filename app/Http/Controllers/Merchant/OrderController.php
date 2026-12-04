@@ -7,8 +7,10 @@ use App\Http\Controllers\Merchant\Concerns\HasActiveStore;
 use App\Modules\Orders\Models\RefundRequest;
 use App\Modules\Orders\Models\Suborder;
 use App\Modules\Orders\Services\OrderFulfillmentService;
+use App\Services\Images\ImageUploadService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\View\View;
 
 class OrderController extends Controller
@@ -31,7 +33,12 @@ class OrderController extends Controller
             ->when($activeStore, fn ($q) => $q->where('store_id', $activeStore->id))
             ->with(['order.customer', 'store', 'items.listing.variant.product']);
 
-        if ($status !== 'all') {
+        if ($status === 'disputed') {
+            $query->where(function ($q): void {
+                $q->where('status', 'disputed')
+                    ->orWhereHas('refundRequests', fn ($rq) => $rq->whereIn('status', ['pending', 'under_review']));
+            });
+        } elseif ($status !== 'all') {
             $query->where('status', $status);
         }
 
@@ -63,7 +70,10 @@ class OrderController extends Controller
             'preparing' => $baseCountQuery()->whereIn('status', ['in_preparation', 'preparing'])->count(),
             'out_for_delivery' => $baseCountQuery()->whereIn('status', ['handed_to_courier', 'out_for_delivery', 'ready_for_pickup'])->count(),
             'delivered' => $baseCountQuery()->whereIn('status', ['delivered', 'completed'])->count(),
-            'disputed' => $baseCountQuery()->where('status', 'disputed')->count(),
+            'disputed' => $baseCountQuery()->where(function ($q): void {
+                $q->where('status', 'disputed')
+                    ->orWhereHas('refundRequests', fn ($rq) => $rq->whereIn('status', ['pending', 'under_review']));
+            })->count(),
         ];
 
         return view('merchant.orders.index', compact(
@@ -159,12 +169,31 @@ class OrderController extends Controller
         $request->validate([
             'response' => ['required', 'string', 'in:accepted,contested'],
             'notes' => ['nullable', 'string', 'max:1000'],
+            'restock_items' => ['nullable', 'boolean'],
+            'merchant_evidence' => ['nullable', 'array', 'max:3'],
+            'merchant_evidence.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ]);
+
+        $evidencePaths = [];
+        $uploadedFiles = $request->file('merchant_evidence', []);
+        if (! empty($uploadedFiles)) {
+            $imageUpload = app(ImageUploadService::class);
+            $suborderRef = $refundRequest->suborder?->public_id ?? $refundRequest->public_id;
+            foreach (array_slice($uploadedFiles, 0, 3) as $file) {
+                if ($file instanceof UploadedFile && $file->isValid()) {
+                    $evidencePaths[] = $imageUpload->upload($file, 'refunds', $suborderRef)['object_key'];
+                }
+            }
+        }
 
         $this->fulfillmentService->respondToDispute(
             $refundRequest,
             $request->input('response'),
-            $request->input('notes')
+            $request->input('notes'),
+            ! empty($evidencePaths) ? $evidencePaths : null,
+            $request->user(),
+            $request->boolean('restock_items'),
+            $request->ip()
         );
 
         $msg = $request->input('response') === 'accepted'

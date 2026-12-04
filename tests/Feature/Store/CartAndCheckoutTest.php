@@ -10,6 +10,7 @@ use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\Delivery\Enums\FuelType;
 use App\Modules\Delivery\Models\DeliveryPricingConfig;
 use App\Modules\Delivery\Models\VehicleType;
+use App\Modules\Listings\Enums\ListingVisibility;
 use App\Modules\Listings\Models\InventoryMovement;
 use App\Modules\Listings\Models\Listing;
 use App\Modules\Merchants\Actions\CreateMerchant;
@@ -23,6 +24,7 @@ use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Services\CartService;
 use App\Modules\Stores\Actions\CreateStore;
 use App\Modules\Stores\Data\CreateStoreData;
+use App\Modules\Stores\Enums\StoreStatus;
 use App\Modules\Stores\Enums\StoreVerificationStatus;
 use App\Modules\Stores\Models\Governorate;
 use App\Modules\Stores\Models\Market;
@@ -71,7 +73,10 @@ class CartAndCheckoutTest extends TestCase
             nameEn: 'Downtown Branch',
             addressText: 'Abdel Aziz St'
         ));
-        $storeA->update(['verification_status' => StoreVerificationStatus::Verified]);
+        $storeA->update([
+            'status' => StoreStatus::Active,
+            'verification_status' => StoreVerificationStatus::Verified,
+        ]);
         $storeA->location()->update(['latitude' => 30.0510, 'longitude' => 31.2460]);
 
         $storeB = app(CreateStore::class)->execute($merchant, new CreateStoreData(
@@ -80,7 +85,10 @@ class CartAndCheckoutTest extends TestCase
             nameEn: 'Maadi Branch',
             addressText: 'Maadi Degla'
         ));
-        $storeB->update(['verification_status' => StoreVerificationStatus::Verified]);
+        $storeB->update([
+            'status' => StoreStatus::Active,
+            'verification_status' => StoreVerificationStatus::Verified,
+        ]);
         $storeB->location()->update(['latitude' => 29.9602, 'longitude' => 31.2569]);
 
         $category = Category::query()->where('slug', 'mobile-phones')->firstOrFail();
@@ -104,6 +112,7 @@ class CartAndCheckoutTest extends TestCase
             'stock_quantity' => 5,
             'condition' => 'new',
             'status' => 'active',
+            'visibility' => ListingVisibility::Public,
         ]);
 
         $listingB = Listing::create([
@@ -114,6 +123,7 @@ class CartAndCheckoutTest extends TestCase
             'stock_quantity' => 8,
             'condition' => 'new',
             'status' => 'active',
+            'visibility' => ListingVisibility::Public,
         ]);
 
         return [

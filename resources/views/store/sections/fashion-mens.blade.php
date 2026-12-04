@@ -3,12 +3,17 @@
     $lp = $isAr ? 'ar.' : '';
     $listings = $categoryListings ?? collect();
 
+    $mensImgKey = \Illuminate\Support\Facades\Schema::hasTable('categories')
+        ? (\App\Modules\Catalog\Models\Category::where('slug', 'mens-clothing')->value('image_key') ?: 'categories/mens-clothing.jpg')
+        : 'categories/mens-clothing.jpg';
+    $mensImg = \App\Services\ProductImageResolver::resolve($mensImgKey);
+
     $mensCategories = [
-        ['en' => 'Casual Shirts', 'ar' => 'قمصان كاجوال', 'q' => 'shirt', 'img' => asset('images/shaabyati-logo.svg')],
-        ['en' => 'Polos & Tees', 'ar' => 'بولو وتيشيرت', 'q' => 'polo', 'img' => asset('images/shaabyati-logo.svg')],
-        ['en' => 'Denim & Chinos', 'ar' => 'جينز وتشينو', 'q' => 'jeans', 'img' => asset('images/shaabyati-logo.svg')],
-        ['en' => 'Outerwear', 'ar' => 'جواكت وبليزر', 'q' => 'jacket', 'img' => asset('images/shaabyati-logo.svg')],
-        ['en' => 'Footwear', 'ar' => 'أحذية رجالية', 'q' => 'shoes', 'img' => asset('images/shaabyati-logo.svg')],
+        ['en' => 'Casual Shirts', 'ar' => 'قمصان كاجوال', 'q' => 'shirt', 'img' => $mensImg],
+        ['en' => 'Polos & Tees', 'ar' => 'بولو وتيشيرت', 'q' => 'polo', 'img' => $mensImg],
+        ['en' => 'Denim & Chinos', 'ar' => 'جينز وتشينو', 'q' => 'jeans', 'img' => $mensImg],
+        ['en' => 'Outerwear', 'ar' => 'جواكت وبليزر', 'q' => 'jacket', 'img' => $mensImg],
+        ['en' => 'Footwear', 'ar' => 'أحذية رجالية', 'q' => 'shoes', 'img' => $mensImg],
     ];
 @endphp
 
@@ -59,7 +64,7 @@
         </div>
 
         <div class="lg:col-span-5 relative h-[260px] lg:h-auto lg:max-h-[360px] bg-slate-900 overflow-hidden">
-            <img src="{{ asset('images/shaabyati-logo.svg') }}"
+            <img src="{{ $mensImg }}"
                  alt="{{ __("Men's Clothing") }}"
                  class="w-full h-full object-cover object-top opacity-95">
             <div class="absolute inset-0 bg-gradient-to-t from-[#0e1b2e]/75 via-transparent to-transparent lg:bg-gradient-to-r lg:from-[#0e1b2e] lg:via-[#0e1b2e]/20 lg:to-transparent"></div>

@@ -10,6 +10,7 @@ use App\Modules\Catalog\Models\Product;
 use App\Modules\Catalog\Services\CategoryHierarchyService;
 use App\Modules\Catalog\Services\CategorySpecificationService;
 use App\Modules\Stores\Models\StoreType;
+use App\Services\Images\ImageUploadService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -222,6 +223,7 @@ class TaxonomyController extends Controller
             'is_assignable' => ['nullable', 'boolean'],
             'is_nav_visible' => ['nullable', 'boolean'],
             'icon' => ['nullable', 'string', 'max:50'],
+            'image' => ['nullable', 'image', 'max:8192'],
             'description_ar' => ['nullable', 'string', 'max:500'],
             'description_en' => ['nullable', 'string', 'max:500'],
             'store_type_ids' => ['nullable', 'array'],
@@ -231,6 +233,15 @@ class TaxonomyController extends Controller
         $slug = $request->filled('slug')
             ? Str::slug($request->input('slug'))
             : Str::slug($request->input('name_en') ?: $request->input('name_ar'));
+
+        $imageKey = null;
+        if ($request->hasFile('image')) {
+            $imageKey = app(ImageUploadService::class)->upload(
+                $request->file('image'),
+                'categories',
+                $slug ?: 'new'
+            )['object_key'];
+        }
 
         $category = Category::create([
             'parent_id' => $request->filled('parent_id') ? (int) $request->input('parent_id') : null,
@@ -242,6 +253,7 @@ class TaxonomyController extends Controller
             'is_assignable' => $request->boolean('is_assignable', true),
             'is_nav_visible' => $request->boolean('is_nav_visible', true),
             'icon' => $request->input('icon'),
+            'image_key' => $imageKey,
             'description_ar' => $request->input('description_ar'),
             'description_en' => $request->input('description_en'),
         ]);
@@ -275,6 +287,8 @@ class TaxonomyController extends Controller
             'is_assignable' => ['nullable', 'boolean'],
             'is_nav_visible' => ['nullable', 'boolean'],
             'icon' => ['nullable', 'string', 'max:50'],
+            'image' => ['nullable', 'image', 'max:8192'],
+            'remove_image' => ['nullable', 'boolean'],
             'description_ar' => ['nullable', 'string', 'max:500'],
             'description_en' => ['nullable', 'string', 'max:500'],
             'store_type_ids' => ['nullable', 'array'],
@@ -292,6 +306,25 @@ class TaxonomyController extends Controller
             ? Str::slug($request->input('slug'))
             : $category->slug;
 
+        $imageUpload = app(ImageUploadService::class);
+        $imageKey = $category->image_key;
+
+        if ($request->boolean('remove_image') && ! $request->hasFile('image')) {
+            if (! empty($category->image_key)) {
+                $imageUpload->delete($category->image_key, 'public');
+            }
+            $imageKey = null;
+        }
+
+        if ($request->hasFile('image')) {
+            $imageKey = $imageUpload->replace(
+                $request->file('image'),
+                $category->image_key,
+                'categories',
+                $category->id
+            )['object_key'];
+        }
+
         $category->update([
             'parent_id' => $newParentId,
             'name_ar' => $request->input('name_ar'),
@@ -302,6 +335,7 @@ class TaxonomyController extends Controller
             'is_assignable' => $request->boolean('is_assignable', true),
             'is_nav_visible' => $request->boolean('is_nav_visible', true),
             'icon' => $request->input('icon'),
+            'image_key' => $imageKey,
             'description_ar' => $request->input('description_ar'),
             'description_en' => $request->input('description_en'),
         ]);
@@ -317,6 +351,10 @@ class TaxonomyController extends Controller
         if ($category->products()->exists()) {
             return redirect()->back()
                 ->with('error', __('لا يمكن حذف التصنيف لوجود منتجات مسجلة تابعة له.'));
+        }
+
+        if (! empty($category->image_key)) {
+            app(ImageUploadService::class)->delete($category->image_key, 'public');
         }
 
         $category->children()->update(['parent_id' => null]);

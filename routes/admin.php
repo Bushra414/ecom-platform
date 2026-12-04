@@ -196,9 +196,12 @@ Route::middleware('admin.access')->group(function (): void {
 
     // Orders Oversight (ADM-11)
     Route::get('/orders', [AdminOrderController::class, 'index'])->name('orders.index');
+    Route::get('/orders/{order}', [AdminOrderController::class, 'show'])->name('orders.show');
+    Route::post('/orders/{order}/suborders/{suborder}/cancel', [AdminOrderController::class, 'cancelSuborder'])->name('orders.suborders.cancel');
 
     // Refunds & Disputes (ADM-13)
     Route::get('/refunds', [AdminRefundController::class, 'index'])->name('refunds.index');
+    Route::post('/refunds/{refundRequest}/decision', [AdminRefundController::class, 'decide'])->name('refunds.decide');
 
     // Merchant Settlements & Payouts (ADM-15)
     Route::get('/settlements', [AdminSettlementController::class, 'index'])->name('settlements.index');

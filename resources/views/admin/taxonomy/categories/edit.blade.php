@@ -30,7 +30,7 @@
             </div>
         @endif
 
-        <form method="POST" action="{{ route($lp.'admin.taxonomy.categories.update', $category->id) }}" class="space-y-6">
+        <form method="POST" action="{{ route($lp.'admin.taxonomy.categories.update', $category->id) }}" enctype="multipart/form-data" class="space-y-6">
             @csrf
             @method('PUT')
 
@@ -83,6 +83,24 @@
                     <label class="block text-xs font-semibold text-[#8B9EB7] mb-1.5">{{ app()->getLocale() === 'ar' ? 'الوصف بالعربية' : 'Description (Arabic)' }}</label>
                     <input type="text" name="description_ar" value="{{ old('description_ar', $category->description_ar) }}"
                            class="w-full px-3.5 py-2.5 rounded-xl bg-[#0E1B2E] border border-[#1e3557] text-white text-sm focus:border-[#E89725] outline-none">
+                </div>
+
+                <div class="sm:col-span-2 space-y-2">
+                    <label class="block text-xs font-semibold text-[#8B9EB7]">{{ app()->getLocale() === 'ar' ? 'صورة التصنيف (للموقع والتطبيق)' : 'Category Image (Website & Mobile App)' }}</label>
+                    @if(!empty($category->image_key))
+                        @php
+                            $currentCatImg = \App\Services\ProductImageResolver::resolveCategoryImage($category->image_key, $category->slug);
+                        @endphp
+                        <div class="flex items-center gap-4 p-3 rounded-xl bg-[#0E1B2E] border border-[#1e3557]">
+                            <img src="{{ $currentCatImg }}" alt="{{ $category->name }}" class="w-16 h-16 rounded-lg object-cover border border-[#1e3557]">
+                            <label class="flex items-center gap-2 text-xs text-rose-400 cursor-pointer">
+                                <input type="checkbox" name="remove_image" value="1" class="rounded bg-[#132238] border-[#1e3557]">
+                                <span>{{ app()->getLocale() === 'ar' ? 'إزالة الصورة الحالية' : 'Remove current image' }}</span>
+                            </label>
+                        </div>
+                    @endif
+                    <input type="file" name="image" accept="image/jpeg,image/png,image/webp"
+                           class="w-full px-3.5 py-2 rounded-xl bg-[#0E1B2E] border border-[#1e3557] text-white text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#E89725] file:text-[#0E1B2E] hover:file:bg-[#d6861d]">
                 </div>
 
                 <div class="sm:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">

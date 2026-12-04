@@ -7,6 +7,11 @@
     $isAr = app()->getLocale() === 'ar';
     $lp = $isAr ? 'ar.' : '';
     $shippingSnapshot = is_array($order->shipping_address) ? $order->shipping_address : [];
+    $allOrderRefunds = $order->suborders->flatMap->refundRequests;
+    $refundSummary = $order->refundSummaryBadge();
+    $approvedRefundTotal = round((float) $allOrderRefunds->where('status', 'approved')->sum('amount'), 2);
+    $pendingRefundTotal = round((float) $allOrderRefunds->whereIn('status', ['pending', 'under_review'])->sum('amount'), 2);
+    $netAfterRefund = max(0.0, round((float) $order->total_amount - $approvedRefundTotal, 2));
 @endphp
 
 <div class="space-y-6">
@@ -25,6 +30,15 @@
                 <span class="px-2 py-0.5 rounded text-xs font-medium border {{ $order->statusBadgeClasses() }}">
                     {{ $order->statusLabel() }}
                 </span>
+                @if($refundSummary)
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-xs font-semibold border {{ $refundSummary['badge_classes'] }}">
+                        <span class="material-symbols-outlined text-sm">{{ $refundSummary['icon'] }}</span>
+                        <span>{{ $refundSummary['label'] }}</span>
+                        @if(in_array($refundSummary['status'], ['approved', 'pending', 'under_review'], true))
+                            <span class="font-mono">· {{ number_format($refundSummary['amount'], 2) }} {{ $order->currency ?? 'EGP' }}</span>
+                        @endif
+                    </span>
+                @endif
             </div>
             <p class="text-xs text-[#5D7290] mt-1">
                 {{ $order->created_at?->format('M d, Y · h:i A') }} · {{ $order->paymentMethodLabel() }}
@@ -49,6 +63,52 @@
             @foreach($errors->all() as $error)
                 <p>{{ $error }}</p>
             @endforeach
+        </div>
+    @endif
+
+    @if($refundSummary)
+        @php
+            $bannerClasses = match ($refundSummary['status']) {
+                'approved' => 'bg-emerald-500/10 border-emerald-500/35 text-emerald-200',
+                'under_review' => 'bg-sky-500/10 border-sky-500/35 text-sky-200',
+                'rejected' => 'bg-rose-500/10 border-rose-500/35 text-rose-200',
+                default => 'bg-amber-500/10 border-amber-500/35 text-amber-200',
+            };
+            $bannerTitle = match ($refundSummary['status']) {
+                'approved' => $isAr
+                    ? 'تمت الموافقة على استرجاع مبلغ ' . number_format($refundSummary['amount'], 2) . ' ' . ($order->currency ?? 'EGP')
+                    : 'Refund Approved — ' . number_format($refundSummary['amount'], 2) . ' ' . ($order->currency ?? 'EGP'),
+                'under_review' => $isAr
+                    ? 'طلب الاسترجاع قيد المراجعة الإدارية'
+                    : 'Return Claim Under Admin Review',
+                'rejected' => $isAr
+                    ? 'تم رفض طلب الاسترجاع'
+                    : 'Return Claim Rejected',
+                default => $isAr
+                    ? 'طلب استرجاع قيد الانتظار بمبلغ ' . number_format($refundSummary['amount'], 2) . ' ' . ($order->currency ?? 'EGP')
+                    : 'Return Requested — ' . number_format($refundSummary['amount'], 2) . ' ' . ($order->currency ?? 'EGP'),
+            };
+            $bannerSub = match ($refundSummary['status']) {
+                'approved' => $isAr
+                    ? 'تم اعتماد الاسترجاع لهذا الطلب. راجع تفاصيل الشحنة أدناه للاطلاع على ملاحظات المتجر أو الإدارة.'
+                    : 'A return/refund has been approved on this order. See the shipment details below for merchant or admin notes.',
+                'under_review' => $isAr
+                    ? 'يقوم فريق الإدارة بمراجعة النزاع وسنوافيك بالقرار النهائي قريباً.'
+                    : 'Platform support is reviewing this return claim and will issue a final decision shortly.',
+                'rejected' => $isAr
+                    ? 'لم تتم الموافقة على طلب الاسترجاع. يمكنك مراجعة سبب الرفض في تفاصيل الشحنة أدناه.'
+                    : 'The return claim on this order was not approved. Review the notes in the shipment section below.',
+                default => $isAr
+                    ? 'تم إرسال طلب الاسترجاع للمتجر وبانتظار مراجعته.'
+                    : 'Your return request has been submitted and is awaiting merchant review.',
+            };
+        @endphp
+        <div class="p-4 rounded-xl border flex items-start gap-3 {{ $bannerClasses }}">
+            <span class="material-symbols-outlined text-xl shrink-0 mt-0.5">{{ $refundSummary['icon'] }}</span>
+            <div class="space-y-0.5 text-xs">
+                <p class="font-semibold text-sm text-white">{{ $bannerTitle }}</p>
+                <p class="opacity-90">{{ $bannerSub }}</p>
+            </div>
         </div>
     @endif
 
@@ -78,6 +138,22 @@
                     <span>{{ $isAr ? 'الإجمالي الكلي' : 'Grand Total' }}</span>
                     <span class="font-mono text-[#E89725]">{{ number_format((float) $order->total_amount, 2) }} {{ $order->currency ?? 'EGP' }}</span>
                 </div>
+                @if($approvedRefundTotal > 0)
+                    <div class="flex justify-between text-emerald-400 font-medium pt-1">
+                        <span>{{ $isAr ? 'المبلغ المسترد المعتمد' : 'Approved Refund' }}</span>
+                        <span class="font-mono">-{{ number_format($approvedRefundTotal, 2) }} {{ $order->currency ?? 'EGP' }}</span>
+                    </div>
+                    <div class="flex justify-between pt-2 border-t border-[#1e3557] text-xs font-bold text-white">
+                        <span>{{ $isAr ? 'الصافي بعد الاسترجاع' : 'Net Paid After Refund' }}</span>
+                        <span class="font-mono text-emerald-300">{{ number_format($netAfterRefund, 2) }} {{ $order->currency ?? 'EGP' }}</span>
+                    </div>
+                @endif
+                @if($pendingRefundTotal > 0)
+                    <div class="flex justify-between text-amber-300 font-medium pt-1">
+                        <span>{{ $isAr ? 'مطالبة استرجاع قيد المراجعة' : 'Pending Return Claim' }}</span>
+                        <span class="font-mono">{{ number_format($pendingRefundTotal, 2) }} {{ $order->currency ?? 'EGP' }}</span>
+                    </div>
+                @endif
             </div>
         </div>
 
@@ -145,6 +221,9 @@
                 ];
 
             $hasOpenRefund = $suborder->refundRequests->whereIn('status', ['pending', 'under_review'])->isNotEmpty();
+            $primarySuborderRefund = $suborder->refundRequests
+                ->sortBy(fn ($r): int => ['under_review' => 1, 'pending' => 2, 'approved' => 3, 'rejected' => 4][$r->status] ?? 99)
+                ->first();
         @endphp
 
         <div class="bg-[#132238] border border-[#1e3557] rounded-xl overflow-hidden">
@@ -165,10 +244,16 @@
                     </p>
                 </div>
 
-                <div class="flex items-center gap-3">
-                    <span class="px-3 py-1 rounded-full text-xs font-bold bg-[#182a45] text-white border border-[#1e3557]">
-                        {{ $isAr ? $suborder->statusLabelAr() : ucfirst(str_replace('_', ' ', $suborder->status)) }}
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <span class="px-3 py-1 rounded-full text-xs font-bold border {{ $suborder->statusBadgeClasses() }}">
+                        {{ $isAr ? $suborder->statusLabelAr() : $suborder->statusLabelEn() }}
                     </span>
+                    @if($primarySuborderRefund)
+                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border {{ $primarySuborderRefund->statusBadgeClasses() }}">
+                            <span class="material-symbols-outlined text-sm">{{ $primarySuborderRefund->statusIcon() }}</span>
+                            <span>{{ $primarySuborderRefund->statusLabel() }}</span>
+                        </span>
+                    @endif
                     <span class="font-mono font-bold text-sm text-[#E89725]">
                         {{ number_format((float) $suborder->total_amount, 2) }} {{ $order->currency ?? 'EGP' }}
                     </span>
@@ -176,6 +261,51 @@
             </div>
 
             <div class="p-6 space-y-6">
+                <!-- Return & Refund Claims (Prominent Top Section) -->
+                @if($suborder->refundRequests->isNotEmpty())
+                    <div class="space-y-2.5">
+                        <h4 class="text-xs font-semibold text-white flex items-center gap-2">
+                            <span class="material-symbols-outlined text-base text-[#E89725]">assignment_return</span>
+                            <span>{{ $isAr ? 'طلبات الاسترجاع والنزاعات' : 'Return & refund claims' }}</span>
+                        </h4>
+                        @foreach($suborder->refundRequests as $refund)
+                            @php
+                                $refundCardBorder = match ($refund->status) {
+                                    'approved' => 'border-emerald-500/40 bg-emerald-500/5',
+                                    'under_review' => 'border-sky-500/40 bg-sky-500/5',
+                                    'rejected' => 'border-rose-500/40 bg-rose-500/5',
+                                    default => 'border-amber-500/40 bg-amber-500/5',
+                                };
+                            @endphp
+                            <div class="p-4 rounded-xl border {{ $refundCardBorder }} space-y-2 text-xs">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <span class="material-symbols-outlined text-base {{ $refund->status === 'approved' ? 'text-emerald-400' : ($refund->status === 'rejected' ? 'text-rose-400' : ($refund->status === 'under_review' ? 'text-sky-400' : 'text-amber-400')) }}">
+                                            {{ $refund->statusIcon() }}
+                                        </span>
+                                        <span class="font-semibold text-white">{{ $refund->reasonLabel() }}</span>
+                                        @if($refund->created_at)
+                                            <span class="text-[11px] text-[#8B9EB7] font-mono">· {{ $refund->created_at->format('M d, Y') }}</span>
+                                        @endif
+                                    </div>
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border {{ $refund->statusBadgeClasses() }}">
+                                        <span>{{ $refund->statusLabel() }}</span>
+                                        <span class="font-mono">· {{ number_format((float) $refund->amount, 2) }} {{ $order->currency ?? 'EGP' }}</span>
+                                    </span>
+                                </div>
+                                @if($refund->description)
+                                    <p class="text-[#8B9EB7]">{{ $refund->description }}</p>
+                                @endif
+                                @if($refund->merchant_notes)
+                                    <p class="text-slate-300"><strong class="text-[#E89725]">{{ $isAr ? 'رد المتجر:' : 'Merchant Note:' }}</strong> {{ $refund->merchant_notes }}</p>
+                                @endif
+                                @if($refund->admin_notes)
+                                    <p class="text-slate-300"><strong class="text-emerald-400">{{ $isAr ? 'قرار الإدارة:' : 'Admin Decision:' }}</strong> {{ $refund->admin_notes }}</p>
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
                 <!-- Handover OTP & Store Pickup Code Alerts -->
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     @if(!empty($suborder->delivery_otp) && !$isTerminated)
@@ -219,7 +349,7 @@
                         <span class="material-symbols-outlined text-rose-400">cancel</span>
                         <span>
                             {{ $isAr ? 'تم إغلاق هذه الشحنة بحالة:' : 'Shipment ended with status:' }}
-                            <strong class="text-white ms-1">{{ $isAr ? $suborder->statusLabelAr() : ucfirst(str_replace('_', ' ', $suborder->status)) }}</strong>
+                            <strong class="text-white ms-1">{{ $isAr ? $suborder->statusLabelAr() : $suborder->statusLabelEn() }}</strong>
                             @if($suborder->cancellation_reason)
                                 — {{ $suborder->cancellation_reason }}
                             @endif
@@ -350,34 +480,6 @@
                                 </div>
                             @endforeach
                         </div>
-                    </div>
-                @endif
-
-                <!-- Existing Refund / Return Requests -->
-                @if($suborder->refundRequests->isNotEmpty())
-                    <div class="space-y-2">
-                        <h4 class="text-[11px] font-medium text-[#E89725]">
-                            {{ $isAr ? 'طلبات الاسترجاع والنزاعات' : 'Return & refund claims' }}
-                        </h4>
-                        @foreach($suborder->refundRequests as $refund)
-                            <div class="p-4 rounded-xl bg-[#0a1424] border border-[#1e3557] space-y-2 text-xs">
-                                <div class="flex flex-wrap items-center justify-between gap-2">
-                                    <span class="font-medium text-white capitalize">{{ str_replace('_', ' ', $refund->reason) }}</span>
-                                    <span class="px-2 py-0.5 rounded text-[11px] font-medium bg-[#182a45] text-[#E89725] border border-[#E89725]/30">
-                                        {{ ucfirst(str_replace('_', ' ', $refund->status)) }} · {{ number_format((float) $refund->amount, 2) }} {{ $order->currency ?? 'EGP' }}
-                                    </span>
-                                </div>
-                                @if($refund->description)
-                                    <p class="text-[#8B9EB7]">{{ $refund->description }}</p>
-                                @endif
-                                @if($refund->merchant_notes)
-                                    <p class="text-slate-300"><strong class="text-[#E89725]">{{ $isAr ? 'رد المتجر:' : 'Merchant Note:' }}</strong> {{ $refund->merchant_notes }}</p>
-                                @endif
-                                @if($refund->admin_notes)
-                                    <p class="text-slate-300"><strong class="text-emerald-400">{{ $isAr ? 'قرار الإدارة:' : 'Admin Decision:' }}</strong> {{ $refund->admin_notes }}</p>
-                                @endif
-                            </div>
-                        @endforeach
                     </div>
                 @endif
 

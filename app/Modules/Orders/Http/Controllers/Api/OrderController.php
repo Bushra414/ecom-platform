@@ -3,17 +3,21 @@
 namespace App\Modules\Orders\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Http\Requests\CancelSuborderRequest;
 use App\Modules\Orders\Http\Resources\OrderResource;
 use App\Modules\Orders\Http\Resources\SuborderResource;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\Suborder;
 use App\Modules\Orders\Services\CustomerOrderActionService;
+use App\Support\Traits\PaginationMeta;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class OrderController extends Controller
 {
+    use PaginationMeta;
+
     public function __construct(
         private readonly CustomerOrderActionService $orderActionService,
     ) {}
@@ -24,21 +28,20 @@ class OrderController extends Controller
 
         $orders = Order::query()
             ->ownedBy($request->user())
-            ->when($statusFilter === 'active', fn ($q) => $q->whereNotIn('status', ['completed', 'cancelled']))
-            ->when($statusFilter === 'completed', fn ($q) => $q->where('status', 'completed'))
-            ->when($statusFilter === 'cancelled', fn ($q) => $q->where('status', 'cancelled'))
-            ->with(['suborders.store.market', 'suborders.items'])
+            ->when($statusFilter === 'active', fn ($q) => $q->whereNotIn('status', [OrderStatus::Completed->value, OrderStatus::Cancelled->value]))
+            ->when($statusFilter === 'completed', fn ($q) => $q->where('status', OrderStatus::Completed->value))
+            ->when($statusFilter === 'cancelled', fn ($q) => $q->where('status', OrderStatus::Cancelled->value))
+            ->with([
+                'suborders.store.market',
+                'suborders.items.listing.media',
+                'suborders.items.listing.variant.product',
+            ])
             ->latest('id')
             ->paginate(min((int) $request->input('per_page', 15), 50));
 
         return response()->json([
             'data' => OrderResource::collection($orders->items()),
-            'meta' => [
-                'current_page' => $orders->currentPage(),
-                'last_page' => $orders->lastPage(),
-                'per_page' => $orders->perPage(),
-                'total' => $orders->total(),
-            ],
+            'meta' => $this->paginationMeta($orders),
             'message' => 'Orders retrieved successfully.',
         ]);
     }
@@ -53,6 +56,7 @@ class OrderController extends Controller
             })
             ->with([
                 'suborders.store.market',
+                'suborders.items.listing.media',
                 'suborders.items.listing.variant.product',
                 'suborders.statusHistory',
                 'suborders.refundRequests',
@@ -89,6 +93,14 @@ class OrderController extends Controller
             $request->string('reason')->toString(),
             $request->ip()
         );
+        $updated->loadMissing([
+            'store.market',
+            'items.listing.media',
+            'items.listing.variant.product',
+            'statusHistory',
+            'refundRequests',
+            'deliveryPriceEstimate',
+        ]);
 
         return response()->json([
             'data' => new SuborderResource($updated),

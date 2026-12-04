@@ -30,7 +30,7 @@
             </div>
         @endif
 
-        <form method="POST" action="{{ route($lp.'admin.taxonomy.categories.store') }}" class="space-y-6">
+        <form method="POST" action="{{ route($lp.'admin.taxonomy.categories.store') }}" enctype="multipart/form-data" class="space-y-6">
             @csrf
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -80,6 +80,12 @@
                     <label class="block text-xs font-semibold text-[#8B9EB7] mb-1.5">{{ app()->getLocale() === 'ar' ? 'الوصف بالعربية' : 'Description (Arabic)' }}</label>
                     <input type="text" name="description_ar" value="{{ old('description_ar') }}"
                            class="w-full px-3.5 py-2.5 rounded-xl bg-[#0E1B2E] border border-[#1e3557] text-white text-sm focus:border-[#E89725] outline-none">
+                </div>
+
+                <div class="sm:col-span-2">
+                    <label class="block text-xs font-semibold text-[#8B9EB7] mb-1.5">{{ app()->getLocale() === 'ar' ? 'صورة التصنيف (للموقع والتطبيق)' : 'Category Image (Website & Mobile App)' }}</label>
+                    <input type="file" name="image" accept="image/jpeg,image/png,image/webp"
+                           class="w-full px-3.5 py-2 rounded-xl bg-[#0E1B2E] border border-[#1e3557] text-white text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#E89725] file:text-[#0E1B2E] hover:file:bg-[#d6861d]">
                 </div>
 
                 <div class="sm:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">

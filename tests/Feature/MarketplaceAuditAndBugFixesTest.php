@@ -9,6 +9,7 @@ use App\Modules\Catalog\Models\Category;
 use App\Modules\Catalog\Models\Product;
 use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\Listings\Enums\ListingStatus;
+use App\Modules\Listings\Enums\ListingVisibility;
 use App\Modules\Listings\Enums\ProductCondition;
 use App\Modules\Listings\Models\Listing;
 use App\Modules\Merchants\Actions\CreateMerchant;
@@ -20,6 +21,7 @@ use App\Modules\Orders\Models\CustomerAddress;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Services\CartService;
 use App\Modules\Orders\Services\CheckoutService;
+use App\Modules\Stores\Enums\StoreStatus;
 use App\Modules\Stores\Enums\StoreVerificationStatus;
 use App\Modules\Stores\Models\Market;
 use App\Modules\Stores\Models\Store;
@@ -91,8 +93,8 @@ class MarketplaceAuditAndBugFixesTest extends TestCase
             'slug' => 'tech-hub-store',
             'name_ar' => 'تك هب',
             'name_en' => 'Tech Hub',
+            'status' => StoreStatus::Active,
             'verification_status' => StoreVerificationStatus::Verified,
-            'is_active' => true,
         ]);
 
         $this->gamingStore = Store::create([
@@ -103,8 +105,8 @@ class MarketplaceAuditAndBugFixesTest extends TestCase
             'slug' => 'gamers-store',
             'name_ar' => 'متجر الألعاب',
             'name_en' => 'Gamers Store',
+            'status' => StoreStatus::Active,
             'verification_status' => StoreVerificationStatus::Verified,
-            'is_active' => true,
         ]);
 
         $brand = Brand::first();
@@ -270,6 +272,7 @@ class MarketplaceAuditAndBugFixesTest extends TestCase
             'currency' => 'EGP',
             'condition' => ProductCondition::New,
             'status' => ListingStatus::Active,
+            'visibility' => ListingVisibility::Public,
             'stock_quantity' => 15,
         ]);
 
@@ -301,6 +304,7 @@ class MarketplaceAuditAndBugFixesTest extends TestCase
             'currency' => 'EGP',
             'condition' => ProductCondition::New,
             'status' => ListingStatus::Active,
+            'visibility' => ListingVisibility::Public,
             'stock_quantity' => 15,
         ]);
 

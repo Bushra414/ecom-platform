@@ -4,38 +4,45 @@ namespace App\Http\Controllers\Merchant;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Merchant\Concerns\HasActiveStore;
+use App\Modules\Catalog\Actions\DetectBrandFromTitle;
 use App\Modules\Catalog\Actions\ProposeProduct;
 use App\Modules\Catalog\Enums\CatalogStatus;
 use App\Modules\Catalog\Models\Brand;
 use App\Modules\Catalog\Models\Category;
-use App\Modules\Catalog\Models\CategoryAttribute;
 use App\Modules\Catalog\Models\Product;
-use App\Modules\Catalog\Models\ProductAttributeValue;
 use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\Catalog\Services\CategoryHierarchyService;
 use App\Modules\Catalog\Services\CategorySpecificationService;
 use App\Modules\Catalog\Services\ColorEngineService;
 use App\Modules\Listings\Actions\CreateListing;
+use App\Modules\Listings\Actions\DuplicateListing;
+use App\Modules\Listings\Actions\UpdateMerchantListing;
 use App\Modules\Listings\Data\CreateListingData;
 use App\Modules\Listings\Enums\ListingStatus;
 use App\Modules\Listings\Enums\ListingVisibility;
 use App\Modules\Listings\Enums\ProductCondition;
 use App\Modules\Listings\Models\Listing;
-use App\Modules\Listings\Services\CopyOnWriteCatalogService;
+use App\Modules\Merchants\Models\Merchant;
 use App\Modules\Stores\Enums\StoreStatus;
-use App\Modules\Stores\Models\Store;
-use App\Modules\Stores\Models\StoreType;
 use App\Services\Images\ImageUploadService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class ProductController extends Controller
 {
     use HasActiveStore;
+
+    public function __construct(
+        private readonly CategoryHierarchyService $hierarchyService,
+        private readonly CategorySpecificationService $specificationService,
+        private readonly ColorEngineService $colorEngineService,
+        private readonly DetectBrandFromTitle $detectBrandFromTitle,
+        private readonly DuplicateListing $duplicateListing,
+        private readonly UpdateMerchantListing $updateMerchantListing,
+    ) {}
 
     public function index(Request $request): View
     {
@@ -97,12 +104,11 @@ class ProductController extends Controller
         $activeStore = $this->getActiveStore($request, $merchant);
         $search = $request->query('q');
 
-        $hierarchyService = app(CategoryHierarchyService::class);
         $allowedCatIds = $activeStore ? $activeStore->getAllowedCategoryIds() : [];
 
         // Build hierarchical allowed category tree and selector list
-        $categoriesTree = $hierarchyService->getAllowedCategoryTree($allowedCatIds);
-        $selectorCategories = $hierarchyService->flattenTreeForSelector($categoriesTree);
+        $categoriesTree = $this->hierarchyService->getAllowedCategoryTree($allowedCatIds);
+        $selectorCategories = $this->hierarchyService->flattenTreeForSelector($categoriesTree);
 
         // Fallback root categories for backward compatibility
         $categoriesQuery = Category::where('is_active', true)->whereNull('parent_id');
@@ -145,100 +151,22 @@ class ProductController extends Controller
 
         $canProposeNew = ($activeStore && $activeStore->isVerified()) || ($merchant && $merchant->verification_status?->isApproved());
 
-        // Duplicate Offer Support
-        $duplicateId = $request->query('duplicate');
-        $duplicateListing = null;
-        $duplicateProduct = null;
-        $duplicateVariant = null;
-        $duplicateRootCategoryId = null;
-        $duplicateSubcategoryId = null;
-        $initialSubcategories = collect();
-        $initialCategoryAttrs = collect();
-        $savedAttributes = [];
-        $duplicateColors = [];
+        $duplicateContext = $merchant
+            ? $this->duplicateListing->buildFormContext($merchant, $request->query('duplicate'))
+            : $this->duplicateListing->buildFormContext($merchant ?? new Merchant, null);
 
-        if (! empty($duplicateId) && $merchant) {
-            $duplicateListing = Listing::where('public_id', $duplicateId)
-                ->where('merchant_id', $merchant->id)
-                ->with([
-                    'variant.product.brand',
-                    'variant.product.primaryCategory.parent',
-                    'variant.product.attributeValues.attribute',
-                    'warranty',
-                ])
-                ->first();
-
-            if ($duplicateListing) {
-                $duplicateProduct = $duplicateListing->variant?->product;
-                $duplicateVariant = $duplicateListing->variant;
-
-                if ($duplicateProduct) {
-                    $primaryCat = $duplicateProduct->primaryCategory;
-                    if ($primaryCat) {
-                        if ($primaryCat->parent_id) {
-                            $duplicateRootCategoryId = $primaryCat->parent_id;
-                            $duplicateSubcategoryId = $primaryCat->id;
-                            $initialSubcategories = Category::where('parent_id', $primaryCat->parent_id)
-                                ->where('is_active', true)
-                                ->orderBy('sort_order')
-                                ->get();
-                        } else {
-                            $duplicateRootCategoryId = $primaryCat->id;
-                            $duplicateSubcategoryId = null;
-                            $initialSubcategories = $primaryCat->children()
-                                ->where('is_active', true)
-                                ->orderBy('sort_order')
-                                ->get();
-                        }
-
-                        $initialCategoryAttrs = $primaryCat->effectiveAttributes()->map(fn ($attr) => [
-                            'id' => $attr->id,
-                            'name' => $attr->name,
-                            'type' => $attr->type->value,
-                            'unit' => $attr->unit,
-                            'is_required' => $attr->is_required,
-                            'default_value' => $attr->default_value,
-                            'options' => $attr->options_json,
-                            'is_inherited' => $attr->category_id !== $primaryCat->id,
-                            'category_id' => $attr->category_id,
-                        ]);
-                    }
-
-                    // Map saved attribute values
-                    foreach ($duplicateProduct->attributeValues as $val) {
-                        $attr = $val->attribute;
-                        if (! $attr) {
-                            continue;
-                        }
-                        if ($attr->type->value === 'boolean') {
-                            $savedAttributes[$attr->id] = $val->value_boolean !== null ? (int) $val->value_boolean : null;
-                        } elseif ($attr->type->value === 'multi_select') {
-                            $savedAttributes[$attr->id] = is_array($val->value_json) ? $val->value_json : [];
-                        } elseif ($attr->type->value === 'range') {
-                            $savedAttributes[$attr->id] = is_array($val->value_json) ? $val->value_json : ['min' => '', 'max' => ''];
-                        } elseif ($attr->type->value === 'measurement' || $attr->type->value === 'number') {
-                            $savedAttributes[$attr->id] = $val->value_number !== null ? (float) $val->value_number : ($val->value_text_en ?: '');
-                        } elseif ($attr->type->value === 'date') {
-                            $savedAttributes[$attr->id] = $val->value_date ? $val->value_date->format('Y-m-d') : ($val->value_text_en ?: '');
-                        } else {
-                            $savedAttributes[$attr->id] = $val->value_text_ar ?: ($val->value_text_en ?: '');
-                        }
-                    }
-
-                    // Duplicate colors
-                    $duplicateColors = $duplicateProduct->colors ?? [];
-                    if (empty($duplicateColors) && ($duplicateVariant?->color_hex || $duplicateVariant?->color_name_ar || $duplicateVariant?->color_name_en)) {
-                        $duplicateColors = [[
-                            'name' => $duplicateVariant->color_name_ar ?: ($duplicateVariant->color_name_en ?: 'Standard Color'),
-                            'hex' => $duplicateVariant->color_hex ?: '#1E293B',
-                        ]];
-                    }
-                }
-            }
-        }
+        $duplicateListing = $duplicateContext['duplicateListing'];
+        $duplicateProduct = $duplicateContext['duplicateProduct'];
+        $duplicateVariant = $duplicateContext['duplicateVariant'];
+        $duplicateRootCategoryId = $duplicateContext['duplicateRootCategoryId'];
+        $duplicateSubcategoryId = $duplicateContext['duplicateSubcategoryId'];
+        $initialSubcategories = $duplicateContext['initialSubcategories'];
+        $initialCategoryAttrs = $duplicateContext['initialCategoryAttrs'];
+        $savedAttributes = $duplicateContext['savedAttributes'];
+        $duplicateColors = $duplicateContext['duplicateColors'];
 
         // Resolve store's default category (e.g. smartphones / mobile phones)
-        $defaultCategory = $this->resolveDefaultCategory($activeStore);
+        $defaultCategory = $this->hierarchyService->resolveDefaultCategoryForStore($activeStore);
         $defaultCategoryId = $defaultCategory?->id;
 
         // Auto-select category if no duplicate product/category was loaded
@@ -247,17 +175,7 @@ class ProductController extends Controller
             $duplicateRootCategoryId = $defaultCategory?->parent_id ?? $defaultCategoryId;
 
             if ($defaultCategory && $initialCategoryAttrs->isEmpty()) {
-                $initialCategoryAttrs = $defaultCategory->effectiveAttributes()->map(fn ($attr) => [
-                    'id' => $attr->id,
-                    'name' => $attr->name,
-                    'type' => $attr->type->value,
-                    'unit' => $attr->unit,
-                    'is_required' => $attr->is_required,
-                    'default_value' => $attr->default_value,
-                    'options' => $attr->options_json,
-                    'is_inherited' => $attr->category_id !== $defaultCategory->id,
-                    'category_id' => $attr->category_id,
-                ]);
+                $initialCategoryAttrs = $this->duplicateListing->formatCategoryAttributes($defaultCategory);
             }
         }
 
@@ -304,9 +222,11 @@ class ProductController extends Controller
     public function duplicate(Request $request, Listing $listing): RedirectResponse
     {
         $merchant = $this->getMerchant($request);
-        if (! $merchant || $listing->merchant_id !== $merchant->id || $listing->status === ListingStatus::Rejected) {
+        if (! $merchant) {
             abort(404, 'Product listing not found.');
         }
+
+        $this->duplicateListing->authorizeForMerchant($merchant, $listing);
 
         return localized_redirect('merchant.products.create', ['duplicate' => $listing->public_id]);
     }
@@ -358,32 +278,7 @@ class ProductController extends Controller
         ]);
 
         // Parse and validate colors array with independent stock
-        $rawColors = $request->input('colors');
-        if (is_string($rawColors)) {
-            $decoded = json_decode($rawColors, true);
-            $rawColors = is_array($decoded) ? $decoded : [];
-        }
-        $colors = [];
-        $totalColorStock = 0;
-        if (is_array($rawColors)) {
-            foreach ($rawColors as $c) {
-                if (is_array($c) && ! empty($c['name']) && ! empty($c['hex'])) {
-                    $hex = strtoupper(trim((string) $c['hex']));
-                    if (preg_match('/^#([A-F0-9]{6}|[A-F0-9]{3})$/', $hex)) {
-                        $stock = isset($c['stock']) ? max(0, (int) $c['stock']) : 0;
-                        $totalColorStock += $stock;
-                        $englishName = self::normalizeColorName($c['name_en'] ?? $c['name'], $hex);
-                        $colors[] = [
-                            'name' => $englishName,
-                            'name_ar' => $englishName,
-                            'name_en' => $englishName,
-                            'hex' => $hex,
-                            'stock' => $stock,
-                        ];
-                    }
-                }
-            }
-        }
+        [$colors, $totalColorStock] = $this->parseColorPayload($request->input('colors'));
 
         if (empty($colors) && ! $request->filled('stock_quantity')) {
             return redirect()->back()
@@ -395,7 +290,7 @@ class ProductController extends Controller
 
         $primaryCategoryId = $request->input('primary_category_id');
         if (empty($primaryCategoryId)) {
-            $defaultCat = $this->resolveDefaultCategory($activeStore);
+            $defaultCat = $this->hierarchyService->resolveDefaultCategoryForStore($activeStore);
             $primaryCategoryId = $defaultCat?->id;
         }
 
@@ -412,10 +307,13 @@ class ProductController extends Controller
                 ->withErrors(['primary_category_id' => __('هذا القسم رئيسي/تجميعي ولا يمكن إضافة منتجات داخله مباشرة. يرجى اختيار تصنيف فرعي محدد.')]);
         }
 
-        $resolvedBrandId = $this->resolveBrand($request->input('brand_id'), $request->input('brand_name'));
+        $resolvedBrandId = $this->detectBrandFromTitle->resolveOrCreate(
+            $request->input('brand_id'),
+            $request->input('brand_name')
+        );
         if (empty($resolvedBrandId)) {
             $combinedTitle = ($request->input('name_en') ?: '').' '.($request->input('name_ar') ?: '');
-            $resolvedBrandId = $this->detectBrandFromTitle($combinedTitle);
+            $resolvedBrandId = $this->detectBrandFromTitle->execute($combinedTitle);
         }
 
         $proposalPayload = [
@@ -432,7 +330,7 @@ class ProductController extends Controller
         ];
         if ($request->has('attributes')) {
             if ($targetCategory) {
-                app(CategorySpecificationService::class)
+                $this->specificationService
                     ->validateAttributesForCategory($targetCategory, (array) $request->input('attributes', []), true);
             }
             $proposalPayload['attributes'] = (array) $request->input('attributes', []);
@@ -767,9 +665,8 @@ class ProductController extends Controller
         }
         $categories = $categoriesQuery->orderBy('sort_order')->get();
 
-        $hierarchyService = app(CategoryHierarchyService::class);
-        $categoriesTree = $hierarchyService->getAllowedCategoryTree($allowedCatIds);
-        $selectorCategories = $hierarchyService->flattenTreeForSelector($categoriesTree);
+        $categoriesTree = $this->hierarchyService->getAllowedCategoryTree($allowedCatIds);
+        $selectorCategories = $this->hierarchyService->flattenTreeForSelector($categoriesTree);
 
         $primaryCategory = $product?->primaryCategory;
         $categoryAttributes = $primaryCategory ? $primaryCategory->effectiveAttributes() : collect();
@@ -783,31 +680,10 @@ class ProductController extends Controller
         }
 
         $isShared = $product ? $product->isSharedAcrossStores($listing->store_id) : false;
-        $presetColors = $this->getColorPresets();
+        $presetColors = $this->colorEngineService->getPresets();
 
         // Saved dynamic attribute values mapped by attribute id
-        $savedAttributes = [];
-        if ($product) {
-            foreach ($product->attributeValues as $val) {
-                $attr = $val->attribute;
-                if (! $attr) {
-                    continue;
-                }
-                if ($attr->type->value === 'boolean') {
-                    $savedAttributes[$attr->id] = $val->value_boolean !== null ? (int) $val->value_boolean : null;
-                } elseif ($attr->type->value === 'multi_select') {
-                    $savedAttributes[$attr->id] = is_array($val->value_json) ? $val->value_json : [];
-                } elseif ($attr->type->value === 'range') {
-                    $savedAttributes[$attr->id] = is_array($val->value_json) ? $val->value_json : ['min' => '', 'max' => ''];
-                } elseif ($attr->type->value === 'measurement' || $attr->type->value === 'number') {
-                    $savedAttributes[$attr->id] = $val->value_number !== null ? (float) $val->value_number : ($val->value_text_en ?: '');
-                } elseif ($attr->type->value === 'date') {
-                    $savedAttributes[$attr->id] = $val->value_date ? $val->value_date->format('Y-m-d') : ($val->value_text_en ?: '');
-                } else {
-                    $savedAttributes[$attr->id] = $val->value_text_ar ?: ($val->value_text_en ?: '');
-                }
-            }
-        }
+        $savedAttributes = $product ? $this->duplicateListing->mapSavedAttributes($product) : [];
 
         // Product Colors: load with independent stock quantities for current store
         $colors = $product?->colors ?? [];
@@ -945,40 +821,12 @@ class ProductController extends Controller
         ]);
 
         // Parse colors with independent stock quantities
-        $rawColors = $request->input('colors');
-        if (is_string($rawColors)) {
-            $decoded = json_decode($rawColors, true);
-            $rawColors = is_array($decoded) ? $decoded : [];
-        }
-        $parsedColors = [];
-        $totalColorStock = 0;
-        if (is_array($rawColors)) {
-            foreach ($rawColors as $c) {
-                if (is_array($c) && ! empty($c['name']) && ! empty($c['hex'])) {
-                    $hex = strtoupper(trim((string) $c['hex']));
-                    if (preg_match('/^#([A-F0-9]{6}|[A-F0-9]{3})$/', $hex)) {
-                        $stock = isset($c['stock']) ? max(0, (int) $c['stock']) : 0;
-                        $totalColorStock += $stock;
-                        $englishName = self::normalizeColorName($c['name_en'] ?? $c['name'], $hex);
-                        $arabicName = ! empty($c['name_ar'])
-                            ? $c['name_ar']
-                            : (preg_match('/[\x{0600}-\x{06FF}]/u', (string) $c['name']) ? $c['name'] : $englishName);
-                        $parsedColors[] = [
-                            'name' => $c['name'] ?? $englishName,
-                            'name_ar' => $arabicName,
-                            'name_en' => $englishName,
-                            'hex' => $hex,
-                            'stock' => $stock,
-                        ];
-                    }
-                }
-            }
-        }
+        [$parsedColors, $totalColorStock] = $this->parseColorPayload($request->input('colors'), true);
         if (empty($parsedColors) && ! empty($validated['color_hex'])) {
             $stock = isset($validated['stock_quantity']) ? max(0, (int) $validated['stock_quantity']) : 0;
             $totalColorStock += $stock;
             $rawName = ! empty($validated['color_name_en']) ? $validated['color_name_en'] : (! empty($validated['color_name_ar']) ? $validated['color_name_ar'] : 'Standard');
-            $englishName = self::normalizeColorName($rawName, $validated['color_hex']);
+            $englishName = ColorEngineService::normalizeColorName($rawName, $validated['color_hex']);
             $parsedColors[] = [
                 'name' => $englishName,
                 'name_ar' => ! empty($validated['color_name_ar']) ? $validated['color_name_ar'] : $englishName,
@@ -992,7 +840,10 @@ class ProductController extends Controller
         $finalStock = ! empty($parsedColors) ? $totalColorStock : (int) ($validated['stock_quantity'] ?? 0);
 
         if ($request->filled('brand_name') || $request->has('brand_id')) {
-            $validated['brand_id'] = $this->resolveBrand($request->input('brand_id'), $request->input('brand_name'));
+            $validated['brand_id'] = $this->detectBrandFromTitle->resolveOrCreate(
+                $request->input('brand_id'),
+                $request->input('brand_name')
+            );
         }
 
         $targetStore = $merchant->stores()->where('id', $validated['store_id'])->first();
@@ -1029,161 +880,21 @@ class ProductController extends Controller
         if ($request->has('attributes')) {
             $specCategory = Category::find($checkCategoryId);
             if ($specCategory) {
-                app(CategorySpecificationService::class)
+                $this->specificationService
                     ->validateAttributesForCategory($specCategory, (array) $request->input('attributes', []), true);
             }
         }
 
-        DB::transaction(function () use ($validated, $listing, $targetStore, $currentProduct, $currentVariant, $request, $merchant, $finalStock): void {
-            $hasProductChanges = $this->hasProductChanges($currentProduct, $validated);
-            $primaryColor = ! empty($validated['parsed_colors']) ? $validated['parsed_colors'][0] : null;
-            $hasColorChanges = ! empty($validated['parsed_colors']) && (
-                json_encode($validated['parsed_colors']) !== json_encode($currentProduct->colors ?? [])
-                || ($primaryColor && $primaryColor['hex'] !== $currentVariant->color_hex)
-            );
-
-            $isShared = $currentProduct->isSharedAcrossStores($listing->store_id);
-
-            // If product details or colors changed on a shared product, perform Copy-on-Write fork
-            if (($hasProductChanges || $hasColorChanges) && $isShared) {
-                app(CopyOnWriteCatalogService::class)->forkSharedProduct(
-                    $currentProduct,
-                    $currentVariant,
-                    $listing,
-                    $targetStore,
-                    $merchant,
-                    $validated,
-                    $finalStock,
-                    $request->user()->id
-                );
-            } else {
-                // Exclusive product - update in place
-                $this->applyProductDetails($currentProduct, $validated);
-
-                if (! empty($validated['attributes'])) {
-                    $this->saveCategoryAttributes($currentProduct, (array) $validated['attributes']);
-                }
-
-                $currentProduct->update([
-                    'colors' => $validated['parsed_colors'],
-                    'color_variant_state' => ! empty($validated['parsed_colors']) ? 'normalized' : 'none',
-                ]);
-
-                if (! empty($validated['parsed_colors'])) {
-                    $activeHexes = [];
-                    $firstColorStock = 0;
-                    foreach ($validated['parsed_colors'] as $idx => $c) {
-                        $hex = $c['hex'];
-                        $activeHexes[] = $hex;
-                        if ($idx === 0) {
-                            $firstColorStock = $c['stock'];
-                        }
-
-                        $existingWithHex = ProductVariant::where('product_id', $currentProduct->id)
-                            ->where('color_hex', $hex)
-                            ->where('id', '!=', $currentVariant->id)
-                            ->first();
-
-                        if ($idx === 0 && $currentVariant && ! $existingWithHex) {
-                            $variant = $currentVariant;
-                            $variant->update([
-                                'color_hex' => $hex,
-                                'color_name_ar' => $c['name_ar'] ?? $c['name'],
-                                'color_name_en' => $c['name_en'] ?? $c['name'],
-                                'status' => 'active',
-                            ]);
-                        } else {
-                            $variant = $existingWithHex ?? ProductVariant::firstOrCreate(
-                                ['product_id' => $currentProduct->id, 'color_hex' => $hex],
-                                [
-                                    'public_id' => (string) Str::ulid(),
-                                    'color_name_ar' => $c['name_ar'] ?? $c['name'],
-                                    'color_name_en' => $c['name_en'] ?? $c['name'],
-                                    'option_signature' => Str::slug($c['name'].'-'.$hex),
-                                    'status' => 'active',
-                                ]
-                            );
-
-                            if (! $variant->wasRecentlyCreated) {
-                                $variant->update([
-                                    'color_name_ar' => $c['name_ar'] ?? $c['name'],
-                                    'color_name_en' => $c['name_en'] ?? $c['name'],
-                                    'status' => 'active',
-                                ]);
-                            }
-                        }
-
-                        $vListing = Listing::firstOrCreate(
-                            ['store_id' => $targetStore->id, 'product_variant_id' => $variant->id],
-                            [
-                                'public_id' => (string) Str::ulid(),
-                                'merchant_id' => $merchant->id,
-                                'seller_sku' => ! empty($validated['seller_sku']) ? ($validated['seller_sku'].'-'.$variant->id) : null,
-                                'price' => $validated['price'],
-                                'compare_at_price' => $validated['compare_at_price'] ?? null,
-                                'currency' => 'EGP',
-                                'condition' => $validated['condition'],
-                                'status' => $validated['status'] ?? $listing->status,
-                                'visibility' => ListingVisibility::Public,
-                                'stock_quantity' => $c['stock'],
-                            ]
-                        );
-
-                        $vListing->update([
-                            'price' => $validated['price'],
-                            'compare_at_price' => $validated['compare_at_price'] ?? null,
-                            'condition' => $validated['condition'],
-                            'stock_quantity' => $c['stock'],
-                            'status' => $validated['status'] ?? $vListing->status,
-                        ]);
-                    }
-
-                    $removedVariants = ProductVariant::where('product_id', $currentProduct->id)
-                        ->whereNotNull('color_hex')
-                        ->whereNotIn('color_hex', $activeHexes)
-                        ->get();
-
-                    foreach ($removedVariants as $rv) {
-                        Listing::where('store_id', $targetStore->id)
-                            ->where('product_variant_id', $rv->id)
-                            ->update([
-                                'stock_quantity' => 0,
-                                'status' => ListingStatus::Paused,
-                            ]);
-                    }
-
-                    $currentVariantHex = $currentVariant->color_hex ? strtoupper($currentVariant->color_hex) : null;
-                    $matchingColor = $currentVariantHex
-                        ? collect($validated['parsed_colors'])->first(fn ($c) => $c['hex'] === $currentVariantHex)
-                        : null;
-
-                    $listing->update([
-                        'store_id' => $targetStore->id,
-                        'price' => $validated['price'],
-                        'compare_at_price' => $validated['compare_at_price'] ?? null,
-                        'stock_quantity' => $matchingColor ? (int) $matchingColor['stock'] : $firstColorStock,
-                        'condition' => $validated['condition'],
-                        'seller_sku' => $validated['seller_sku'] ?? $listing->seller_sku,
-                        'status' => $validated['status'] ?? $listing->status,
-                    ]);
-                } else {
-                    $variantData = [
-                        'gtin' => ! empty($validated['gtin']) ? $validated['gtin'] : null,
-                    ];
-                    $currentVariant->update($variantData);
-
-                    $listing->update([
-                        'store_id' => $targetStore->id,
-                        'price' => $validated['price'],
-                        'compare_at_price' => $validated['compare_at_price'] ?? null,
-                        'stock_quantity' => $finalStock,
-                        'condition' => $validated['condition'],
-                        'seller_sku' => $validated['seller_sku'] ?? $listing->seller_sku,
-                        'status' => $validated['status'] ?? $listing->status,
-                    ]);
-                }
-            }
-        });
+        $this->updateMerchantListing->execute(
+            $listing,
+            $targetStore,
+            $merchant,
+            $currentProduct,
+            $currentVariant,
+            $validated,
+            $finalStock,
+            $request->user()->id
+        );
 
         return localized_redirect('merchant.products.index')
             ->with('success', __('تم تحديث تفاصيل المنتج وعرض السعر بنجاح دون أي تعارض مع المتاجر الأخرى.'));
@@ -1246,289 +957,60 @@ class ProductController extends Controller
     }
 
     /**
-     * Determine if product-level attributes differ from current values.
+     * Parse JSON/array colors payload with normalized English names and summed stock.
      *
-     * @param  array<string, mixed>  $validated
+     * @return array{0: array<int, array<string, mixed>>, 1: int}
      */
-    private function hasProductChanges(Product $product, array $validated): bool
+    private function parseColorPayload(mixed $rawColors, bool $preserveArabicName = false): array
     {
-        if (! empty($validated['name_ar']) && $validated['name_ar'] !== $product->name_ar) {
-            return true;
-        }
-        if (isset($validated['name_en']) && $validated['name_en'] !== $product->name_en) {
-            return true;
-        }
-        if (isset($validated['brand_id']) && (int) $validated['brand_id'] !== (int) $product->brand_id) {
-            return true;
-        }
-        if (isset($validated['model']) && $validated['model'] !== $product->model) {
-            return true;
-        }
-        if (isset($validated['primary_category_id']) && (int) $validated['primary_category_id'] !== (int) $product->primary_category_id) {
-            return true;
-        }
-        if (isset($validated['description_ar']) && $validated['description_ar'] !== $product->description_ar) {
-            return true;
-        }
-        if (isset($validated['parsed_colors']) && json_encode($validated['parsed_colors']) !== json_encode($product->colors ?? [])) {
-            return true;
+        if (is_string($rawColors)) {
+            $decoded = json_decode($rawColors, true);
+            $rawColors = is_array($decoded) ? $decoded : [];
         }
 
-        return ! empty($validated['attributes']);
-    }
+        $colors = [];
+        $totalStock = 0;
 
-    /**
-     * Apply validated product data to the model.
-     *
-     * @param  array<string, mixed>  $validated
-     */
-    private function applyProductDetails(Product $product, array $validated): void
-    {
-        if (! empty($validated['name_ar'])) {
-            $product->name_ar = trim($validated['name_ar']);
+        if (! is_array($rawColors)) {
+            return [$colors, $totalStock];
         }
-        if (array_key_exists('name_en', $validated)) {
-            $product->name_en = ! empty($validated['name_en']) ? trim($validated['name_en']) : null;
-        }
-        if (array_key_exists('brand_id', $validated)) {
-            $product->brand_id = ! empty($validated['brand_id']) ? (int) $validated['brand_id'] : null;
-        }
-        if (array_key_exists('primary_category_id', $validated) && ! empty($validated['primary_category_id'])) {
-            $catId = (int) $validated['primary_category_id'];
-            $product->primary_category_id = $catId;
-            $product->categories()->sync([$catId]);
-        }
-        if (array_key_exists('model', $validated)) {
-            $product->model = ! empty($validated['model']) ? trim($validated['model']) : null;
-        }
-        if (isset($validated['parsed_colors'])) {
-            $product->colors = $validated['parsed_colors'];
-        }
-        if (array_key_exists('description_ar', $validated)) {
-            $product->description_ar = $validated['description_ar'];
-        }
-        if (array_key_exists('description_en', $validated)) {
-            $product->description_en = $validated['description_en'];
-        }
-        $product->save();
-    }
 
-    /**
-     * Helper to save dynamic category attributes.
-     *
-     * @param  array<int, mixed>  $attributes
-     */
-    private function saveCategoryAttributes(Product $product, array $attributes): void
-    {
-        foreach ($attributes as $attrId => $attrValue) {
-            if ($attrValue === null || $attrValue === '') {
+        foreach ($rawColors as $c) {
+            if (! is_array($c) || empty($c['name']) || empty($c['hex'])) {
                 continue;
             }
 
-            $attr = CategoryAttribute::find($attrId);
-            if (! $attr) {
+            $hex = strtoupper(trim((string) $c['hex']));
+            if (! preg_match('/^#([A-F0-9]{6}|[A-F0-9]{3})$/', $hex)) {
                 continue;
             }
 
-            $attrPayload = array_merge(
-                [
-                    'product_id' => $product->id,
-                    'category_attribute_id' => $attr->id,
-                ],
-                $attr->formatValuePayload($attrValue)
-            );
+            $stock = isset($c['stock']) ? max(0, (int) $c['stock']) : 0;
+            $totalStock += $stock;
+            $englishName = ColorEngineService::normalizeColorName($c['name_en'] ?? $c['name'], $hex);
 
-            ProductAttributeValue::updateOrCreate(
-                ['product_id' => $product->id, 'category_attribute_id' => $attr->id],
-                $attrPayload
-            );
-        }
-    }
-
-    /**
-     * Get common retail color presets.
-     *
-     * @return array<int, array{name_ar: string, name_en: string, hex: string}>
-     */
-    private function getColorPresets(): array
-    {
-        return (new ColorEngineService)->getPresets();
-    }
-
-    /**
-     * Resolve brand ID from brand_id or custom brand_name input.
-     */
-    protected function resolveBrand(?string $brandIdInput, ?string $brandNameInput): ?int
-    {
-        $brandName = trim((string) $brandNameInput);
-
-        if (! empty($brandName)) {
-            // Case-insensitive lookup for existing brand
-            $existing = Brand::whereRaw('LOWER(name) = ?', [mb_strtolower($brandName)])->first();
-            if ($existing) {
-                return $existing->id;
-            }
-
-            // Create new brand with unique slug
-            $slugBase = Str::slug($brandName);
-            if (empty($slugBase)) {
-                $slugBase = 'brand-'.Str::lower(Str::random(6));
-            }
-
-            $slug = $slugBase;
-            $counter = 1;
-            while (Brand::where('slug', $slug)->exists()) {
-                $slug = "{$slugBase}-{$counter}";
-                $counter++;
-            }
-
-            $newBrand = Brand::create([
-                'name' => $brandName,
-                'slug' => $slug,
-            ]);
-
-            return $newBrand->id;
-        }
-
-        if (! empty($brandIdInput) && is_numeric($brandIdInput)) {
-            $brand = Brand::find((int) $brandIdInput);
-            if ($brand) {
-                return $brand->id;
+            if ($preserveArabicName) {
+                $arabicName = ! empty($c['name_ar'])
+                    ? $c['name_ar']
+                    : (preg_match('/[\x{0600}-\x{06FF}]/u', (string) $c['name']) ? $c['name'] : $englishName);
+                $colors[] = [
+                    'name' => $c['name'] ?? $englishName,
+                    'name_ar' => $arabicName,
+                    'name_en' => $englishName,
+                    'hex' => $hex,
+                    'stock' => $stock,
+                ];
+            } else {
+                $colors[] = [
+                    'name' => $englishName,
+                    'name_ar' => $englishName,
+                    'name_en' => $englishName,
+                    'hex' => $hex,
+                    'stock' => $stock,
+                ];
             }
         }
 
-        return null;
-    }
-
-    /**
-     * Resolve default category for the active store (e.g. mobile devices subcategory).
-     */
-    protected function resolveDefaultCategory(?Store $activeStore): ?Category
-    {
-        if ($activeStore) {
-            $cat = $activeStore->categories()->wherePivot('is_primary', true)->where('is_assignable', true)->first();
-            if ($cat) {
-                return $cat;
-            }
-
-            $storeType = $activeStore->storeType ?: StoreType::where('slug', 'mobiles-computers')->first();
-            if ($storeType) {
-                // Prefer smartphones or mobile-phones subcategory if assignable
-                $preferred = $storeType->categories()
-                    ->whereIn('slug', ['smartphones', 'mobile-phones'])
-                    ->where('is_assignable', true)
-                    ->orderByRaw("CASE WHEN slug = 'smartphones' THEN 1 WHEN slug = 'mobile-phones' THEN 2 ELSE 3 END")
-                    ->first();
-                if ($preferred) {
-                    return $preferred;
-                }
-
-                // Find any assignable subcategory under storeType
-                $subcat = $storeType->categories()
-                    ->where('is_assignable', true)
-                    ->orderBy('sort_order')
-                    ->first();
-                if ($subcat) {
-                    return $subcat;
-                }
-            }
-
-            $allowedIds = $activeStore->getAllowedCategoryIds();
-            if (! empty($allowedIds)) {
-                $firstAssignable = Category::whereIn('id', $allowedIds)->where('is_assignable', true)->first();
-                if ($firstAssignable) {
-                    return $firstAssignable;
-                }
-            }
-        }
-
-        return Category::where('slug', 'smartphones')->where('is_assignable', true)->first()
-            ?? Category::where('slug', 'mobile-phones')->where('is_assignable', true)->first()
-            ?? Category::where('is_assignable', true)->first();
-    }
-
-    /**
-     * Auto-detect known brand from product title.
-     */
-    protected function detectBrandFromTitle(?string $title): ?int
-    {
-        if (empty($title)) {
-            return null;
-        }
-
-        $titleLower = mb_strtolower($title);
-
-        // Alias mapping for common brands in English and Arabic
-        $aliases = [
-            'iphone' => 'apple',
-            'ipad' => 'apple',
-            'apple' => 'apple',
-            'ايفون' => 'apple',
-            'آيفون' => 'apple',
-            'أبل' => 'apple',
-            'ابل' => 'apple',
-            'ايباد' => 'apple',
-            'أيباد' => 'apple',
-            'galaxy' => 'samsung',
-            'samsung' => 'samsung',
-            'سامسونج' => 'samsung',
-            'جالاكسي' => 'samsung',
-            'جالكسي' => 'samsung',
-            'redmi' => 'xiaomi',
-            'poco' => 'xiaomi',
-            'xiaomi' => 'xiaomi',
-            'شاومي' => 'xiaomi',
-            'ريدمي' => 'xiaomi',
-            'بوكو' => 'xiaomi',
-            'pixel' => 'google',
-            'google' => 'google',
-            'جوجل' => 'google',
-            'بيكسل' => 'google',
-            'anker' => 'anker',
-            'soundcore' => 'anker',
-            'انكر' => 'anker',
-            'أنكر' => 'anker',
-            'realme' => 'realme',
-            'ريلمي' => 'realme',
-            'oppo' => 'oppo',
-            'اوبو' => 'oppo',
-            'أوبو' => 'oppo',
-            'huawei' => 'huawei',
-            'هواوي' => 'huawei',
-            'honor' => 'honor',
-            'هونر' => 'honor',
-        ];
-
-        foreach ($aliases as $keyword => $targetBrand) {
-            if (str_contains($titleLower, $keyword)) {
-                $brand = Brand::whereRaw('LOWER(name) = ?', [$targetBrand])
-                    ->orWhere('slug', $targetBrand)
-                    ->first();
-                if ($brand) {
-                    return $brand->id;
-                }
-            }
-        }
-
-        $brands = Brand::all();
-        foreach ($brands as $brand) {
-            $brandLower = mb_strtolower($brand->name);
-            if (empty($brandLower)) {
-                continue;
-            }
-            if (str_contains($titleLower, $brandLower)) {
-                return $brand->id;
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * Standardize color names to English across all locales.
-     */
-    public static function normalizeColorName(string $name, ?string $hex = null): string
-    {
-        return ColorEngineService::normalizeColorName($name, $hex);
+        return [$colors, $totalStock];
     }
 }

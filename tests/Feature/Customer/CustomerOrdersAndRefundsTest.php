@@ -12,6 +12,7 @@ use App\Modules\Merchants\Actions\CreateMerchant;
 use App\Modules\Merchants\Data\CreateMerchantData;
 use App\Modules\Merchants\Enums\BusinessType;
 use App\Modules\Merchants\Enums\VerificationStatus;
+use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderItem;
 use App\Modules\Orders\Models\RefundRequest;
@@ -95,7 +96,11 @@ class CustomerOrdersAndRefundsTest extends TestCase
         $order = Order::create([
             'customer_id' => $customer->id,
             'order_number' => 'ORD-CUST-'.random_int(1000, 9999),
-            'status' => $status === 'delivered' ? 'completed' : $status,
+            'status' => match ($status) {
+                'delivered' => OrderStatus::Completed,
+                'out_for_delivery' => OrderStatus::Processing,
+                default => $status,
+            },
             'payment_status' => $status === 'delivered' ? 'paid' : 'pending',
             'payment_method' => 'cash_on_delivery',
             'subtotal' => $amount,
@@ -165,7 +170,7 @@ class CustomerOrdersAndRefundsTest extends TestCase
             ->assertRedirect();
 
         $this->assertSame('cancelled', $suborder->fresh()->status);
-        $this->assertSame('cancelled', $order->fresh()->status);
+        $this->assertSame(OrderStatus::Cancelled, $order->fresh()->status);
         $this->assertSame(6, $listing->fresh()->stock_quantity);
         $this->assertDatabaseHas('inventory_movements', [
             'listing_id' => $listing->id,
@@ -229,5 +234,55 @@ class CustomerOrdersAndRefundsTest extends TestCase
                 'reason' => 'other',
             ])
             ->assertSessionHasErrors('suborder');
+    }
+
+    public function test_customer_order_views_prominently_indicate_refund_status(): void
+    {
+        ['customer' => $customer, 'order' => $order, 'suborder' => $suborder] = $this->createOrderFixture('delivered', 750.00);
+
+        $refund = RefundRequest::create([
+            'order_id' => $order->id,
+            'suborder_id' => $suborder->id,
+            'customer_id' => $customer->id,
+            'merchant_id' => $suborder->merchant_id,
+            'reason' => 'defective',
+            'description' => 'Adapter stopped working.',
+            'amount' => $suborder->total_amount,
+            'status' => 'approved',
+        ]);
+
+        $this->actingAs($customer)
+            ->get(route('customer.orders.show', $order->public_id))
+            ->assertOk()
+            ->assertSee('Refund Approved')
+            ->assertSee('Approved Refund')
+            ->assertSee('Net Paid After Refund')
+            ->assertSee('Defective product');
+
+        $this->actingAs($customer)
+            ->get(route('customer.orders.index'))
+            ->assertOk()
+            ->assertSee('Refund Approved');
+
+        $this->actingAs($customer)
+            ->get(route('customer.dashboard'))
+            ->assertOk()
+            ->assertSee('Refund Approved');
+
+        $refund->update(['status' => 'under_review']);
+
+        $this->actingAs($customer)
+            ->get(route('customer.orders.show', $order->public_id))
+            ->assertOk()
+            ->assertSee('Under Admin Review')
+            ->assertSee('Pending Return Claim');
+
+        $refund->update(['status' => 'rejected']);
+
+        $this->actingAs($customer)
+            ->get(route('customer.orders.show', $order->public_id))
+            ->assertOk()
+            ->assertSee('Return Rejected')
+            ->assertSee('Return Claim Rejected');
     }
 }

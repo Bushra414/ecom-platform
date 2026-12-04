@@ -2,6 +2,7 @@
 
 namespace App\Modules\Orders\Http\Resources;
 
+use App\Services\ProductImageResolver;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -34,9 +35,14 @@ class CartResource extends JsonResource
                     'id' => $line['cart_item']->id,
                     'listing_id' => $line['listing']?->public_id,
                     'product_id' => $line['product']?->public_id,
+                    'product_slug' => $line['product']?->slug,
                     'product_name_ar' => $line['product']?->name_ar,
                     'product_name_en' => $line['product']?->name_en,
                     'brand' => $line['product']?->brand?->name,
+                    'image_url' => ProductImageResolver::resolve(
+                        $line['listing']?->media?->first()?->object_key ?? $line['product']?->primary_image_key
+                    ),
+                    'selected_color' => $line['selected_color'],
                     'quantity' => $line['quantity'],
                     'unit_price' => $line['unit_price'],
                     'line_total' => $line['line_total'],

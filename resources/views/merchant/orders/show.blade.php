@@ -94,7 +94,7 @@
                 {{ app()->getLocale() === 'ar' ? 'الإجراء التالي للشحنة:' : 'Next Fulfillment Action:' }}
             </div>
 
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
                 @if($suborder->status === 'pending')
                     <form method="POST" action="{{ route($lp.'merchant.orders.update_status', $suborder) }}">
                         @csrf
@@ -111,14 +111,37 @@
                             ⚙ {{ app()->getLocale() === 'ar' ? 'بدء التجهيز والتغليف' : 'Start Preparation' }}
                         </button>
                     </form>
-                @elseif($suborder->status === 'in_preparation')
+                @elseif(in_array($suborder->status, ['in_preparation', 'preparing'], true))
+                    @php
+                        $nextDispatchStatus = $suborder->fulfillment_type === 'store_pickup' ? 'ready_for_pickup' : 'out_for_delivery';
+                        $nextDispatchLabel = $suborder->fulfillment_type === 'store_pickup'
+                            ? (app()->getLocale() === 'ar' ? 'جاهز للاستلام بالفرع' : 'Mark Ready for Pickup')
+                            : (app()->getLocale() === 'ar' ? 'إرسال مع المندوب' : 'Dispatch for Delivery');
+                    @endphp
                     <form method="POST" action="{{ route($lp.'merchant.orders.update_status', $suborder) }}">
                         @csrf
-                        <input type="hidden" name="status" value="out_for_delivery">
+                        <input type="hidden" name="status" value="{{ $nextDispatchStatus }}">
                         <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold bg-[#E89725] hover:bg-[#d48518] text-[#0E1B2E] transition shadow-sm">
-                            🚚 {{ app()->getLocale() === 'ar' ? 'جاهز للاستلام / إرسال مع المندوب' : 'Dispatch / Ready for Delivery' }}
+                            {{ $nextDispatchLabel }}
                         </button>
                     </form>
+                @endif
+
+                @if(in_array($suborder->status, ['pending', 'confirmed', 'in_preparation', 'preparing'], true))
+                    <details class="inline-block">
+                        <summary class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 cursor-pointer list-none">
+                            {{ app()->getLocale() === 'ar' ? 'إلغاء الشحنة' : 'Cancel Shipment' }}
+                        </summary>
+                        <form method="POST" action="{{ route($lp.'merchant.orders.update_status', $suborder) }}" class="mt-2 p-3 rounded-xl bg-[#0E1B2E] border border-rose-500/30 flex items-center gap-2">
+                            @csrf
+                            <input type="hidden" name="status" value="cancelled">
+                            <input type="text" name="notes" required minlength="3" placeholder="{{ app()->getLocale() === 'ar' ? 'سبب الإلغاء...' : 'Cancellation reason...' }}"
+                                   class="px-3 py-1.5 rounded-lg bg-[#132238] border border-[#1e3557] text-white text-xs outline-none">
+                            <button type="submit" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">
+                                {{ app()->getLocale() === 'ar' ? 'تأكيد' : 'Confirm' }}
+                            </button>
+                        </form>
+                    </details>
                 @endif
             </div>
         </div>
@@ -178,21 +201,55 @@
                         <p class="text-[#8B9EB7] leading-relaxed">{{ $refund->description }}</p>
                     @endif
 
-                    @if($refund->status === 'pending')
-                        <form method="POST" action="{{ route($lp.'merchant.orders.respond_dispute', $refund) }}" class="pt-2 border-t border-[#1e3557] flex items-center gap-3">
+                    @if(!empty($refund->evidence_media))
+                        <div class="space-y-1.5">
+                            <span class="text-[11px] text-[#8B9EB7] block">{{ app()->getLocale() === 'ar' ? 'صور إثبات العميل:' : 'Customer Evidence:' }}</span>
+                            <div class="flex flex-wrap gap-2">
+                                @foreach($refund->evidence_media as $mediaKey)
+                                    @php $evUrl = \App\Services\ProductImageResolver::resolve($mediaKey); @endphp
+                                    <a href="{{ $evUrl }}" target="_blank" rel="noopener" class="block w-16 h-16 rounded-lg overflow-hidden border border-[#1e3557] hover:border-[#E89725]">
+                                        <img src="{{ $evUrl }}" alt="Evidence" class="w-full h-full object-cover">
+                                    </a>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
+
+                    @if($refund->merchant_response === 'pending' && in_array($refund->status, ['pending', 'under_review'], true))
+                        <form method="POST" action="{{ route($lp.'merchant.orders.respond_dispute', $refund) }}" enctype="multipart/form-data" class="pt-3 border-t border-[#1e3557] space-y-3">
                             @csrf
                             <input type="text" name="notes" placeholder="{{ app()->getLocale() === 'ar' ? 'ملاحظات الرد أو سبب الاعتراض...' : 'Response notes or contest evidence...' }}"
-                                   class="flex-1 px-3 py-2 rounded-xl bg-[#132238] border border-[#1e3557] text-white text-xs outline-none">
-                            <button type="submit" name="response" value="accepted" class="px-4 py-2 rounded-xl font-bold bg-emerald-500 hover:bg-emerald-600 text-white transition">
-                                {{ app()->getLocale() === 'ar' ? 'قبول المرتجع' : 'Accept Refund' }}
-                            </button>
-                            <button type="submit" name="response" value="contested" class="px-4 py-2 rounded-xl font-bold bg-rose-500 hover:bg-rose-600 text-white transition">
-                                {{ app()->getLocale() === 'ar' ? 'الاعتراض والتحكيم' : 'Contest Claim' }}
-                            </button>
+                                   class="w-full px-3 py-2 rounded-xl bg-[#132238] border border-[#1e3557] text-white text-xs outline-none">
+                            <div class="flex flex-wrap items-center justify-between gap-3">
+                                <div class="flex flex-wrap items-center gap-4">
+                                    <label class="text-[11px] text-[#8B9EB7] flex items-center gap-2">
+                                        <span>{{ app()->getLocale() === 'ar' ? 'إرفاق صور (اختياري):' : 'Counter-evidence (optional):' }}</span>
+                                        <input type="file" name="merchant_evidence[]" multiple accept="image/*" class="text-[11px] text-[#8B9EB7]">
+                                    </label>
+                                    <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer">
+                                        <input type="checkbox" name="restock_items" value="1" class="rounded bg-[#132238] border-[#1e3557] text-[#E89725]">
+                                        <span>{{ app()->getLocale() === 'ar' ? 'إرجاع الكمية للمخزون عند القبول' : 'Restock returned items if accepted' }}</span>
+                                    </label>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <button type="submit" name="response" value="accepted" class="px-4 py-2 rounded-xl font-bold bg-emerald-500 hover:bg-emerald-600 text-white transition">
+                                        {{ app()->getLocale() === 'ar' ? 'قبول المرتجع' : 'Accept Refund' }}
+                                    </button>
+                                    <button type="submit" name="response" value="contested" class="px-4 py-2 rounded-xl font-bold bg-rose-500 hover:bg-rose-600 text-white transition">
+                                        {{ app()->getLocale() === 'ar' ? 'الاعتراض والتحكيم' : 'Contest Claim' }}
+                                    </button>
+                                </div>
+                            </div>
                         </form>
                     @else
-                        <div class="pt-2 border-t border-[#1e3557] text-[11px] text-[#8B9EB7]">
-                            {{ app()->getLocale() === 'ar' ? 'حالة النزاع:' : 'Dispute Status:' }} <strong class="text-white">{{ $refund->status }}</strong> ({{ $refund->merchant_response }})
+                        <div class="pt-2 border-t border-[#1e3557] text-[11px] text-[#8B9EB7] space-y-1">
+                            <div>{{ app()->getLocale() === 'ar' ? 'حالة النزاع:' : 'Dispute Status:' }} <strong class="text-white">{{ $refund->status }}</strong> ({{ $refund->merchant_response }})</div>
+                            @if($refund->merchant_notes)
+                                <div>{{ app()->getLocale() === 'ar' ? 'رد المتجر:' : 'Merchant Note:' }} <span class="text-white">{{ $refund->merchant_notes }}</span></div>
+                            @endif
+                            @if($refund->admin_notes)
+                                <div>{{ app()->getLocale() === 'ar' ? 'قرار الإدارة:' : 'Admin Decision:' }} <span class="text-emerald-400">{{ $refund->admin_notes }}</span></div>
+                            @endif
                         </div>
                     @endif
                 </div>

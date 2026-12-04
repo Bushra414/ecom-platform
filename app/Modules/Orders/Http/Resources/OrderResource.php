@@ -19,7 +19,7 @@ class OrderResource extends JsonResource
         return [
             'id' => $this->public_id,
             'order_number' => $this->order_number,
-            'status' => $this->status,
+            'status' => $this->status?->value ?? $this->status,
             'status_label' => $this->statusLabel(),
             'payment_status' => $this->payment_status,
             'payment_method' => $this->payment_method,

@@ -11,33 +11,49 @@ use App\Modules\Catalog\Http\Resources\CategoryResource;
 use App\Modules\Catalog\Http\Resources\ProductResource;
 use App\Modules\Catalog\Models\Brand;
 use App\Modules\Catalog\Models\Category;
+use App\Modules\Catalog\Services\CatalogMetadataService;
+use App\Modules\Catalog\Services\StoreCatalogService;
 use App\Modules\Merchants\Enums\MerchantStatus;
 use App\Modules\Merchants\Models\Merchant;
+use App\Support\Traits\PaginationMeta;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 class CatalogController extends Controller
 {
+    use PaginationMeta;
+
     /**
      * Search the canonical product catalog.
      */
-    public function search(Request $request, SearchCatalog $action): JsonResponse
+    public function search(Request $request, SearchCatalog $action, CatalogMetadataService $metadataService): JsonResponse
     {
+        $categoryId = $request->filled('category_id') ? (int) $request->input('category_id') : null;
+        $categorySlug = $request->filled('category') ? trim((string) $request->input('category')) : null;
+        $sort = $request->filled('sort') ? trim((string) $request->input('sort')) : null;
+        $brand = $request->filled('brand') ? trim((string) $request->input('brand')) : null;
+        $inStockOnly = $request->boolean('in_stock');
+
         $paginator = $action->execute(
             query: $request->input('q'),
-            categoryId: $request->filled('category_id') ? (int) $request->input('category_id') : null,
+            categoryId: $categoryId,
             brandId: $request->filled('brand_id') ? (int) $request->input('brand_id') : null,
-            perPage: min((int) $request->input('per_page', 15), 50)
+            perPage: min((int) $request->input('per_page', 15), 50),
+            categorySlug: $categorySlug,
+            sort: $sort,
+            inStockOnly: $inStockOnly,
+            brand: $brand
+        );
+
+        $meta = array_merge(
+            $this->paginationMeta($paginator),
+            $metadataService->forSearchCategory($categoryId, $categorySlug)
         );
 
         return response()->json([
             'data' => ProductResource::collection($paginator->items()),
-            'meta' => [
-                'current_page' => $paginator->currentPage(),
-                'last_page' => $paginator->lastPage(),
-                'per_page' => $paginator->perPage(),
-                'total' => $paginator->total(),
-            ],
+            'meta' => $meta,
             'message' => 'Catalog search results retrieved successfully.',
         ]);
     }
@@ -48,15 +64,35 @@ class CatalogController extends Controller
     public function categories(Request $request): JsonResponse
     {
         $tree = $request->boolean('tree', true);
+        $cacheKey = $tree ? 'api_categories_tree_v2' : 'api_categories_flat_v2';
 
-        $categories = Category::query()
-            ->where('is_active', true)
-            ->when($tree, fn ($q) => $q->whereNull('parent_id')->with('children'))
-            ->orderBy('sort_order')
-            ->get();
+        $data = Cache::remember($cacheKey, 3600, function () use ($tree, $request): array {
+            $categories = Category::query()
+                ->where('is_active', true)
+                ->where('is_nav_visible', true)
+                ->orderBy('sort_order')
+                ->get();
+
+            if ($tree) {
+                $grouped = $categories->groupBy('parent_id');
+
+                $attachChildren = function ($items) use (&$attachChildren, $grouped) {
+                    return $items->map(function (Category $category) use (&$attachChildren, $grouped): Category {
+                        $children = $attachChildren($grouped->get($category->id, collect()));
+                        $category->setRelation('children', $children);
+
+                        return $category;
+                    })->values();
+                };
+
+                $categories = $attachChildren($grouped->get(null, collect()));
+            }
+
+            return CategoryResource::collection($categories)->resolve($request);
+        });
 
         return response()->json([
-            'data' => CategoryResource::collection($categories),
+            'data' => $data,
             'message' => 'Categories retrieved successfully.',
         ]);
     }
@@ -71,6 +107,22 @@ class CatalogController extends Controller
         return response()->json([
             'data' => BrandResource::collection($brands),
             'message' => 'Brands retrieved successfully.',
+        ]);
+    }
+
+    /**
+     * Search suggestions with popular tracking for mobile search autocomplete.
+     */
+    public function suggestions(Request $request, StoreCatalogService $catalogService): JsonResponse
+    {
+        $q = trim((string) $request->input('q', ''));
+        if (mb_strlen($q) > 100) {
+            $q = mb_substr($q, 0, 100);
+        }
+
+        return response()->json([
+            'data' => $catalogService->getSuggestions($q),
+            'message' => 'Search suggestions retrieved successfully.',
         ]);
     }
 

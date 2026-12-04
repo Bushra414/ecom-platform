@@ -3,11 +3,16 @@
     $lp = $isAr ? 'ar.' : '';
     $listings = $categoryListings ?? collect();
 
+    $womensImgKey = \Illuminate\Support\Facades\Schema::hasTable('categories')
+        ? (\App\Modules\Catalog\Models\Category::where('slug', 'womens-clothing')->value('image_key') ?: 'categories/womens-clothing.jpg')
+        : 'categories/womens-clothing.jpg';
+    $womensImg = \App\Services\ProductImageResolver::resolve($womensImgKey);
+
     $womensEdits = [
-        ['en' => 'Dresses & Jumpsuits', 'ar' => 'فساتين وأوفرول', 'q' => 'dress', 'img' => asset('images/shaabyati-logo.svg')],
-        ['en' => 'Abayas & Modest Wear', 'ar' => 'عبايات وأزياء محتشمة', 'q' => 'abaya', 'img' => asset('images/shaabyati-logo.svg')],
-        ['en' => 'Blouses & Knitwear', 'ar' => 'بلوزات وتريكو', 'q' => 'blouse', 'img' => asset('images/shaabyati-logo.svg')],
-        ['en' => 'Shoes & Handbags', 'ar' => 'أحذية وحقائب', 'q' => 'bag', 'img' => asset('images/shaabyati-logo.svg')],
+        ['en' => 'Dresses & Jumpsuits', 'ar' => 'فساتين وأوفرول', 'q' => 'dress', 'img' => $womensImg],
+        ['en' => 'Abayas & Modest Wear', 'ar' => 'عبايات وأزياء محتشمة', 'q' => 'abaya', 'img' => $womensImg],
+        ['en' => 'Blouses & Knitwear', 'ar' => 'بلوزات وتريكو', 'q' => 'blouse', 'img' => $womensImg],
+        ['en' => 'Shoes & Handbags', 'ar' => 'أحذية وحقائب', 'q' => 'bag', 'img' => $womensImg],
     ];
 @endphp
 
@@ -34,7 +39,7 @@
             <!-- Left Tall Editorial Card -->
             <a href="{{ route($lp.'categories.subcategory', ['category' => 'fashion-clothing', 'subcategory' => 'womens-clothing']) }}"
                class="lg:col-span-5 relative rounded-2xl overflow-hidden min-h-[230px] sm:min-h-[280px] lg:min-h-[320px] group border border-outline-variant/30">
-                <img src="{{ asset('images/shaabyati-logo.svg') }}"
+                <img src="{{ $womensImg }}"
                      alt="{{ __("Women's Editorial") }}"
                      class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
                 <div class="absolute inset-0 bg-gradient-to-t from-primary/90 via-primary/25 to-transparent flex flex-col justify-end p-6 text-white">

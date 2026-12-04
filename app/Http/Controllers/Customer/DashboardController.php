@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Customer;
 use App\Http\Controllers\Controller;
 use App\Modules\Catalog\Models\ProductReview;
 use App\Modules\Catalog\Models\Wishlist;
+use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Services\CustomerAddressService;
 use Illuminate\Contracts\View\View;
@@ -25,7 +26,7 @@ class DashboardController extends Controller
 
         $orders = Order::query()
             ->ownedBy($user)
-            ->with(['suborders.store.market', 'items'])
+            ->with(['suborders.store.market', 'items', 'refundRequests'])
             ->latest('id')
             ->take(5)
             ->get();
@@ -35,11 +36,11 @@ class DashboardController extends Controller
         $ordersCount = Order::query()->ownedBy($user)->count();
         $activeOrdersCount = Order::query()
             ->ownedBy($user)
-            ->whereNotIn('status', ['completed', 'cancelled'])
+            ->whereNotIn('status', [OrderStatus::Completed->value, OrderStatus::Cancelled->value])
             ->count();
         $totalSpent = round((float) Order::query()
             ->ownedBy($user)
-            ->where('status', '!=', 'cancelled')
+            ->where('status', '!=', OrderStatus::Cancelled->value)
             ->sum('total_amount'), 2);
         $wishlistCount = Wishlist::query()->ownedBy($user)->count();
         $reviewsCount = ProductReview::query()->ownedBy($user)->count();

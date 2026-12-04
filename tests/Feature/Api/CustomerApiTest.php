@@ -7,6 +7,7 @@ use App\Modules\Catalog\Enums\CatalogStatus;
 use App\Modules\Catalog\Models\Category;
 use App\Modules\Catalog\Models\Product;
 use App\Modules\Catalog\Models\ProductVariant;
+use App\Modules\Listings\Enums\ListingVisibility;
 use App\Modules\Listings\Models\Listing;
 use App\Modules\Merchants\Actions\CreateMerchant;
 use App\Modules\Merchants\Data\CreateMerchantData;
@@ -17,6 +18,7 @@ use App\Modules\Orders\Models\OrderItem;
 use App\Modules\Orders\Models\Suborder;
 use App\Modules\Stores\Actions\CreateStore;
 use App\Modules\Stores\Data\CreateStoreData;
+use App\Modules\Stores\Enums\StoreStatus;
 use App\Modules\Stores\Enums\StoreVerificationStatus;
 use App\Modules\Stores\Models\Governorate;
 use App\Modules\Stores\Models\Market;
@@ -67,7 +69,10 @@ class CustomerApiTest extends TestCase
             nameEn: 'Tech Hub',
             addressText: 'Abdel Aziz'
         ));
-        $store->update(['verification_status' => StoreVerificationStatus::Verified]);
+        $store->update([
+            'status' => StoreStatus::Active,
+            'verification_status' => StoreVerificationStatus::Verified,
+        ]);
 
         $category = Category::query()->where('slug', 'mobile-phones')->firstOrFail();
         $product = Product::create([
@@ -89,6 +94,7 @@ class CustomerApiTest extends TestCase
             'stock_quantity' => 10,
             'condition' => 'new',
             'status' => 'active',
+            'visibility' => ListingVisibility::Public,
         ]);
 
         return compact('customer', 'store', 'product', 'variant', 'listing');

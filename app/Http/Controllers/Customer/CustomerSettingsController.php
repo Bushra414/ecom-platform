@@ -40,7 +40,8 @@ class CustomerSettingsController extends Controller
         $user = $request->user();
 
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
+            'first_name' => ['required', 'string', 'max:120'],
+            'last_name' => ['nullable', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
             'phone' => [
                 'required',
@@ -64,7 +65,8 @@ class CustomerSettingsController extends Controller
             }
         }
 
-        $user->name = $validated['name'];
+        $user->first_name = $validated['first_name'];
+        $user->last_name = (string) ($validated['last_name'] ?? '');
 
         if ($validated['email'] !== $user->email) {
             $user->email = $validated['email'];

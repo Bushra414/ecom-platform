@@ -4,6 +4,8 @@ namespace App\Modules\Stores\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Stores\Actions\RequestMarketAddition;
+use App\Modules\Stores\Enums\StoreStatus;
+use App\Modules\Stores\Enums\StoreVerificationStatus;
 use App\Modules\Stores\Http\Requests\MarketAdditionRequestForm;
 use App\Modules\Stores\Http\Resources\MarketResource;
 use App\Modules\Stores\Models\Market;
@@ -20,7 +22,13 @@ class MarketController extends Controller
         $status = $request->input('status', 'active');
 
         $markets = Market::query()
+            ->with('city')
+            ->withCount(['stores' => function ($q): void {
+                $q->where('status', StoreStatus::Active)
+                    ->where('verification_status', StoreVerificationStatus::Verified);
+            }])
             ->when($status !== 'all', fn ($q) => $q->where('status', $status))
+            ->orderByDesc('stores_count')
             ->orderBy('name_ar')
             ->get();
 

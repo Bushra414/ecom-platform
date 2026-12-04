@@ -3,6 +3,7 @@
 namespace App\Modules\Stores\Http\Resources;
 
 use App\Modules\Stores\Models\Market;
+use App\Services\ProductImageResolver;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -29,6 +30,10 @@ class MarketResource extends JsonResource
             'longitude' => $this->longitude,
             'boundary_coordinates' => $this->boundary_coordinates,
             'banner_image_key' => $this->banner_image_key,
+            'image_url' => ProductImageResolver::resolveDistrictImage($this->banner_image_key, $this->slug),
+            'city_ar' => $this->whenLoaded('city', fn () => $this->city?->name_ar, 'القاهرة'),
+            'city_en' => $this->whenLoaded('city', fn () => $this->city?->name_en ?? $this->city?->name_ar, 'Cairo'),
+            'stores_count' => $this->whenCounted('stores'),
             'opening_hours_note' => $this->opening_hours_note,
         ];
     }

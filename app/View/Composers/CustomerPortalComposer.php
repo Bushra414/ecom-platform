@@ -4,6 +4,7 @@ namespace App\View\Composers;
 
 use App\Modules\Catalog\Models\ProductReview;
 use App\Modules\Catalog\Models\Wishlist;
+use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Models\CustomerAddress;
 use App\Modules\Orders\Models\Order;
 use Illuminate\Support\Facades\Auth;
@@ -35,14 +36,14 @@ class CustomerPortalComposer
             $activeOrdersCount = Schema::hasTable('orders')
                 ? Order::query()
                     ->where('customer_id', $user->id)
-                    ->whereNotIn('status', ['completed', 'cancelled'])
+                    ->whereNotIn('status', [OrderStatus::Completed->value, OrderStatus::Cancelled->value])
                     ->count()
                 : 0;
 
             $totalSpent = Schema::hasTable('orders')
                 ? (float) Order::query()
                     ->where('customer_id', $user->id)
-                    ->where('status', '!=', 'cancelled')
+                    ->where('status', '!=', OrderStatus::Cancelled->value)
                     ->sum('total_amount')
                 : 0.0;
 

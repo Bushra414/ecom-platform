@@ -22,7 +22,7 @@ class StoreAddressRequest extends FormRequest
             'title' => ['required', 'string', 'max:64'],
             'recipient_name' => ['required', 'string', 'max:255'],
             'phone' => ['required', 'string', 'regex:/^(\+?20|0)?1[0125][0-9]{8}$/'],
-            'governorate_id' => ['required', 'integer', 'exists:governorates,id'],
+            'governorate_id' => ['nullable', 'required_without:latitude', 'integer', 'exists:governorates,id'],
             'city_id' => ['nullable', 'integer', 'exists:cities,id'],
             'street_address' => ['required', 'string', 'max:500'],
             'building_no' => ['nullable', 'string', 'max:32'],
@@ -50,7 +50,7 @@ class StoreAddressRequest extends FormRequest
                 $cityId = $this->input('city_id');
                 $governorateId = $this->integer('governorate_id');
 
-                if ($cityId !== null && $cityId !== '') {
+                if (! empty($governorateId) && $cityId !== null && $cityId !== '') {
                     $belongs = City::query()
                         ->where('id', (int) $cityId)
                         ->where('governorate_id', $governorateId)

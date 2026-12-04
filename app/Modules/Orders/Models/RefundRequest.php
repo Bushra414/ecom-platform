@@ -81,4 +81,64 @@ class RefundRequest extends Model
     {
         return $this->belongsTo(User::class, 'reviewed_by');
     }
+
+    /**
+     * Get the localized label for the refund request status.
+     */
+    public function statusLabel(?string $locale = null): string
+    {
+        $isAr = ($locale ?? app()->getLocale()) === 'ar';
+
+        return match ($this->status) {
+            'pending' => $isAr ? 'بانتظار مراجعة المتجر' : 'Pending Merchant Review',
+            'under_review' => $isAr ? 'قيد مراجعة الإدارة' : 'Under Admin Review',
+            'approved' => $isAr ? 'تمت الموافقة على الاسترجاع' : 'Refund Approved',
+            'rejected' => $isAr ? 'تم رفض الاسترجاع' : 'Return Rejected',
+            default => ucfirst(str_replace('_', ' ', (string) $this->status)),
+        };
+    }
+
+    /**
+     * Get the Tailwind badge classes for the refund request status.
+     */
+    public function statusBadgeClasses(): string
+    {
+        return match ($this->status) {
+            'approved' => 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40',
+            'under_review' => 'bg-sky-500/15 text-sky-300 border-sky-500/40',
+            'rejected' => 'bg-rose-500/15 text-rose-300 border-rose-500/40',
+            default => 'bg-amber-500/15 text-amber-300 border-amber-500/40',
+        };
+    }
+
+    /**
+     * Get the Material Symbols icon name for the refund request status.
+     */
+    public function statusIcon(): string
+    {
+        return match ($this->status) {
+            'approved' => 'assignment_turned_in',
+            'under_review' => 'gavel',
+            'rejected' => 'highlight_off',
+            default => 'assignment_return',
+        };
+    }
+
+    /**
+     * Get the localized label for the return/refund reason.
+     */
+    public function reasonLabel(?string $locale = null): string
+    {
+        $isAr = ($locale ?? app()->getLocale()) === 'ar';
+
+        return match ($this->reason) {
+            'defective' => $isAr ? 'عيب صناعة / المنتج لا يعمل' : 'Defective product',
+            'wrong_item' => $isAr ? 'وصل منتج مختلف' : 'Wrong item received',
+            'not_as_described' => $isAr ? 'غير مطابق للمواصفات' : 'Not as described',
+            'damaged_in_transit' => $isAr ? 'تلف أثناء الشحن' : 'Damaged in transit',
+            'missing_parts' => $isAr ? 'نقص في الملحقات' : 'Missing parts',
+            'other' => $isAr ? 'أخرى' : 'Other',
+            default => ucfirst(str_replace('_', ' ', (string) $this->reason)),
+        };
+    }
 }

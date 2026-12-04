@@ -123,10 +123,40 @@ class Suborder extends Model
             return false;
         }
 
+        if ($this->remainingRefundableAmount() <= 0.0) {
+            return false;
+        }
+
         $windowDays = (int) config('storefront.return_window_days', 14);
-        $referenceDate = $this->delivery_otp_verified_at ?? $this->updated_at ?? $this->created_at;
+        $referenceDate = $this->delivery_otp_verified_at;
+
+        if ($referenceDate === null) {
+            $deliveredEvent = $this->relationLoaded('statusHistory')
+                ? $this->statusHistory->first(fn ($h) => in_array($h->to_status, ['delivered', 'completed'], true))
+                : $this->statusHistory()->whereIn('to_status', ['delivered', 'completed'])->first();
+
+            $referenceDate = $deliveredEvent?->created_at ?? $this->created_at;
+        }
 
         return $referenceDate !== null && $referenceDate->copy()->addDays($windowDays)->isFuture();
+    }
+
+    public function remainingRefundableAmount(): float
+    {
+        $approvedTotal = $this->relationLoaded('refundRequests')
+            ? (float) $this->refundRequests->where('status', 'approved')->sum('amount')
+            : (float) $this->refundRequests()->where('status', 'approved')->sum('amount');
+
+        return max(0.0, round((float) $this->total_amount - $approvedTotal, 4));
+    }
+
+    public function hasOpenRefundClaim(): bool
+    {
+        if ($this->relationLoaded('refundRequests')) {
+            return $this->refundRequests->whereIn('status', ['pending', 'under_review'])->isNotEmpty();
+        }
+
+        return $this->refundRequests()->whereIn('status', ['pending', 'under_review'])->exists();
     }
 
     public function generateDeliveryOtp(): string

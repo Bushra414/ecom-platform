@@ -12,6 +12,7 @@ use App\Modules\Orders\Models\PlatformCommissionConfig;
 use App\Modules\Orders\Models\RefundRequest;
 use App\Modules\Orders\Models\Suborder;
 use App\Modules\Orders\Models\SuborderStatusHistory;
+use App\Notifications\SuborderStatusUpdated;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -36,9 +37,45 @@ class OrderFulfillmentService
                 return $suborder->fresh(['statusHistory', 'financialLedgers', 'store', 'order']);
             }
 
-            if (in_array($oldStatus, ['cancelled', 'refunded', 'delivered', 'completed'], true)) {
+            if (in_array($oldStatus, ['cancelled', 'rejected', 'refunded', 'delivered', 'completed'], true)) {
                 throw ValidationException::withMessages([
                     'status' => ["Cannot transition suborder from terminal status '{$oldStatus}' to '{$newStatus}'."],
+                ]);
+            }
+
+            if ($newStatus === 'ready_for_pickup' && $suborder->fulfillment_type !== 'store_pickup') {
+                throw ValidationException::withMessages([
+                    'status' => ['Ready for pickup is only valid for store pickup shipments.'],
+                ]);
+            }
+
+            if (in_array($newStatus, ['out_for_delivery', 'handed_to_courier'], true) && $suborder->fulfillment_type === 'store_pickup') {
+                throw ValidationException::withMessages([
+                    'status' => ['Out for delivery is not valid for store pickup shipments. Use ready_for_pickup instead.'],
+                ]);
+            }
+
+            $stageRank = [
+                'pending' => 0,
+                'confirmed' => 1,
+                'in_preparation' => 2,
+                'preparing' => 2,
+                'ready_for_pickup' => 3,
+                'handed_to_courier' => 3,
+                'out_for_delivery' => 3,
+                'delivered' => 4,
+                'completed' => 4,
+            ];
+
+            if (isset($stageRank[$oldStatus], $stageRank[$newStatus]) && $stageRank[$newStatus] < $stageRank[$oldStatus]) {
+                throw ValidationException::withMessages([
+                    'status' => ["Cannot revert suborder from '{$oldStatus}' back to '{$newStatus}'."],
+                ]);
+            }
+
+            if ($newStatus === 'cancelled' && $actorType !== 'admin' && ($stageRank[$oldStatus] ?? 0) >= 3) {
+                throw ValidationException::withMessages([
+                    'status' => ['Cannot cancel shipment after dispatch or readiness for pickup.'],
                 ]);
             }
 
@@ -107,7 +144,17 @@ class OrderFulfillmentService
 
             $suborder->order?->recalculateStatusFromSuborders();
 
-            return $suborder->fresh(['statusHistory', 'financialLedgers', 'store', 'order']);
+            $freshSuborder = $suborder->fresh(['statusHistory', 'financialLedgers', 'store', 'order']);
+
+            DB::afterCommit(function () use ($suborder, $oldStatus, $newStatus): void {
+                $notifiableSuborder = $suborder->fresh(['order.customer', 'store']);
+                $customer = $notifiableSuborder?->order?->customer;
+                if ($notifiableSuborder !== null && $customer !== null) {
+                    $customer->notify(new SuborderStatusUpdated($notifiableSuborder, $oldStatus, $newStatus));
+                }
+            });
+
+            return $freshSuborder;
         });
     }
 
@@ -250,14 +297,25 @@ class OrderFulfillmentService
 
     /**
      * Handle Merchant Response to Customer Refund/Dispute Claim.
+     *
+     * @param  array<int, string>|null  $evidenceMedia
      */
     public function respondToDispute(
         RefundRequest $refundRequest,
         string $response, // 'accepted' | 'contested'
         ?string $notes = null,
-        ?array $evidenceMedia = null
+        ?array $evidenceMedia = null,
+        ?User $actor = null,
+        bool $restockItems = false,
+        ?string $ipAddress = null
     ): RefundRequest {
-        return DB::transaction(function () use ($refundRequest, $response, $notes, $evidenceMedia): RefundRequest {
+        if (! in_array($response, ['accepted', 'contested'], true)) {
+            throw ValidationException::withMessages([
+                'response' => ['Invalid dispute response.'],
+            ]);
+        }
+
+        return DB::transaction(function () use ($refundRequest, $response, $notes, $evidenceMedia, $actor, $restockItems, $ipAddress): RefundRequest {
             $refundRequest = RefundRequest::query()->whereKey($refundRequest->id)->lockForUpdate()->firstOrFail();
 
             if ($refundRequest->merchant_response !== 'pending' || in_array($refundRequest->status, ['approved', 'rejected'], true)) {
@@ -271,20 +329,173 @@ class OrderFulfillmentService
                 'merchant_notes' => $notes,
                 'merchant_evidence_media' => $evidenceMedia,
                 'contested_at' => ($response === 'contested') ? now() : null,
+                'status' => $response === 'accepted' ? 'approved' : 'under_review',
+                'reviewed_at' => $response === 'accepted' ? now() : null,
             ]);
 
-            if ($response === 'accepted') {
-                $refundRequest->update(['status' => 'approved', 'reviewed_at' => now()]);
+            $suborder = $refundRequest->suborder()->lockForUpdate()->first();
 
-                // Create reversing ledger entries if order was previously completed
-                $suborder = $refundRequest->suborder;
+            if ($response === 'contested') {
+                if ($suborder && in_array($suborder->status, ['delivered', 'completed'], true)) {
+                    $this->transitionDisputedSuborder($suborder, 'disputed', $actor, 'merchant', $notes ?: 'Merchant contested customer return claim.', $ipAddress);
+                }
+            } else {
                 if ($suborder) {
-                    $this->reverseCommissionForRefund($refundRequest, $suborder);
+                    $this->finalizeApprovedRefund($refundRequest, $suborder, $actor, 'merchant', $restockItems, $ipAddress);
                 }
             }
 
             return $refundRequest->fresh(['suborder', 'merchant']);
         });
+    }
+
+    /**
+     * Admin arbitration decision on a refund / return claim.
+     */
+    public function adminDecideRefund(
+        RefundRequest $refundRequest,
+        User $admin,
+        string $decision, // 'under_review' | 'approved' | 'rejected'
+        ?string $adminNotes = null,
+        bool $restockItems = false,
+        ?string $ipAddress = null
+    ): RefundRequest {
+        if (! in_array($decision, ['under_review', 'approved', 'rejected'], true)) {
+            throw ValidationException::withMessages([
+                'decision' => ['Invalid refund arbitration decision.'],
+            ]);
+        }
+
+        return DB::transaction(function () use ($refundRequest, $admin, $decision, $adminNotes, $restockItems, $ipAddress): RefundRequest {
+            $refundRequest = RefundRequest::query()->whereKey($refundRequest->id)->lockForUpdate()->firstOrFail();
+
+            if (in_array($refundRequest->status, ['approved', 'rejected'], true)) {
+                throw ValidationException::withMessages([
+                    'refund' => ['This refund request has already been finalized.'],
+                ]);
+            }
+
+            $refundRequest->update([
+                'status' => $decision,
+                'admin_notes' => $adminNotes ?: $refundRequest->admin_notes,
+                'reviewed_by' => $admin->id,
+                'reviewed_at' => $decision === 'under_review' ? null : now(),
+            ]);
+
+            $suborder = $refundRequest->suborder()->lockForUpdate()->first();
+
+            if ($suborder) {
+                if ($decision === 'under_review') {
+                    if (in_array($suborder->status, ['delivered', 'completed'], true)) {
+                        $this->transitionDisputedSuborder($suborder, 'disputed', $admin, 'admin', $adminNotes ?: 'Refund claim moved under admin review.', $ipAddress);
+                    }
+                } elseif ($decision === 'approved') {
+                    $this->finalizeApprovedRefund($refundRequest, $suborder, $admin, 'admin', $restockItems, $ipAddress);
+                } elseif ($decision === 'rejected' && $suborder->status === 'disputed') {
+                    $this->transitionDisputedSuborder($suborder, 'delivered', $admin, 'admin', $adminNotes ?: 'Refund claim rejected by platform admin.', $ipAddress);
+                }
+            }
+
+            return $refundRequest->fresh(['suborder', 'merchant', 'reviewer']);
+        });
+    }
+
+    protected function finalizeApprovedRefund(
+        RefundRequest $refundRequest,
+        Suborder $suborder,
+        ?User $actor,
+        string $actorType,
+        bool $restockItems,
+        ?string $ipAddress
+    ): void {
+        $this->reverseCommissionForRefund($refundRequest, $suborder);
+
+        if ($restockItems && $suborder->status !== 'cancelled') {
+            $suborder->loadMissing('items');
+            foreach ($suborder->items as $item) {
+                if ($item->listing_id === null) {
+                    continue;
+                }
+                $listing = Listing::query()->whereKey($item->listing_id)->lockForUpdate()->first();
+                if ($listing !== null) {
+                    $before = (int) $listing->stock_quantity;
+                    $after = $before + (int) $item->quantity;
+                    $listing->update(['stock_quantity' => $after]);
+
+                    InventoryMovement::create([
+                        'listing_id' => $listing->id,
+                        'store_id' => $suborder->store_id,
+                        'merchant_id' => $suborder->merchant_id,
+                        'user_id' => $actor?->id,
+                        'change_type' => 'return',
+                        'quantity_before' => $before,
+                        'quantity_delta' => (int) $item->quantity,
+                        'quantity_after' => $after,
+                        'reason' => "Returned stock restocked for refund {$refundRequest->public_id}",
+                        'reference_id' => $refundRequest->public_id,
+                        'reference_type' => RefundRequest::class,
+                    ]);
+                }
+            }
+        }
+
+        if ($suborder->status === 'cancelled') {
+            return;
+        }
+
+        $approvedSum = (float) RefundRequest::query()
+            ->where('suborder_id', $suborder->id)
+            ->where('status', 'approved')
+            ->sum('amount');
+
+        if ($approvedSum >= ((float) $suborder->total_amount - 0.01)) {
+            $this->transitionDisputedSuborder(
+                $suborder,
+                'refunded',
+                $actor,
+                $actorType,
+                "Full refund approved ({$refundRequest->public_id}).",
+                $ipAddress
+            );
+        } elseif ($suborder->status === 'disputed') {
+            $this->transitionDisputedSuborder(
+                $suborder,
+                'delivered',
+                $actor,
+                $actorType,
+                "Partial refund approved ({$refundRequest->public_id}).",
+                $ipAddress
+            );
+        }
+    }
+
+    protected function transitionDisputedSuborder(
+        Suborder $suborder,
+        string $toStatus,
+        ?User $actor,
+        string $actorType,
+        string $notes,
+        ?string $ipAddress
+    ): void {
+        $fromStatus = $suborder->status;
+        if ($fromStatus === $toStatus) {
+            return;
+        }
+
+        $suborder->update(['status' => $toStatus]);
+
+        SuborderStatusHistory::create([
+            'suborder_id' => $suborder->id,
+            'from_status' => $fromStatus,
+            'to_status' => $toStatus,
+            'actor_id' => $actor?->id,
+            'actor_type' => $actorType,
+            'notes' => $notes,
+            'ip_address' => $ipAddress,
+            'created_at' => now(),
+        ]);
+
+        $suborder->order?->recalculateStatusFromSuborders();
     }
 
     /**

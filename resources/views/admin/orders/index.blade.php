@@ -21,6 +21,16 @@
                 {{ app()->getLocale() === 'ar' ? 'إدارة الطلبات المجمعة وتوزيع الشحنات على متاجر الشوارع التجارية.' : 'Platform-wide order oversight, multi-merchant suborders, and delivery exceptions.' }}
             </p>
         </div>
+
+        <form method="GET" action="{{ route((app()->getLocale() === 'ar' ? 'ar.' : '').'admin.orders.index') }}" class="flex items-center gap-2">
+            <input type="hidden" name="status" value="{{ $status }}">
+            <input type="text" name="search" value="{{ $search ?? '' }}"
+                   placeholder="{{ app()->getLocale() === 'ar' ? 'بحث برقم الطلب أو العميل...' : 'Search order #, suborder #, customer...' }}"
+                   class="px-3.5 py-2 rounded-xl bg-[#132238] border border-[#1e3557] text-xs text-white placeholder-[#5D7290] focus:border-[#E89725] outline-none w-60">
+            <button type="submit" class="px-3.5 py-2 rounded-xl bg-[#E89725] text-[#0E1B2E] text-xs font-bold">
+                {{ app()->getLocale() === 'ar' ? 'بحث' : 'Search' }}
+            </button>
+        </form>
     </div>
 
     <!-- Status Filter Tabs -->
@@ -48,13 +58,16 @@
                     <th class="px-5 py-3.5 font-semibold">{{ app()->getLocale() === 'ar' ? 'الإجمالي' : 'Total' }}</th>
                     <th class="px-5 py-3.5 font-semibold">{{ app()->getLocale() === 'ar' ? 'الدفع' : 'Payment' }}</th>
                     <th class="px-5 py-3.5 font-semibold">{{ app()->getLocale() === 'ar' ? 'الحالة' : 'Status' }}</th>
-                    <th class="px-5 py-3.5 font-semibold text-right">{{ app()->getLocale() === 'ar' ? 'التاريخ' : 'Date' }}</th>
+                    <th class="px-5 py-3.5 font-semibold">{{ app()->getLocale() === 'ar' ? 'التاريخ' : 'Date' }}</th>
+                    <th class="px-5 py-3.5 font-semibold text-right">{{ app()->getLocale() === 'ar' ? 'تفاصيل' : 'Details' }}</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-[#1e3557] text-white">
                 @forelse($orders as $order)
                     <tr class="hover:bg-[#182a45]/50 transition">
-                        <td class="px-5 py-4 font-mono font-bold text-[#E89725]">{{ $order->order_number }}</td>
+                        <td class="px-5 py-4 font-mono font-bold text-[#E89725]">
+                            <a href="{{ route($lp.'admin.orders.show', $order) }}" class="hover:underline">{{ $order->order_number }}</a>
+                        </td>
                         <td class="px-5 py-4">
                             <div class="font-bold">{{ $order->customer?->name ?? 'Guest' }}</div>
                             <div class="text-[11px] text-[#8B9EB7]">{{ $order->customer?->phone }}</div>
@@ -64,22 +77,27 @@
                                 {{ $order->suborders->count() }} {{ app()->getLocale() === 'ar' ? 'متاجر' : 'stores' }}
                             </span>
                         </td>
-                        <td class="px-5 py-4 font-bold">{{ number_format($order->total_amount, 2) }} EGP</td>
+                        <td class="px-5 py-4 font-bold">{{ number_format($order->total_amount, 2) }} {{ $order->currency ?? config('storefront.currency', 'EGP') }}</td>
                         <td class="px-5 py-4">
-                            <span class="px-2 py-0.5 rounded text-[11px] font-semibold {{ $order->payment_status === 'paid' ? 'bg-emerald-500/10 text-emerald-400' : 'bg-[#E89725]/10 text-[#E89725]' }}">
+                            <span class="px-2 py-0.5 rounded text-[11px] font-semibold {{ $order->payment_status === 'paid' ? 'bg-emerald-500/10 text-emerald-400' : ($order->payment_status === 'refunded' ? 'bg-purple-500/10 text-purple-300' : 'bg-[#E89725]/10 text-[#E89725]') }}">
                                 {{ $order->payment_status }} ({{ $order->payment_method }})
                             </span>
                         </td>
                         <td class="px-5 py-4">
                             <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#1e3557] text-white">
-                                {{ $order->status }}
+                                {{ $order->status instanceof \BackedEnum ? $order->status->value : $order->status }}
                             </span>
                         </td>
-                        <td class="px-5 py-4 text-right text-[#8B9EB7]">{{ $order->created_at->format('Y-m-d H:i') }}</td>
+                        <td class="px-5 py-4 text-[#8B9EB7]">{{ $order->created_at->format('Y-m-d H:i') }}</td>
+                        <td class="px-5 py-4 text-right">
+                            <a href="{{ route($lp.'admin.orders.show', $order) }}" class="px-3 py-1.5 rounded-lg bg-[#182a45] hover:bg-[#1e3557] text-white font-semibold">
+                                {{ app()->getLocale() === 'ar' ? 'عرض' : 'Inspect' }}
+                            </a>
+                        </td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="7" class="px-5 py-12 text-center text-[#8B9EB7]">
+                        <td colspan="8" class="px-5 py-12 text-center text-[#8B9EB7]">
                             {{ app()->getLocale() === 'ar' ? 'لا توجد طلبات مسجلة في هذا القسم.' : 'No orders recorded in this section.' }}
                         </td>
                     </tr>

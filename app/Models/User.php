@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Modules\Catalog\Models\ProductReview;
 use App\Modules\Catalog\Models\Wishlist;
+use App\Modules\Identity\Models\UserDevice;
 use App\Modules\Merchants\Models\Merchant;
 use App\Modules\Merchants\Models\MerchantMember;
 use App\Modules\Orders\Models\Cart;
@@ -28,6 +29,8 @@ class User extends Authenticatable implements MustVerifyEmail
     use HasApiTokens, HasFactory, HasRoles, Notifiable;
 
     protected $fillable = [
+        'first_name',
+        'last_name',
         'name',
         'email',
         'phone',
@@ -192,6 +195,28 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * Get the registered FCM devices for the user.
+     */
+    public function devices(): HasMany
+    {
+        return $this->hasMany(UserDevice::class);
+    }
+
+    /**
+     * Route notifications for the FCM channel.
+     *
+     * @return array<int, string>
+     */
+    public function routeNotificationForFcm(): array
+    {
+        return $this->devices()
+            ->pluck('token')
+            ->filter()
+            ->values()
+            ->all();
+    }
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
@@ -204,5 +229,23 @@ class User extends Authenticatable implements MustVerifyEmail
             'password_hash' => 'hashed',
             'preferences' => 'array',
         ];
+    }
+
+    /**
+     * Virtual full name backed by first_name and last_name columns.
+     */
+    protected function name(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): string => trim(($this->first_name ?? '').' '.($this->last_name ?? '')),
+            set: function (mixed $value): array {
+                $parts = preg_split('/\s+/', trim((string) $value), 2) ?: [];
+
+                return [
+                    'first_name' => $parts[0] ?? '',
+                    'last_name' => $parts[1] ?? '',
+                ];
+            },
+        );
     }
 }

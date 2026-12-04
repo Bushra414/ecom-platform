@@ -63,6 +63,15 @@
                         <span class="px-2 py-0.5 rounded text-[11px] font-medium border {{ $order->statusBadgeClasses() }}">
                             {{ $order->statusLabel() }}
                         </span>
+                        @if($refundBadge = $order->refundSummaryBadge())
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold border {{ $refundBadge['badge_classes'] }}">
+                                <span class="material-symbols-outlined text-[13px]">{{ $refundBadge['icon'] }}</span>
+                                <span>{{ $refundBadge['label'] }}</span>
+                                @if(in_array($refundBadge['status'], ['approved', 'pending', 'under_review'], true))
+                                    <span class="font-mono">· {{ number_format($refundBadge['amount'], 2) }} {{ $order->currency ?? 'EGP' }}</span>
+                                @endif
+                            </span>
+                        @endif
                         <span class="text-xs text-[#5D7290]">{{ $order->created_at?->format('M d, Y · h:i A') }}</span>
                     </div>
 
