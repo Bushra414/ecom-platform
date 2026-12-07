@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Customer\AddressController;
+use App\Http\Controllers\Customer\CustomerNegotiationController;
 use App\Http\Controllers\Customer\CustomerOrderController;
 use App\Http\Controllers\Customer\CustomerSettingsController;
 use App\Http\Controllers\Customer\DashboardController;
@@ -52,6 +53,19 @@ Route::prefix('reviews')->name('reviews.')->group(function (): void {
     Route::get('/', [ReviewController::class, 'index'])->name('index');
     Route::post('/', [ReviewController::class, 'store'])->name('store');
     Route::delete('/{review}', [ReviewController::class, 'destroy'])->name('destroy');
+});
+
+// Customer Conversations & Negotiations
+Route::prefix('negotiations')->name('negotiations.')->group(function (): void {
+    Route::get('/', [CustomerNegotiationController::class, 'index'])->name('index');
+    Route::post('/', [CustomerNegotiationController::class, 'store'])->name('store');
+    Route::get('/{negotiation}', [CustomerNegotiationController::class, 'show'])->name('show');
+    Route::post('/{negotiation}/messages', [CustomerNegotiationController::class, 'postMessage'])->name('messages.store');
+    Route::post('/{negotiation}/offers', [CustomerNegotiationController::class, 'submitOffer'])->name('offers.store');
+    Route::post('/{negotiation}/accept', [CustomerNegotiationController::class, 'accept'])->name('accept');
+    Route::post('/{negotiation}/reject', [CustomerNegotiationController::class, 'reject'])->name('reject');
+    Route::post('/{negotiation}/cancel', [CustomerNegotiationController::class, 'cancel'])->name('cancel');
+    Route::post('/{negotiation}/add-to-cart', [CustomerNegotiationController::class, 'addToCart'])->name('add_to_cart');
 });
 
 // Customer Account Settings (C-21)

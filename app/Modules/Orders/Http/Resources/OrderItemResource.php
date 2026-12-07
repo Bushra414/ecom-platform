@@ -25,6 +25,11 @@ class OrderItemResource extends JsonResource
             ? $listing->variant?->product?->primary_image_url
             : null;
 
+        $hasReview = $this->relationLoaded('reviews') && $this->reviews->isNotEmpty();
+        $firstReview = $hasReview ? $this->reviews->first() : null;
+        $suborder = $this->relationLoaded('suborder') ? $this->suborder : null;
+        $canReview = $suborder !== null && $suborder->isDelivered() && ! $hasReview;
+
         return [
             'id' => $this->id,
             'listing_id' => $this->whenLoaded('listing', fn () => $this->listing?->public_id),
@@ -38,6 +43,15 @@ class OrderItemResource extends JsonResource
             'unit_price' => (float) $this->unit_price,
             'quantity' => $this->quantity,
             'total_price' => (float) $this->total_price,
+            'pricing_source' => $this->pricing_source ?? 'catalog',
+            'reviewed' => $hasReview,
+            'can_review' => $canReview,
+            'review' => $firstReview ? [
+                'id' => $firstReview->public_id,
+                'rating' => $firstReview->rating,
+                'title' => $firstReview->title,
+                'comment' => $firstReview->comment,
+            ] : null,
         ];
     }
 }

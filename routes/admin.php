@@ -1,10 +1,17 @@
 <?php
 
+use App\Http\Controllers\Admin\AdminAuditLogController;
 use App\Http\Controllers\Admin\AdminAuthController;
+use App\Http\Controllers\Admin\AdminFinanceController;
+use App\Http\Controllers\Admin\AdminMerchantController;
+use App\Http\Controllers\Admin\AdminMfaController;
 use App\Http\Controllers\Admin\AdminOrderController;
 use App\Http\Controllers\Admin\AdminRefundController;
+use App\Http\Controllers\Admin\AdminReportController;
 use App\Http\Controllers\Admin\AdminSettingsController;
 use App\Http\Controllers\Admin\AdminSettlementController;
+use App\Http\Controllers\Admin\AdminStoreController;
+use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\Admin\CatalogProposalController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DeliveryMatchingController;
@@ -47,8 +54,32 @@ Route::get('/', function (Request $request) {
 })->name('index');
 
 // Protected operational console (Unauthenticated visitors, customers, and merchants receive 404)
-Route::middleware('admin.access')->group(function (): void {
+Route::middleware(['admin.access', 'admin.mfa'])->group(function (): void {
+    // Admin TOTP MFA
+    Route::prefix('mfa')->name('mfa.')->group(function (): void {
+        Route::get('/setup', [AdminMfaController::class, 'setup'])->name('setup');
+        Route::post('/setup', [AdminMfaController::class, 'enable'])->name('enable');
+        Route::get('/challenge', [AdminMfaController::class, 'challenge'])->name('challenge');
+        Route::post('/challenge', [AdminMfaController::class, 'verify'])->name('verify')->middleware('throttle:10,1');
+    });
+
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    // Merchant & Store Oversight
+    Route::prefix('merchants')->name('merchants.')->group(function (): void {
+        Route::get('/', [AdminMerchantController::class, 'index'])->name('index');
+        Route::get('/{merchant}/overview', [AdminMerchantController::class, 'show'])->name('show');
+        Route::post('/{merchant}/suspend', [AdminMerchantController::class, 'suspend'])->name('suspend');
+        Route::post('/{merchant}/reactivate', [AdminMerchantController::class, 'reactivate'])->name('reactivate');
+    });
+
+    Route::prefix('stores')->name('stores.')->group(function (): void {
+        Route::get('/', [AdminStoreController::class, 'index'])->name('index');
+        Route::get('/{store}', [AdminStoreController::class, 'show'])->name('show');
+        Route::post('/{store}/suspend', [AdminStoreController::class, 'suspend'])->name('suspend');
+        Route::post('/{store}/reactivate', [AdminStoreController::class, 'reactivate'])->name('reactivate');
+        Route::post('/{store}/disable-listings', [AdminStoreController::class, 'disableListings'])->name('disable-listings');
+    });
 
     // Shortcut /admin/products to approval queue
     Route::get('/products', function () {
@@ -111,6 +142,9 @@ Route::middleware('admin.access')->group(function (): void {
         Route::post('/{driver}/reject', [DriverController::class, 'reject'])->name('reject');
         Route::post('/{driver}/suspend', [DriverController::class, 'suspend'])->name('suspend');
         Route::post('/{driver}/reactivate', [DriverController::class, 'reactivate'])->name('reactivate');
+        Route::post('/{driver}/availability', [DriverController::class, 'updateAvailability'])->name('availability');
+        Route::post('/{driver}/transactions/{transaction}/adjust', [DriverController::class, 'adjustTransaction'])->name('transactions.adjust');
+        Route::post('/{driver}/reconcile', [DriverController::class, 'reconcile'])->name('reconcile');
         Route::post('/{driver}/vehicles', [DriverVehicleController::class, 'store'])->name('vehicles.store');
     });
 
@@ -136,6 +170,7 @@ Route::middleware('admin.access')->group(function (): void {
     // Delivery Operations, Pricing Engine & Proximity Matching (DEL-04, DEL-05)
     Route::prefix('delivery')->name('delivery.')->group(function (): void {
         Route::get('/', [DeliveryOverviewController::class, 'index'])->name('overview');
+        Route::match(['get', 'post'], '/customer-simulator', [DeliveryPricingController::class, 'customerSimulator'])->name('customer-simulator');
 
         // Delivery Pricing Engine Configuration
         Route::prefix('pricing')->name('pricing.')->group(function (): void {
@@ -160,8 +195,16 @@ Route::middleware('admin.access')->group(function (): void {
         });
     });
 
-    // Catalog Product Proposals (ADM-08)
-    Route::get('/catalog-proposals', [CatalogProposalController::class, 'index'])->name('catalog_proposals.index');
+    // Catalog Product Proposals & Canonical Merge (ADM-08)
+    Route::prefix('catalog-proposals')->name('catalog_proposals.')->group(function (): void {
+        Route::get('/', [CatalogProposalController::class, 'index'])->name('index');
+        Route::get('/merge', [CatalogProposalController::class, 'mergeForm'])->name('merge');
+        Route::post('/merge', [CatalogProposalController::class, 'mergeExecute'])->name('merge.execute');
+        Route::get('/{proposal}', [CatalogProposalController::class, 'show'])->name('show');
+        Route::post('/{proposal}/approve-new', [CatalogProposalController::class, 'approveNew'])->name('approve-new');
+        Route::post('/{proposal}/match-existing', [CatalogProposalController::class, 'matchExisting'])->name('match-existing');
+        Route::post('/{proposal}/reject', [CatalogProposalController::class, 'reject'])->name('reject');
+    });
 
     // Centralized Taxonomy & Classification Management (Store Types, Categories, Attributes, Customer Filters)
     Route::prefix('taxonomy')->name('taxonomy.')->group(function (): void {
@@ -204,8 +247,50 @@ Route::middleware('admin.access')->group(function (): void {
     Route::post('/refunds/{refundRequest}/decision', [AdminRefundController::class, 'decide'])->name('refunds.decide');
 
     // Merchant Settlements & Payouts (ADM-15)
-    Route::get('/settlements', [AdminSettlementController::class, 'index'])->name('settlements.index');
+    Route::prefix('settlements')->name('settlements.')->group(function (): void {
+        Route::get('/', [AdminSettlementController::class, 'index'])->name('index');
+        Route::get('/export', [AdminSettlementController::class, 'exportCsv'])->name('export');
+        Route::match(['get', 'post'], '/preview', [AdminSettlementController::class, 'preview'])->name('preview');
+        Route::post('/', [AdminSettlementController::class, 'store'])->name('store');
+        Route::get('/{settlement}', [AdminSettlementController::class, 'show'])->name('show');
+        Route::post('/{settlement}/approve', [AdminSettlementController::class, 'approve'])->name('approve');
+        Route::post('/{settlement}/reject', [AdminSettlementController::class, 'reject'])->name('reject');
+        Route::post('/{settlement}/record-payment', [AdminSettlementController::class, 'recordPayment'])->name('record-payment');
+        Route::post('/{settlement}/reconcile', [AdminSettlementController::class, 'reconcile'])->name('reconcile');
+    });
 
-    // Platform Settings & Governance (ADM-20)
-    Route::get('/settings', [AdminSettingsController::class, 'index'])->name('settings.index');
+    // Financial Overview & Statements
+    Route::prefix('finance')->name('finance.')->group(function (): void {
+        Route::get('/', [AdminFinanceController::class, 'overview'])->name('overview');
+        Route::get('/merchant-statement', [AdminFinanceController::class, 'merchantStatement'])->name('merchant-statement');
+        Route::get('/delivery-statement', [AdminFinanceController::class, 'deliveryStatement'])->name('delivery-statement');
+        Route::get('/export', [AdminFinanceController::class, 'exportCsv'])->name('export');
+    });
+
+    // Analytics & Operational Reports
+    Route::prefix('reports')->name('reports.')->group(function (): void {
+        Route::get('/', [AdminReportController::class, 'index'])->name('index');
+        Route::get('/export', [AdminReportController::class, 'exportCsv'])->name('export');
+    });
+
+    // Platform Settings & Subsidy Rules (ADM-20)
+    Route::prefix('settings')->name('settings.')->group(function (): void {
+        Route::get('/', [AdminSettingsController::class, 'index'])->name('index');
+        Route::post('/marketplace', [AdminSettingsController::class, 'updateMarketplace'])->name('marketplace.update');
+        Route::post('/delivery', [AdminSettingsController::class, 'updateDelivery'])->name('delivery.update');
+        Route::post('/driver-vehicle', [AdminSettingsController::class, 'updateDriverVehicle'])->name('driver-vehicle.update');
+        Route::post('/subsidies', [AdminSettingsController::class, 'storeSubsidyRule'])->name('subsidies.store');
+        Route::put('/subsidies/{rule}', [AdminSettingsController::class, 'updateSubsidyRule'])->name('subsidies.update');
+        Route::post('/subsidies/{rule}/toggle', [AdminSettingsController::class, 'toggleSubsidyRule'])->name('subsidies.toggle');
+        Route::delete('/subsidies/{rule}', [AdminSettingsController::class, 'destroySubsidyRule'])->name('subsidies.destroy');
+    });
+
+    // Administrative Audit Logs (Immutable)
+    Route::get('/audit-logs', [AdminAuditLogController::class, 'index'])->name('audit_logs.index');
+
+    // Administrator Management
+    Route::prefix('users')->name('users.')->group(function (): void {
+        Route::get('/', [AdminUserController::class, 'index'])->name('index');
+        Route::post('/{adminUser}/roles', [AdminUserController::class, 'updateRoles'])->name('roles.update');
+    });
 });

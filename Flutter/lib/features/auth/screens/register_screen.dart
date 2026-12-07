@@ -31,6 +31,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _confirmPasswordController = TextEditingController();
   bool _obscurePassword = true;
   bool _obscureConfirm = true;
+  bool _inAppOrders = true;
+  bool _emailUpdates = false;
+  bool _inAppDeals = false;
 
   @override
   void initState() {
@@ -91,12 +94,22 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     ref.read(authProvider.notifier).clearErrors();
     if (!_formKey.currentState!.validate()) return;
 
+    final fullName = _nameController.text.trim();
+    final parts = fullName.split(RegExp(r'\s+'));
+    final firstName = parts.isNotEmpty ? parts.first : fullName;
+    final lastName = parts.length > 1 ? parts.sublist(1).join(' ') : '';
+
     final success = await ref.read(authProvider.notifier).register(
-          name: _nameController.text,
+          name: fullName,
+          firstName: firstName,
+          lastName: lastName,
           email: _emailController.text,
           phone: _phoneController.text,
           password: _passwordController.text,
           passwordConfirmation: _confirmPasswordController.text,
+          inAppOrders: _inAppOrders,
+          emailUpdates: _emailUpdates,
+          inAppDeals: _inAppDeals,
         );
 
     if (success && mounted) {
@@ -367,7 +380,66 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                         return null;
                       },
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 16),
+
+                    Container(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: isDark
+                              ? AppColors.borderDark
+                              : AppColors.borderLight,
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          CheckboxListTile(
+                            dense: true,
+                            contentPadding:
+                                const EdgeInsets.symmetric(horizontal: 10),
+                            title: Text(
+                              locale.languageCode == 'ar'
+                                  ? 'إشعارات الطلبات والاستلام داخل التطبيق'
+                                  : 'Order & Pickup In-App Updates',
+                              style: const TextStyle(fontSize: 12.5),
+                            ),
+                            value: _inAppOrders,
+                            onChanged: (v) =>
+                                setState(() => _inAppOrders = v ?? true),
+                          ),
+                          CheckboxListTile(
+                            dense: true,
+                            contentPadding:
+                                const EdgeInsets.symmetric(horizontal: 10),
+                            title: Text(
+                              locale.languageCode == 'ar'
+                                  ? 'ملخصات البريد الإلكتروني وتأكيد الطلب'
+                                  : 'Email Order Receipts & Updates',
+                              style: const TextStyle(fontSize: 12.5),
+                            ),
+                            value: _emailUpdates,
+                            onChanged: (v) =>
+                                setState(() => _emailUpdates = v ?? false),
+                          ),
+                          CheckboxListTile(
+                            dense: true,
+                            contentPadding:
+                                const EdgeInsets.symmetric(horizontal: 10),
+                            title: Text(
+                              locale.languageCode == 'ar'
+                                  ? 'عروض الشوارع التجارية والتخفيضات'
+                                  : 'Street Deals & Promotions',
+                              style: const TextStyle(fontSize: 12.5),
+                            ),
+                            value: _inAppDeals,
+                            onChanged: (v) =>
+                                setState(() => _inAppDeals = v ?? false),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 20),
 
                     ElevatedButton(
                       onPressed: isLoading ? null : _submit,

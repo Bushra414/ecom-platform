@@ -14,7 +14,14 @@ class AdminRefundController extends Controller
     public function index(Request $request): View
     {
         $status = $request->query('status', 'all');
-        $query = RefundRequest::query()->with(['order', 'suborder.items', 'customer', 'merchant', 'reviewer']);
+        $query = RefundRequest::query()->with([
+            'order',
+            'suborder.items',
+            'suborder.negotiations' => fn ($q) => $q->withTrashed(),
+            'customer',
+            'merchant',
+            'reviewer',
+        ]);
 
         if ($status !== 'all') {
             $query->where('status', $status);

@@ -62,6 +62,13 @@ class AdminOrderController extends Controller
             'suborders.statusHistory.actor',
             'suborders.refundRequests.customer',
             'suborders.deliveryPriceEstimate',
+            'suborders.negotiations' => fn ($q) => $q->withTrashed()->with([
+                'offers.sender:id,public_id,first_name,last_name',
+                'messages.sender:id,public_id,first_name,last_name',
+                'messages.attachedOrder',
+                'messages.attachedSuborder',
+                'messages.attachedListing.variant.product',
+            ]),
         ]);
 
         return view('admin.orders.show', compact('order'));

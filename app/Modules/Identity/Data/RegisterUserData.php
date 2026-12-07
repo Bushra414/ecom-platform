@@ -7,6 +7,8 @@ use Illuminate\Http\Request;
 readonly class RegisterUserData
 {
     public function __construct(
+        public string $firstName,
+        public string $lastName,
         public string $name,
         public ?string $email,
         public ?string $phone,
@@ -24,16 +26,29 @@ readonly class RegisterUserData
             $role = 'merchant';
         }
 
+        $rawName = trim((string) $request->validated('name'));
+        $firstName = trim((string) ($request->validated('first_name') ?? ''));
+        $lastName = trim((string) ($request->validated('last_name') ?? ''));
+
+        if ($firstName === '' && $rawName !== '') {
+            $parts = preg_split('/\s+/', $rawName, 2) ?: [];
+            $firstName = $parts[0] ?? '';
+            if ($lastName === '') {
+                $lastName = $parts[1] ?? '';
+            }
+        }
+
         $notifications = [
             'in_app_orders' => $request->has('in_app_orders') ? $request->boolean('in_app_orders') : true,
+            'email_updates' => $request->has('email_updates') ? $request->boolean('email_updates') : true,
             'sms_delivery' => $request->has('sms_delivery') ? $request->boolean('sms_delivery') : true,
             'in_app_deals' => $request->boolean('in_app_deals'),
-            'email_invoices' => true,
-            'price_drop_alerts' => true,
         ];
 
         return new self(
-            name: (string) $request->validated('name'),
+            firstName: $firstName,
+            lastName: $lastName,
+            name: trim($firstName.' '.$lastName) ?: $rawName,
             email: $request->validated('email') ? strtolower(trim((string) $request->validated('email'))) : null,
             phone: $request->validated('phone') ? trim((string) $request->validated('phone')) : null,
             password: (string) $request->validated('password'),

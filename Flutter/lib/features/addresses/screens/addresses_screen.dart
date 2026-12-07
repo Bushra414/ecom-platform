@@ -33,23 +33,27 @@ class CustomerAddressItem {
     required this.isDefault,
   });
 
-  factory CustomerAddressItem.fromJson(Map<String, dynamic> json) {
-    final rawCity = json['city'];
-    final cityName = rawCity is Map<String, dynamic>
-        ? (rawCity['name_en'] as String? ?? rawCity['name_ar'] as String? ?? '')
-        : (rawCity as String? ?? '');
+  factory CustomerAddressItem.fromJson(Map<String, dynamic> json,
+      {bool isAr = false}) {
+    String pickLocalized(dynamic raw) {
+      if (raw is Map<String, dynamic>) {
+        final ar = (raw['name_ar'] as String? ?? '').trim();
+        final en = (raw['name_en'] as String? ?? '').trim();
+        return isAr ? (ar.isNotEmpty ? ar : en) : (en.isNotEmpty ? en : ar);
+      }
+      return (raw as String? ?? '').trim();
+    }
 
-    final rawGov = json['governorate'];
-    final govName = rawGov is Map<String, dynamic>
-        ? (rawGov['name_en'] as String? ?? rawGov['name_ar'] as String? ?? '')
-        : '';
+    final cityName = pickLocalized(json['city']);
+    final govName = pickLocalized(json['governorate']);
 
     final locationParts = [
       if (cityName.isNotEmpty) cityName,
       if (govName.isNotEmpty && govName != cityName) govName,
     ];
-    final locationFallback =
-        locationParts.isNotEmpty ? locationParts.join(' - ') : 'Egypt';
+    final locationFallback = locationParts.isNotEmpty
+        ? locationParts.join(' - ')
+        : (isAr ? 'مصر' : 'Egypt');
 
     return CustomerAddressItem(
       id: (json['id'] as num?)?.toInt() ?? 0,
@@ -79,13 +83,14 @@ class CustomerAddressItem {
 final addressesListProvider =
     FutureProvider<List<CustomerAddressItem>>((ref) async {
   final auth = ref.watch(authProvider);
+  final isAr = ref.watch(localeProvider).languageCode == 'ar';
   if (!auth.isAuthenticated) return const [];
   try {
     final res = await ref.read(dioProvider).get(ApiEndpoints.addresses);
     final raw = (res.data?['data'] as List<dynamic>?) ?? [];
     return raw
         .whereType<Map<String, dynamic>>()
-        .map(CustomerAddressItem.fromJson)
+        .map((e) => CustomerAddressItem.fromJson(e, isAr: isAr))
         .toList();
   } catch (_) {
     return const [];

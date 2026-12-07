@@ -7,6 +7,7 @@ use App\Modules\Merchants\Models\Merchant;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
 class Settlement extends Model
@@ -22,12 +23,22 @@ class Settlement extends Model
         'gross_sales',
         'commission_fee',
         'gateway_fee',
+        'refund_adjustments',
+        'manual_adjustments',
+        'adjustment_notes',
         'net_payout',
         'status',
         'payout_reference',
         'bank_details',
         'processed_by',
         'processed_at',
+        'approved_by',
+        'approved_at',
+        'rejected_by',
+        'rejected_at',
+        'rejection_reason',
+        'reconciled_by',
+        'reconciled_at',
     ];
 
     protected $casts = [
@@ -36,9 +47,14 @@ class Settlement extends Model
         'gross_sales' => 'decimal:4',
         'commission_fee' => 'decimal:4',
         'gateway_fee' => 'decimal:4',
+        'refund_adjustments' => 'decimal:4',
+        'manual_adjustments' => 'decimal:4',
         'net_payout' => 'decimal:4',
         'bank_details' => 'array',
         'processed_at' => 'datetime',
+        'approved_at' => 'datetime',
+        'rejected_at' => 'datetime',
+        'reconciled_at' => 'datetime',
     ];
 
     protected static function boot(): void
@@ -68,5 +84,20 @@ class Settlement extends Model
     public function processor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'processed_by');
+    }
+
+    public function approver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by');
+    }
+
+    public function reconciler(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reconciled_by');
+    }
+
+    public function ledgerEntries(): HasMany
+    {
+        return $this->hasMany(MerchantFinancialLedger::class);
     }
 }

@@ -175,11 +175,16 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }
 
   Future<bool> register({
-    required String name,
+    String? name,
+    String? firstName,
+    String? lastName,
     String? email,
     String? phone,
     required String password,
     required String passwordConfirmation,
+    bool inAppOrders = true,
+    bool emailUpdates = false,
+    bool inAppDeals = false,
   }) async {
     final locale = _storage.getLocale();
     final isAr = locale == 'ar';
@@ -190,13 +195,21 @@ class AuthNotifier extends StateNotifier<AuthState> {
     );
 
     try {
+      final fName = (firstName ?? '').trim();
+      final lName = (lastName ?? '').trim();
+      final combinedName = (name ?? '$fName $lName').trim();
       final payload = <String, dynamic>{
-        'name': name.trim(),
+        'name': combinedName,
+        if (fName.isNotEmpty) 'first_name': fName,
+        if (lName.isNotEmpty) 'last_name': lName,
         'password': password,
         'password_confirmation': passwordConfirmation,
         'locale': locale,
         'role': 'customer',
         'device_name': 'flutter-mobile-app',
+        'in_app_orders': inAppOrders,
+        'email_updates': emailUpdates,
+        'in_app_deals': inAppDeals,
       };
       if (email != null && email.trim().isNotEmpty) {
         payload['email'] = email.trim();
@@ -284,6 +297,66 @@ class AuthNotifier extends StateNotifier<AuthState> {
     try {
       await _dio.post(ApiEndpoints.logout);
     } catch (_) {}
+
+    await _storage.deleteToken();
+    state = const AuthState(status: AuthStatus.unauthenticated);
+  }
+
+  Future<({String? debugCode, String? channel})> requestPasswordReset(
+    String identifier,
+  ) async {
+    final res = await _dio.post(
+      ApiEndpoints.forgotPassword,
+      data: {'identifier': identifier.trim()},
+    );
+    final data = res.data['data'] as Map<String, dynamic>? ?? const {};
+    return (
+      debugCode: data['debug_code'] as String?,
+      channel: data['channel'] as String?,
+    );
+  }
+
+  Future<String> verifyResetCode(String identifier, String code) async {
+    final res = await _dio.post(
+      ApiEndpoints.verifyResetCode,
+      data: {
+        'identifier': identifier.trim(),
+        'code': code.trim(),
+      },
+    );
+    final data = res.data['data'] as Map<String, dynamic>;
+    return data['reset_token'] as String;
+  }
+
+  Future<void> resetPassword({
+    required String identifier,
+    required String resetToken,
+    required String password,
+    required String passwordConfirmation,
+  }) async {
+    await _dio.post(
+      ApiEndpoints.resetPassword,
+      data: {
+        'identifier': identifier.trim(),
+        'reset_token': resetToken,
+        'password': password,
+        'password_confirmation': passwordConfirmation,
+      },
+    );
+  }
+
+  Future<void> deleteAccount({
+    String? currentPassword,
+    required String confirmation,
+  }) async {
+    await _dio.delete(
+      ApiEndpoints.me,
+      data: {
+        if (currentPassword != null && currentPassword.isNotEmpty)
+          'current_password': currentPassword,
+        'confirmation': confirmation.trim(),
+      },
+    );
 
     await _storage.deleteToken();
     state = const AuthState(status: AuthStatus.unauthenticated);

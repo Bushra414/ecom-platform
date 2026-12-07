@@ -875,8 +875,54 @@
                            name="price"
                            value="{{ old('price', $listing->price) }}"
                            required
+                           oninput="window.syncMerchantEditProfit && window.syncMerchantEditProfit(this.closest('form'), 'price')"
                            class="w-full py-2.5 px-3 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white text-sm font-bold text-[#E89725] outline-none focus:border-[#E89725]">
                 </div>
+
+                <div>
+                    <label class="block text-[#8B9EB7] mb-1 font-semibold">{{ $locale === 'ar' ? 'سعر التكلفة (خاص بك - EGP)' : 'Cost Price (Private - EGP)' }}</label>
+                    <input type="number"
+                           step="0.5"
+                           min="0"
+                           name="cost_price"
+                           value="{{ old('cost_price', $listing->cost_price !== null ? number_format((float) $listing->cost_price, 2, '.', '') : '') }}"
+                           oninput="window.syncMerchantEditProfit && window.syncMerchantEditProfit(this.closest('form'), 'cost')"
+                           placeholder="{{ $locale === 'ar' ? 'اختياري لحساب الربح' : 'Optional for profit calc' }}"
+                           class="w-full py-2.5 px-3 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white text-sm font-semibold outline-none focus:border-[#E89725]">
+                </div>
+
+                <div>
+                    <label class="block text-[#8B9EB7] mb-1 font-semibold">{{ $locale === 'ar' ? 'الربح المتوقع للوحدة (EGP)' : 'Estimated Unit Profit (EGP)' }}</label>
+                    @php
+                        $initProfit = $listing->cost_price !== null
+                            ? number_format((float) $listing->price - (float) $listing->cost_price, 2, '.', '')
+                            : '';
+                    @endphp
+                    <input type="number"
+                           step="0.5"
+                           data-profit-input
+                           value="{{ $initProfit }}"
+                           oninput="window.syncMerchantEditProfit && window.syncMerchantEditProfit(this.closest('form'), 'profit')"
+                           placeholder="{{ $locale === 'ar' ? 'يُحسب تلقائياً' : 'Auto-calculated' }}"
+                           class="w-full py-2.5 px-3 rounded-xl bg-[#0a1424] border border-emerald-500/30 text-emerald-400 text-sm font-bold outline-none focus:border-emerald-400">
+                </div>
+                <script>
+                    window.syncMerchantEditProfit = function (form, source) {
+                        if (!form) { return; }
+                        const priceEl = form.querySelector('input[name="price"]');
+                        const costEl = form.querySelector('input[name="cost_price"]');
+                        const profitEl = form.querySelector('input[data-profit-input]');
+                        if (!priceEl || !costEl || !profitEl) { return; }
+                        const price = parseFloat(priceEl.value);
+                        const cost = parseFloat(costEl.value);
+                        const profit = parseFloat(profitEl.value);
+                        if (source === 'profit' && !isNaN(price) && !isNaN(profit)) {
+                            costEl.value = Math.max(0, price - profit).toFixed(2);
+                        } else if (!isNaN(price) && !isNaN(cost)) {
+                            profitEl.value = (price - cost).toFixed(2);
+                        }
+                    };
+                </script>
 
                 <div>
                     <div x-show="colors.length > 0">

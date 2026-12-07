@@ -44,6 +44,9 @@ class ProductResource extends JsonResource
         $category = $this->relationLoaded('primaryCategory') ? $this->primaryCategory : null;
         $parentCategory = $category && $category->relationLoaded('parent') ? $category->parent : null;
 
+        $isAr = app()->getLocale() === 'ar';
+        $market = $bestListing?->relationLoaded('store') ? $bestListing->store?->market : null;
+
         return [
             'id' => $this->public_id,
             'slug' => $this->slug ?: $this->public_id,
@@ -69,8 +72,12 @@ class ProductResource extends JsonResource
             'store' => $bestListing?->relationLoaded('store') && $bestListing->store ? [
                 'id' => $bestListing->store->public_id,
                 'name' => $bestListing->store->name,
+                'name_ar' => $bestListing->store->name_ar,
+                'name_en' => $bestListing->store->name_en,
                 'slug' => $bestListing->store->slug,
-                'district' => $bestListing->store->market?->name_ar ?? $bestListing->store->market?->name_en,
+                'district' => $market ? ($isAr ? ($market->name_ar ?: $market->name_en) : ($market->name_en ?: $market->name_ar)) : null,
+                'district_ar' => $market?->name_ar,
+                'district_en' => $market?->name_en,
             ] : null,
             'brand' => $this->whenLoaded('brand', fn () => new BrandResource($this->brand)),
             'category' => $this->whenLoaded('primaryCategory', fn () => new CategoryResource($this->primaryCategory)),

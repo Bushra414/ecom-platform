@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureAdminAccess;
+use App\Http\Middleware\EnsureAdminMfaVerified;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetAppLocale;
 use Illuminate\Foundation\Application;
@@ -47,6 +48,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'localeCookieRedirect' => LocaleCookieRedirect::class,
             'localeViewPath' => LaravelLocalizationViewPath::class,
             'admin.access' => EnsureAdminAccess::class,
+            'admin.mfa' => EnsureAdminMfaVerified::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

@@ -190,6 +190,10 @@ class ProductItem {
 
     final productId = json['product_id']?.toString() ?? json['id']?.toString() ?? '';
     final rawSlug = (json['slug'] as String?)?.trim() ?? '';
+    final rawBrand = json['brand'];
+    final brandName = rawBrand is Map<String, dynamic>
+        ? (rawBrand['name'] as String? ?? '')
+        : (rawBrand?.toString() ?? '');
 
     return ProductItem(
       listingId: json['listing_id']?.toString() ?? '',
@@ -197,7 +201,7 @@ class ProductItem {
       slug: rawSlug.isNotEmpty ? rawSlug : productId,
       nameAr: json['name_ar'] as String? ?? '',
       nameEn: json['name_en'] as String? ?? '',
-      brand: json['brand'] as String? ?? '',
+      brand: brandName,
       keySpec: json['model'] as String? ?? json['key_spec'] as String?,
       price: rawPrice,
       originalPrice: (rawOrig != null && rawOrig > rawPrice) ? rawOrig : null,

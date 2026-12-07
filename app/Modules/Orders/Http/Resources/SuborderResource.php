@@ -23,8 +23,11 @@ class SuborderResource extends JsonResource
             'status_label' => app()->getLocale() === 'ar' ? $this->statusLabelAr() : $this->statusLabelEn(),
             'fulfillment_type' => $this->fulfillment_type,
             'pickup_code' => $this->pickup_code,
-            'delivery_otp' => $this->delivery_otp,
+            'delivery_otp' => $this->revealCustomerHandoverOtp(),
+            'delivery_otp_active' => $this->isHandoverOtpWindowActive(),
             'delivery_otp_verified_at' => $this->delivery_otp_verified_at?->toIso8601String(),
+            'estimated_weight_kg' => (float) ($this->estimated_weight_kg ?? 0),
+            'weight_range' => $this->weight_range,
             'can_cancel' => $this->canBeCancelledByCustomer(),
             'can_request_return' => $this->canRequestReturn() && ! $this->hasOpenRefundClaim(),
             'has_open_refund' => $this->hasOpenRefundClaim(),
@@ -49,6 +52,26 @@ class SuborderResource extends JsonResource
                 'suggested_price' => (float) $this->deliveryPriceEstimate->suggested_price,
             ] : null),
             'items' => OrderItemResource::collection($this->whenLoaded('items')),
+            'active_negotiation' => $this->whenLoaded('negotiations', function () {
+                $neg = $this->negotiations->first(fn ($n) => ! in_array($n->status?->value ?? (string) $n->status, ['cancelled'], true))
+                    ?? $this->negotiations->first();
+
+                if ($neg === null) {
+                    return null;
+                }
+
+                $locale = app()->getLocale();
+
+                return [
+                    'id' => $neg->public_id,
+                    'status' => $neg->status?->value ?? (string) $neg->status,
+                    'status_label' => $neg->status?->label($locale) ?? (string) $neg->status,
+                    'last_offer_by' => $neg->last_offer_by,
+                    'original_total' => $neg->original_unit_price !== null ? (float) $neg->original_unit_price : null,
+                    'proposed_total' => $neg->proposed_unit_price !== null ? (float) $neg->proposed_unit_price : null,
+                    'accepted_total' => $neg->accepted_unit_price !== null ? (float) $neg->accepted_unit_price : null,
+                ];
+            }),
             'status_history' => SuborderStatusHistoryResource::collection($this->whenLoaded('statusHistory')),
             'refund_requests' => RefundRequestResource::collection($this->whenLoaded('refundRequests')),
             'created_at' => $this->created_at?->toIso8601String(),

@@ -2,12 +2,14 @@
 
 namespace App\View\Composers;
 
+use App\Modules\Catalog\Models\Category;
 use App\Modules\Catalog\Models\Wishlist;
 use App\Modules\Orders\Models\Cart;
 use App\Modules\Orders\Models\CustomerAddress;
 use App\Modules\Orders\Services\CartService;
 use App\Modules\Stores\Models\Governorate;
 use App\Modules\Stores\Services\ShoppingModeService;
+use App\Services\ProductImageResolver;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
@@ -115,6 +117,44 @@ class StoreHeaderComposer
         $featuredShops = $this->modeService->getAvailableShops(6);
         $derivedDistrict = $this->modeService->deriveDistrictFromCustomerLocation($this->request);
 
+        $homeCategoryStrip = collect();
+        if (Schema::hasTable('categories')) {
+            $rootCats = Category::query()
+                ->whereNull('parent_id')
+                ->where('is_active', true)
+                ->where('is_nav_visible', true)
+                ->with(['children' => fn ($q) => $q->where('is_active', true)->where('is_nav_visible', true)->orderBy('sort_order')])
+                ->orderBy('sort_order')
+                ->get();
+
+            foreach ($rootCats as $root) {
+                $homeCategoryStrip->push([
+                    'en' => $root->name_en ?: $root->name_ar,
+                    'ar' => $root->name_ar ?: $root->name_en,
+                    'slug' => $root->slug,
+                    'parent_slug' => null,
+                    'image' => ProductImageResolver::resolveCategoryImage($root->image_key, $root->slug),
+                ]);
+            }
+
+            foreach ($rootCats as $root) {
+                foreach ($root->children->take(2) as $child) {
+                    $childImage = ProductImageResolver::resolveCategoryImage($child->image_key, $child->slug);
+                    if ($childImage !== ProductImageResolver::defaultPlaceholder()) {
+                        $homeCategoryStrip->push([
+                            'en' => $child->name_en ?: $child->name_ar,
+                            'ar' => $child->name_ar ?: $child->name_en,
+                            'slug' => $child->slug,
+                            'parent_slug' => $root->slug,
+                            'image' => $childImage,
+                        ]);
+                    }
+                }
+            }
+
+            $homeCategoryStrip = $homeCategoryStrip->values();
+        }
+
         $this->memoized = [
             'headerCartSummary' => [
                 'count' => $cartCount,
@@ -130,6 +170,7 @@ class StoreHeaderComposer
             'availableDistricts' => $availableDistricts,
             'featuredShops' => $featuredShops,
             'derivedDistrict' => $derivedDistrict,
+            'homeCategoryStrip' => $homeCategoryStrip,
         ];
 
         $view->with($this->memoized);

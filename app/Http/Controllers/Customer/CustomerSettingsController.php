@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Customer;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Identity\Actions\DeleteCustomerAccount;
 use App\Modules\Orders\Models\CustomerAddress;
 use App\Modules\Orders\Models\Order;
 use Illuminate\Http\RedirectResponse;
@@ -130,7 +131,7 @@ class CustomerSettingsController extends Controller
     /**
      * Permanently delete customer account after explicit password and phrase confirmation.
      */
-    public function destroy(Request $request): RedirectResponse
+    public function destroy(Request $request, DeleteCustomerAccount $deleteCustomerAccount): RedirectResponse
     {
         $user = $request->user();
         $hasPassword = ! empty($user->password_hash);
@@ -146,15 +147,11 @@ class CustomerSettingsController extends Controller
             return back()->withErrors(['current_password' => __('customer.messages.password_incorrect')]);
         }
 
-        // Revoke API tokens, session & log out
-        $user->tokens()->delete();
         Auth::guard('web')->logout();
-
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        // Permanently remove customer account
-        $user->delete();
+        $deleteCustomerAccount->execute($user);
 
         return localized_redirect('store.index')->with('success', __('customer.messages.account_deleted'));
     }

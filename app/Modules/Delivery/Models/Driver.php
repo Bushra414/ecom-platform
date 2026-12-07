@@ -33,6 +33,7 @@ class Driver extends Model
         'license_back_key',
         'verification_status',
         'account_status',
+        'availability_status',
         'created_by_admin',
         'admin_notes',
         'rejection_reason',

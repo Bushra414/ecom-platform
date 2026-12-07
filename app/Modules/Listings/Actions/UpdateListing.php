@@ -21,6 +21,9 @@ class UpdateListing
             if ($data->compareAtPrice !== null) {
                 $updates['compare_at_price'] = $data->compareAtPrice;
             }
+            if ($data->costPrice !== null) {
+                $updates['cost_price'] = $data->costPrice;
+            }
             if ($data->condition !== null) {
                 $updates['condition'] = $data->condition;
             }

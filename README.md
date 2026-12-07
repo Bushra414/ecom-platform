@@ -4,40 +4,47 @@
 
 ---
 
-## Current Project Status (Verified Nov 2026)
+## Current Project Status (Verified Dec 2026)
 
-- **Codebase State:** Commit `6fba5cc` · Clean working tree
-- **Framework Stack:** Laravel `^13.17` (PHP `^8.3` / 8.4), MySQL 8 (prod) & SQLite `:memory:` (tests), Blade + Tailwind CSS `^4.0` + Vite `^8.0` + Alpine/Vanilla JS, Laravel Sanctum `^4.3`, Spatie Permission `^8.3`, Mcamara LaravelLocalization `^2.4`
-- **Database Schema:** `35` migration files (`64` tables across Identity/OTP, Commercial Districts, Taxonomy/Attributes, Canonical Catalog, Multi-Store, Orders/Commission Ledger, and Open Delivery Operations)
-- **Routing Surface:** `342` total registered routes (`337` app routes across EN default & `/ar` mirrors; `187` unique route definitions)
-- **Automated Test Suite:** **220 tests passing** (`1,064` assertions across `34` test files: `2` Unit, `32` Feature)
+- **Codebase State:** Commit `d564293` · Laravel 13 Backend + Flutter Customer Mobile App (`Flutter/`)
+- **Framework Stack:** Laravel `^13.17` (PHP `^8.3` / 8.4), MySQL 8 (prod) & SQLite `:memory:` (tests), Blade + Tailwind CSS `^4.0` + Vite `^8.0` + Alpine/Vanilla JS, Laravel Sanctum `^4.3`, Spatie Permission `^8.3`, Mcamara LaravelLocalization `^2.4`, Flutter (`flutter_riverpod`, `go_router`, `dio`, `firebase_messaging`)
+- **Database Schema:** `18` consolidated migration files (`73` tables across Identity/OTP/Devices, Commercial Districts, Taxonomy/Attributes, Canonical Catalog, Multi-Store, Orders/Commission Ledger, Cart/Wishlist/Reviews, and Open Delivery Operations)
+- **Routing Surface:** `486` total registered routes (`418` web/portal routes across EN default & `/ar` mirrors + `68` REST API v1 endpoints)
+- **Automated Test Suite:** `425` PHPUnit tests (`420` passing, `4` failing, `1` skipped across `68` test files) + `6` Flutter widget test files (`16` widget tests)
 
 ### Portal Maturity at a Glance
 
 | Portal / Domain | Status | Summary |
 |---|---|---|
-| **Identity & Bilingual Auth** | **Implemented** | Sliding EN/AR auth (`/login`, `/register`, `/merchant/register`), Sanctum v1 API auth, Spatie RBAC (`super_admin`, `admin`, `merchant`, `customer`). `OtpService` currently uses `LogSmsProvider` (needs real SMS gateway before production). |
-| **Admin Console (`/admin`)** | **Mostly Implemented** | Live DB workflows for Work Queue overview, Merchant KYC Verification, Listing Offer Moderation, Centralized Taxonomy Hub (`StoreType`, `Category`, `CategoryAttribute`), Commercial Districts & Requests (`Phase 1`), and Open Delivery Operations (`Phases 2–3`: Drivers, Vehicles, Vehicle Types, Pricing & Matching Simulators). Orders, Refunds, Settlements, and Catalog Proposals are **index-only** views; Settings is static display UI. |
-| **Merchant Workspace (`/merchant`)** | **Core Implemented** | Onboarding milestone wizard, Multi-Store branch switcher, Claim Canonical vs Create+Propose product CRUD, Copy-on-Write product edits, Duplicate Offer (`/duplicate`), bilingual Color Engine, Dynamic Category Attributes, Order fulfillment with **6-digit Delivery OTP**, Dispute response, and `MerchantFinancialLedger` (`5%` default commission). Promotions, Analytics, Team Invites, and Bulk Import are not yet built. |
-| **Customer Portal (`/customer`)** | **Implemented (Streamlined)** | Dashboard (orders + saved addresses; `walletBalance` `250.00` is currently hardcoded), Order details, and 3-card Security/Profile/Delete Account settings. |
-| **Storefront & Checkout (`/`)** | **Hybrid / Prototype** | `/markets`, `/markets/{slug}`, `/stores/{slug}`, and `/products/{slug}` read live DB models; Homepage sections (`store/sections/*`) and `/categories` grids use `StoreCatalogService` curated data; `/cart`, `/checkout`, and `/checkout/confirmation/{order}` are static UI prototypes without DB cart/payment integration yet. |
-| **REST API (`/api/v1`)** | **37 Endpoints Active** | Auth, profile, catalog search/proposals, markets, merchant onboarding/stores/listings, and admin moderation endpoints. Customer cart/checkout and driver mobile APIs are not built yet. |
+| **Identity & Bilingual Auth** | **Implemented** | Sliding EN/AR auth (`/login`, `/register`, `/merchant/register`), Sanctum v1 API auth, Google OAuth, split `first_name`/`last_name` + profile fields, Spatie RBAC (`super_admin`, `admin`, `merchant`, `customer`). `OtpService` uses `LogSmsProvider` (needs real SMS gateway before production). |
+| **Admin Console (`/admin`)** | **Implemented** | Live DB workflows for Work Queue overview, Merchant KYC Verification, Listing Offer Moderation, Centralized Taxonomy Hub (`StoreType`, `Category`, `CategoryAttribute`, audit & template clone), Commercial Districts & Requests (`Phase 1`), Orders (`show`, `cancelSuborder`), Refunds (`decide`), and Open Delivery Operations (`Phases 2–3`). Settlements and Catalog Proposals are **index-only** views; Settings is static display UI. |
+| **Merchant Workspace (`/merchant`)** | **Core Implemented** | Onboarding milestone wizard, Multi-Store branch switcher, Claim Canonical vs Create+Propose product CRUD, Copy-on-Write product edits, Duplicate Offer (`/duplicate`), bilingual Color Engine, Dynamic Category Attributes, Order fulfillment with **6-digit Delivery OTP**, Dispute response, and `MerchantFinancialLedger` (`5%` default commission). |
+| **Customer Portal & Storefront (`/`, `/customer`)** | **Implemented** | Live DB `/markets`, `/markets/{slug}`, `/stores/{slug}`, `/products/{slug}`, `/categories/*`, `/search` autocomplete, live `/cart` & `/checkout`, Google Maps addresses, Order tracking & disputes, Wishlist, Reviews, and streamlined Security/Profile settings. |
+| **Customer Mobile App (`Flutter/`)** | **Implemented** | `shaabyati_customer` bilingual AR/EN app with 5-tab `CustomerNavShell`, Markets/Stores/Categories/Search/Product Details, Cart & Checkout, Orders, Notifications Center (`/api/v1/customer/notifications`), and FCM order alerts (`SuborderStatusUpdated`). |
+| **REST API (`/api/v1`)** | **68 Endpoints Active** | Mobile home, markets, catalog search/suggestions, product details, customer cart/checkout/orders/addresses/wishlist/reviews/notifications, FCM device tokens, merchant onboarding/stores/listings, and admin moderation endpoints. |
 
-For the full audited breakdown and exhaustive feature matrix, see **[PROJECT_FEATURES.md](PROJECT_FEATURES.md)** and **[MD/CURRENT_IMPLEMENTATION.md](MD/CURRENT_IMPLEMENTATION.md)**.
+For the full audited breakdown and exhaustive feature matrix, see **[docs/PRODUCT_REQUIREMENTS.md](docs/PRODUCT_REQUIREMENTS.md)** and **[docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md)**.
 
 ---
 
-## Documentation Index (`MD/` & Root)
+## Documentation Index (`docs/`)
 
-- **[PROJECT_FEATURES.md](PROJECT_FEATURES.md)** — Master specification of all current platform features and functionalities (audited Nov 2026)
-- **[MD/README.md](MD/README.md)** — Full documentation map and reading order
-- **[MD/CURRENT_IMPLEMENTATION.md](MD/CURRENT_IMPLEMENTATION.md)** — Audited reality matrix, controllers, services, tables, and routes
-- **[MD/ARCHITECTURE.md](MD/ARCHITECTURE.md)** & **[MD/SYSTEM_DESIGN.md](MD/SYSTEM_DESIGN.md)** — Modular domain architecture and boundaries
-- **[MD/DATABASE.md](MD/DATABASE.md)** — Original data blueprint + reconciled 64-table migration schema
-- **[MD/ADMIN.md](MD/ADMIN.md)**, **[MD/MERCHANT.md](MD/MERCHANT.md)**, **[MD/CUSTOMER.md](MD/CUSTOMER.md)** — Portal specs & current screen/route status
-- **[MD/API.md](MD/API.md)** — REST API v1 contract & implemented endpoints
-- **[MD/DESIGN_SYSTEM.md](MD/DESIGN_SYSTEM.md)** — Active Midnight Navy (`#0E1B2E`) & Shaabi Orange (`#E89725`) design system
-- **[MERCHANT_GUIDE.md](MERCHANT_GUIDE.md)** — Merchant onboarding, listing workflows, and API v1 guide
+All project documentation is organized into **14 canonical files** in **`docs/`**:
+
+- **[docs/README.md](docs/README.md)** — Project overview and navigation
+- **[docs/PRODUCT_REQUIREMENTS.md](docs/PRODUCT_REQUIREMENTS.md)** — Approved business requirements and decisions
+- **[docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md)** — Verified current implementation only
+- **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** — Actual backend architecture and module boundaries
+- **[docs/DATABASE.md](docs/DATABASE.md)** — Actual migrated database schema
+- **[docs/API.md](docs/API.md)** — Actual implemented REST API contract
+- **[docs/WORKFLOWS.md](docs/WORKFLOWS.md)** — Approved order, payment, delivery, and settlement state machines
+- **[docs/SECURITY.md](docs/SECURITY.md)** — Security requirements and verified implementation
+- **[docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md)** — Authoritative web and mobile design tokens
+- **[docs/CUSTOMER_APP.md](docs/CUSTOMER_APP.md)** — Customer Flutter application
+- **[docs/MERCHANT.md](docs/MERCHANT.md)** — Merchant web and future mobile capabilities
+- **[docs/ADMIN.md](docs/ADMIN.md)** — Actual administration capabilities
+- **[docs/DELIVERY.md](docs/DELIVERY.md)** — Driver, pricing, dispatch, and delivery operations
+- **[docs/ROADMAP.md](docs/ROADMAP.md)** — Outstanding work and implementation milestones
 
 ---
 

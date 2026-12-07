@@ -47,12 +47,22 @@ return new class extends Migration
             $table->decimal('gross_sales', 18, 4);
             $table->decimal('commission_fee', 18, 4);
             $table->decimal('gateway_fee', 18, 4);
+            $table->decimal('refund_adjustments', 18, 4)->default(0);
+            $table->decimal('manual_adjustments', 18, 4)->default(0);
+            $table->text('adjustment_notes')->nullable();
             $table->decimal('net_payout', 18, 4);
             $table->string('status', 32)->default('pending'); // pending|processing|paid|on_hold
             $table->string('payout_reference', 128)->nullable();
             $table->json('bank_details')->nullable();
             $table->foreignId('processed_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamp('processed_at')->nullable();
+            $table->foreignId('approved_by')->nullable()->constrained('users')->nullOnDelete();
+            $table->timestamp('approved_at')->nullable();
+            $table->foreignId('rejected_by')->nullable()->constrained('users')->nullOnDelete();
+            $table->timestamp('rejected_at')->nullable();
+            $table->text('rejection_reason')->nullable();
+            $table->foreignId('reconciled_by')->nullable()->constrained('users')->nullOnDelete();
+            $table->timestamp('reconciled_at')->nullable();
             $table->timestamps();
 
             $table->index(['merchant_id', 'status']);
@@ -97,6 +107,47 @@ return new class extends Migration
             $table->index(['store_id', 'entry_type']);
             $table->index(['suborder_id', 'entry_type']);
         });
+
+        Schema::create('delivery_transactions', function (Blueprint $table): void {
+            $table->id();
+            $table->char('public_id', 26)->unique();
+            $table->foreignId('order_id')->constrained('orders')->cascadeOnDelete();
+            $table->foreignId('suborder_id')->nullable()->constrained('suborders')->nullOnDelete();
+            $table->foreignId('driver_id')->nullable()->constrained('drivers')->nullOnDelete();
+            $table->decimal('gross_delivery_cost', 18, 4)->default(0);
+            $table->decimal('platform_subsidy', 18, 4)->default(0);
+            $table->decimal('customer_contribution', 18, 4)->default(0);
+            $table->decimal('driver_compensation', 18, 4)->default(0);
+            $table->decimal('cash_collected', 18, 4)->default(0);
+            $table->decimal('cash_handed_over', 18, 4)->default(0);
+            $table->decimal('adjustment_amount', 18, 4)->default(0);
+            $table->text('adjustment_reason')->nullable();
+            $table->string('reconciliation_status', 32)->default('pending')->index(); // pending|reconciled
+            $table->foreignId('reconciled_by')->nullable()->constrained('users')->nullOnDelete();
+            $table->timestamp('reconciled_at')->nullable();
+            $table->timestamps();
+
+            $table->index(['driver_id', 'reconciliation_status']);
+        });
+
+        Schema::create('driver_reconciliations', function (Blueprint $table): void {
+            $table->id();
+            $table->char('public_id', 26)->unique();
+            $table->foreignId('driver_id')->constrained('drivers')->cascadeOnDelete();
+            $table->date('period_start');
+            $table->date('period_end');
+            $table->decimal('total_compensation', 18, 4)->default(0);
+            $table->decimal('total_cash_collected', 18, 4)->default(0);
+            $table->decimal('total_cash_handed_over', 18, 4)->default(0);
+            $table->decimal('net_balance', 18, 4)->default(0);
+            $table->string('status', 32)->default('completed');
+            $table->text('notes')->nullable();
+            $table->foreignId('reconciled_by')->nullable()->constrained('users')->nullOnDelete();
+            $table->timestamp('reconciled_at')->nullable();
+            $table->timestamps();
+
+            $table->index(['driver_id', 'created_at']);
+        });
     }
 
     /**
@@ -104,6 +155,8 @@ return new class extends Migration
      */
     public function down(): void
     {
+        Schema::dropIfExists('driver_reconciliations');
+        Schema::dropIfExists('delivery_transactions');
         Schema::dropIfExists('merchant_financial_ledgers');
         Schema::dropIfExists('platform_commission_configs');
         Schema::dropIfExists('settlements');

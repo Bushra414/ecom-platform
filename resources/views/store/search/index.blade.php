@@ -23,9 +23,7 @@
         $pageTitle = $isAr ? 'تصفح جميع المنتجات' : 'Browse All Products';
     }
 
-    $breadcrumbItems = [
-        ['label' => __('Home'), 'url' => route($lp.'store.index')],
-    ];
+    $breadcrumbItems = [];
     if ($isBrandMode) {
         $breadcrumbItems[] = ['label' => $isAr ? 'الماركات' : 'Brands', 'url' => route($lp.'search.index')];
         $breadcrumbItems[] = ['label' => $brandModel->name, 'url' => ''];

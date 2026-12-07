@@ -457,13 +457,47 @@
                                 <span>{{ __('admin.nav.settlements') }}</span>
                             </div>
                         </a>
+
+                        <!-- Financial Overview -->
+                        <a href="{{ route($lp.'admin.finance.overview') }}"
+                           class="flex items-center justify-between px-3 py-2 rounded-xl transition group {{ str_contains($currentRoute, 'admin.finance') ? 'bg-[#E89725] text-[#0E1B2E] font-bold shadow-sm' : 'text-[#8B9EB7] hover:text-white hover:bg-[#132238]' }}">
+                            <div class="flex items-center gap-3">
+                                <span class="w-4 h-4 text-center font-mono text-xs">£</span>
+                                <span>{{ app()->getLocale() === 'ar' ? 'الإدارة المالية' : 'Financial Overview' }}</span>
+                            </div>
+                        </a>
+
+                        <!-- Analytics & Reports -->
+                        <a href="{{ route($lp.'admin.reports.index') }}"
+                           class="flex items-center justify-between px-3 py-2 rounded-xl transition group {{ str_contains($currentRoute, 'admin.reports') ? 'bg-[#E89725] text-[#0E1B2E] font-bold shadow-sm' : 'text-[#8B9EB7] hover:text-white hover:bg-[#132238]' }}">
+                            <div class="flex items-center gap-3">
+                                <span class="w-4 h-4 text-center font-mono text-xs">%</span>
+                                <span>{{ app()->getLocale() === 'ar' ? 'التحليلات والتقارير' : 'Analytics & Reports' }}</span>
+                            </div>
+                        </a>
                     </nav>
                 </div>
 
-                <!-- 6. SYSTEM -->
+                <!-- 6. SYSTEM & GOVERNANCE -->
                 <div>
                     <span class="text-[11px] font-semibold text-[#5D7290] uppercase tracking-wider px-3.5 mb-1.5 block">{{ __('admin.nav.system') }}</span>
                     <nav class="space-y-0.5">
+                        <a href="{{ route($lp.'admin.merchants.index') }}"
+                           class="flex items-center justify-between px-3 py-2 rounded-xl transition group {{ str_contains($currentRoute, 'admin.merchants.index') || str_contains($currentRoute, 'admin.merchants.show') ? 'bg-[#E89725] text-[#0E1B2E] font-bold shadow-sm' : 'text-[#8B9EB7] hover:text-white hover:bg-[#132238]' }}">
+                            <span>{{ app()->getLocale() === 'ar' ? 'دليل التجار' : 'Merchants Directory' }}</span>
+                        </a>
+                        <a href="{{ route($lp.'admin.stores.index') }}"
+                           class="flex items-center justify-between px-3 py-2 rounded-xl transition group {{ str_contains($currentRoute, 'admin.stores') ? 'bg-[#E89725] text-[#0E1B2E] font-bold shadow-sm' : 'text-[#8B9EB7] hover:text-white hover:bg-[#132238]' }}">
+                            <span>{{ app()->getLocale() === 'ar' ? 'دليل المتاجر' : 'Stores Oversight' }}</span>
+                        </a>
+                        <a href="{{ route($lp.'admin.audit_logs.index') }}"
+                           class="flex items-center justify-between px-3 py-2 rounded-xl transition group {{ str_contains($currentRoute, 'admin.audit_logs') ? 'bg-[#E89725] text-[#0E1B2E] font-bold shadow-sm' : 'text-[#8B9EB7] hover:text-white hover:bg-[#132238]' }}">
+                            <span>{{ app()->getLocale() === 'ar' ? 'سجل التدقيق' : 'Audit Logs' }}</span>
+                        </a>
+                        <a href="{{ route($lp.'admin.users.index') }}"
+                           class="flex items-center justify-between px-3 py-2 rounded-xl transition group {{ str_contains($currentRoute, 'admin.users') ? 'bg-[#E89725] text-[#0E1B2E] font-bold shadow-sm' : 'text-[#8B9EB7] hover:text-white hover:bg-[#132238]' }}">
+                            <span>{{ app()->getLocale() === 'ar' ? 'إدارة المشرفين' : 'Admin & MFA' }}</span>
+                        </a>
                         <a href="{{ route($lp.'admin.settings.index') }}"
                            class="flex items-center justify-between px-3 py-2 rounded-xl transition group {{ $isSettings ? 'bg-[#E89725] text-[#0E1B2E] font-bold shadow-sm' : 'text-[#8B9EB7] hover:text-white hover:bg-[#132238]' }}">
                             <div class="flex items-center gap-3">

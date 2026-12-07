@@ -29,6 +29,7 @@ return new class extends Migration
             $table->string('license_back_key')->nullable();
             $table->string('verification_status', 32)->default('pending'); // pending, verified, rejected, suspended
             $table->string('account_status', 32)->default('active'); // active, suspended, deactivated
+            $table->string('availability_status', 24)->default('available')->index();
             $table->boolean('created_by_admin')->default(true);
             $table->text('admin_notes')->nullable();
             $table->text('rejection_reason')->nullable();

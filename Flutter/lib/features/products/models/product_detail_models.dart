@@ -1,3 +1,48 @@
+import '../../home/models/home_models.dart';
+
+class ProductSpecRow {
+  final String name;
+  final String value;
+  final String? unit;
+
+  const ProductSpecRow({
+    required this.name,
+    required this.value,
+    this.unit,
+  });
+
+  factory ProductSpecRow.fromJson(Map<String, dynamic> json) {
+    return ProductSpecRow(
+      name: (json['name'] ?? json['label'] ?? '').toString(),
+      value: (json['value'] ?? '').toString(),
+      unit: json['unit'] as String?,
+    );
+  }
+}
+
+class ProductSpecificationGroup {
+  final String groupName;
+  final List<ProductSpecRow> attributes;
+
+  const ProductSpecificationGroup({
+    required this.groupName,
+    required this.attributes,
+  });
+
+  factory ProductSpecificationGroup.fromJson(Map<String, dynamic> json) {
+    final rawAttrs = json['attributes'] ?? json['items'];
+    final attrs = (rawAttrs is List ? rawAttrs : const <dynamic>[])
+        .whereType<Map<String, dynamic>>()
+        .map(ProductSpecRow.fromJson)
+        .where((e) => e.name.isNotEmpty && e.value.isNotEmpty)
+        .toList();
+    return ProductSpecificationGroup(
+      groupName: (json['group_name'] ?? json['group'] ?? '').toString(),
+      attributes: attrs,
+    );
+  }
+}
+
 class ProductGalleryImage {
   final String thumbnail;
   final String card;
@@ -45,13 +90,13 @@ class ProductVariantInfo {
   factory ProductVariantInfo.fromJson(Map<String, dynamic> json) {
     return ProductVariantInfo(
       id: json['id']?.toString() ?? '',
-      gtin: json['gtin'] as String?,
-      optionSignature: json['option_signature'] as String?,
-      canonicalSku: json['canonical_sku'] as String?,
-      colorNameAr: json['color_name_ar'] as String?,
-      colorNameEn: json['color_name_en'] as String?,
-      colorHex: json['color_hex'] as String?,
-      status: json['status'] as String?,
+      gtin: json['gtin']?.toString(),
+      optionSignature: json['option_signature']?.toString(),
+      canonicalSku: json['canonical_sku']?.toString(),
+      colorNameAr: json['color_name_ar']?.toString(),
+      colorNameEn: json['color_name_en']?.toString(),
+      colorHex: json['color_hex']?.toString(),
+      status: json['status']?.toString(),
     );
   }
 }
@@ -163,6 +208,8 @@ class ProductDetailData {
   final double? averageRating;
   final int reviewsCount;
   final List<ProductReviewItem> reviews;
+  final List<ProductSpecificationGroup> specifications;
+  final List<ProductItem> relatedProducts;
 
   const ProductDetailData({
     required this.id,
@@ -183,6 +230,8 @@ class ProductDetailData {
     this.averageRating,
     this.reviewsCount = 0,
     this.reviews = const [],
+    this.specifications = const [],
+    this.relatedProducts = const [],
   });
 
   factory ProductDetailData.fromJson(Map<String, dynamic> json) {
@@ -215,6 +264,17 @@ class ProductDetailData {
         .map(ProductReviewItem.fromJson)
         .toList();
 
+    final specs = (json['specifications'] as List<dynamic>? ?? [])
+        .whereType<Map<String, dynamic>>()
+        .map(ProductSpecificationGroup.fromJson)
+        .where((g) => g.attributes.isNotEmpty)
+        .toList();
+
+    final related = (json['related_products'] as List<dynamic>? ?? [])
+        .whereType<Map<String, dynamic>>()
+        .map(ProductItem.fromJson)
+        .toList();
+
     return ProductDetailData(
       id: json['id']?.toString() ?? '',
       slug: json['slug'] as String? ?? '',
@@ -234,6 +294,8 @@ class ProductDetailData {
       averageRating: (reviewSummary?['average_rating'] as num?)?.toDouble(),
       reviewsCount: (reviewSummary?['total_reviews'] as num?)?.toInt() ?? 0,
       reviews: reviews,
+      specifications: specs,
+      relatedProducts: related,
     );
   }
 }

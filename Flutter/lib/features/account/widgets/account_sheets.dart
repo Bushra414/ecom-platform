@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../../core/constants/api_endpoints.dart';
 import '../../../core/localization/app_strings.dart';
 import '../../../core/network/api_client.dart';
@@ -466,6 +467,211 @@ class _ChangePasswordSheetState extends ConsumerState<_ChangePasswordSheet> {
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : Text(s.save),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+Future<void> showDeleteAccountSheet({
+  required BuildContext context,
+  required bool isAr,
+}) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Colors.transparent,
+    builder: (ctx) => _DeleteAccountSheet(isAr: isAr),
+  );
+}
+
+class _DeleteAccountSheet extends ConsumerStatefulWidget {
+  final bool isAr;
+  const _DeleteAccountSheet({required this.isAr});
+
+  @override
+  ConsumerState<_DeleteAccountSheet> createState() =>
+      _DeleteAccountSheetState();
+}
+
+class _DeleteAccountSheetState extends ConsumerState<_DeleteAccountSheet> {
+  final _formKey = GlobalKey<FormState>();
+  final _passwordCtrl = TextEditingController();
+  final _confirmationCtrl = TextEditingController();
+  bool _isDeleting = false;
+  bool _obscurePassword = true;
+  String? _error;
+
+  @override
+  void dispose() {
+    _passwordCtrl.dispose();
+    _confirmationCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    setState(() {
+      _isDeleting = true;
+      _error = null;
+    });
+
+    try {
+      await ref.read(authProvider.notifier).deleteAccount(
+            currentPassword: _passwordCtrl.text,
+            confirmation: _confirmationCtrl.text,
+          );
+      if (!mounted) return;
+      Navigator.of(context).pop();
+      context.go('/login');
+    } on DioException catch (e) {
+      if (!mounted) return;
+      final apiErr = ApiException.fromDioException(
+        e,
+        isArabic: widget.isAr,
+      );
+      final firstFieldErr = apiErr.fieldErrors.values.isNotEmpty
+          ? apiErr.fieldErrors.values.first
+          : null;
+      setState(() {
+        _error = firstFieldErr ?? apiErr.message;
+        _isDeleting = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = widget.isAr
+            ? 'تعذر حذف الحساب حالياً.'
+            : 'Could not delete account right now.';
+        _isDeleting = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isAr = widget.isAr;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final sheetBg = isDark ? AppColors.surfaceDark : Colors.white;
+    final titleColor = isDark ? AppColors.textDark : AppColors.primary;
+    final mutedColor =
+        isDark ? AppColors.textMutedDark : AppColors.textMutedLight;
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: sheetBg,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      padding: EdgeInsets.fromLTRB(20, 14, 20, 20 + bottomInset),
+      child: SingleChildScrollView(
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: mutedColor.withValues(alpha: 0.35),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                isAr ? 'حذف الحساب نهائياً' : 'Delete Account Permanently',
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.error,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                isAr
+                    ? 'سيؤدي هذا الإجراء إلى حذف حسابك وجميع طلباتك النشطة وإشعار المتاجر والسائقين المسؤولين. لا يمكن التراجع عن هذا الإجراء.'
+                    : 'This will permanently delete your account, cancel any active orders, and notify responsible merchants and drivers. This action cannot be undone.',
+                style: TextStyle(fontSize: 13, color: titleColor),
+              ),
+              if (_error != null) ...[
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppColors.error.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    _error!,
+                    style:
+                        const TextStyle(color: AppColors.error, fontSize: 12.5),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 14),
+              TextFormField(
+                controller: _passwordCtrl,
+                obscureText: _obscurePassword,
+                decoration: InputDecoration(
+                  labelText: isAr
+                      ? 'كلمة المرور الحالية (إن وجدت)'
+                      : 'Current Password (if set)',
+                  prefixIcon: const Icon(Icons.lock_outline_rounded),
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      _obscurePassword
+                          ? Icons.visibility_off_outlined
+                          : Icons.visibility_outlined,
+                    ),
+                    onPressed: () =>
+                        setState(() => _obscurePassword = !_obscurePassword),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _confirmationCtrl,
+                decoration: InputDecoration(
+                  labelText:
+                      isAr ? 'اكتب "حذف" أو "DELETE" للتأكيد' : 'Type DELETE to confirm',
+                  prefixIcon: const Icon(Icons.warning_amber_rounded),
+                ),
+                validator: (val) {
+                  final v = (val ?? '').trim();
+                  if (v != 'DELETE' && v != 'delete' && v != 'حذف') {
+                    return isAr
+                        ? 'يرجى كتابة DELETE أو حذف للتأكيد'
+                        : 'Please type DELETE to confirm';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 20),
+              ElevatedButton(
+                onPressed: _isDeleting ? null : _submit,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.error,
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size.fromHeight(50),
+                ),
+                child: _isDeleting
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : Text(isAr ? 'تأكيد حذف الحساب' : 'Confirm Account Deletion'),
               ),
             ],
           ),

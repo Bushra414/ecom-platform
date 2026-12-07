@@ -12,9 +12,7 @@
 @section('content')
 <div class="max-w-[1440px] mx-auto px-gutter-desktop py-space-md">
     @php
-        $breadcrumbItems = [
-            ['label' => __('Home'), 'url' => route($lp.'store.index')],
-        ];
+        $breadcrumbItems = [];
         if (!empty($breadcrumbs) && count($breadcrumbs) > 0) {
             $lastIndex = count($breadcrumbs) - 1;
             foreach ($breadcrumbs as $i => $crumb) {

@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Delivery\Models\DeliveryPricingConfig;
+use App\Modules\Delivery\Models\DeliverySubsidyRule;
 use App\Modules\Delivery\Models\VehicleType;
+use App\Modules\Delivery\Services\CustomerDeliveryPricingService;
 use App\Modules\Delivery\Services\DeliveryPricingService;
 use App\Modules\Delivery\Services\RouteDistanceService;
 use Illuminate\Http\RedirectResponse;
@@ -133,6 +135,75 @@ class DeliveryPricingController extends Controller
             'distanceKm',
             'durationMinutes',
             'estimate'
+        ));
+    }
+
+    public function customerSimulator(Request $request, CustomerDeliveryPricingService $pricingService): View
+    {
+        $rules = DeliverySubsidyRule::query()
+            ->eligiblePercentageTiers()
+            ->orderBy('min_order_value')
+            ->get();
+        $result = null;
+
+        $inputMode = (string) $request->input('input_mode', 'distance');
+        $deliveryDistanceKm = (float) $request->input('delivery_distance_km', 10.0);
+        $customerLat = (float) $request->input('customer_lat', 30.0561);
+        $customerLng = (float) $request->input('customer_lng', 31.2394);
+        $merchandiseSubtotal = (float) $request->input('merchandise_subtotal', 1500);
+        $totalWeightKg = (float) $request->input('total_weight_kg', 4.5);
+        $storesCount = max(1, min(5, (int) $request->input('stores_count', 1)));
+
+        $rawPickups = $request->input('pickups', [
+            ['lat' => 30.0444, 'lng' => 31.2357, 'label' => 'Abdel Aziz Street Store'],
+        ]);
+
+        if ($request->has('simulate') || $request->isMethod('post')) {
+            $overrideRule = $request->filled('rule_id')
+                ? DeliverySubsidyRule::query()->eligiblePercentageTiers()->where('public_id', $request->input('rule_id'))->first()
+                : null;
+
+            if ($inputMode === 'coordinates') {
+                $pickups = collect($rawPickups)
+                    ->take($storesCount)
+                    ->map(fn ($p, $i): array => [
+                        'lat' => (float) ($p['lat'] ?? 30.0444),
+                        'lng' => (float) ($p['lng'] ?? 31.2357),
+                        'label' => $p['label'] ?? ('Store #'.($i + 1)),
+                    ])
+                    ->values()
+                    ->all();
+
+                $result = $pricingService->calculate(
+                    pickupLocations: $pickups,
+                    customerLat: $customerLat,
+                    customerLng: $customerLng,
+                    merchandiseSubtotal: $merchandiseSubtotal,
+                    totalWeightKg: $totalWeightKg,
+                    overrideRule: $overrideRule,
+                );
+            } else {
+                $result = $pricingService->calculateForDistance(
+                    distanceKm: $deliveryDistanceKm,
+                    merchandiseSubtotal: $merchandiseSubtotal,
+                    totalWeightKg: $totalWeightKg,
+                    overrideRule: $overrideRule,
+                    storesCount: $storesCount,
+                );
+            }
+        }
+
+        return view('admin.delivery.pricing.customer-simulator', compact(
+            'rules',
+            'result',
+            'inputMode',
+            'deliveryDistanceKm',
+            'customerLat',
+            'customerLng',
+            'merchandiseSubtotal',
+            'totalWeightKg',
+            'storesCount',
+            'rawPickups'
         ));
     }
 }

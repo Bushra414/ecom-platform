@@ -30,10 +30,15 @@ class CatalogController extends Controller
     public function search(Request $request, SearchCatalog $action, CatalogMetadataService $metadataService): JsonResponse
     {
         $categoryId = $request->filled('category_id') ? (int) $request->input('category_id') : null;
-        $categorySlug = $request->filled('category') ? trim((string) $request->input('category')) : null;
+        $categorySlug = $request->filled('subcategory')
+            ? trim((string) $request->input('subcategory'))
+            : ($request->filled('category') ? trim((string) $request->input('category')) : null);
         $sort = $request->filled('sort') ? trim((string) $request->input('sort')) : null;
         $brand = $request->filled('brand') ? trim((string) $request->input('brand')) : null;
         $inStockOnly = $request->boolean('in_stock');
+        $minPrice = $request->filled('min_price') ? (float) $request->input('min_price') : null;
+        $maxPrice = $request->filled('max_price') ? (float) $request->input('max_price') : null;
+        $condition = $request->filled('condition') ? trim((string) $request->input('condition')) : null;
 
         $paginator = $action->execute(
             query: $request->input('q'),
@@ -43,7 +48,10 @@ class CatalogController extends Controller
             categorySlug: $categorySlug,
             sort: $sort,
             inStockOnly: $inStockOnly,
-            brand: $brand
+            brand: $brand,
+            minPrice: $minPrice,
+            maxPrice: $maxPrice,
+            condition: $condition
         );
 
         $meta = array_merge(

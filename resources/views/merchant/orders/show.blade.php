@@ -95,9 +95,18 @@
 
             <div class="flex items-center gap-2 flex-wrap">
                 @if($suborder->status === 'pending')
-                    <form method="POST" action="{{ route($lp.'merchant.orders.update_status', $suborder) }}">
+                    <form method="POST" action="{{ route($lp.'merchant.orders.update_status', $suborder) }}" class="flex flex-wrap items-center gap-2">
                         @csrf
                         <input type="hidden" name="status" value="confirmed">
+                        @if($suborder->fulfillment_type === 'courier_delivery')
+                            <select name="weight_range" required
+                                    class="px-3 py-2 rounded-xl bg-[#0E1B2E] border border-[#1e3557] text-xs text-white focus:border-[#E89725] outline-none">
+                                <option value="">{{ app()->getLocale() === 'ar' ? 'اختر نطاق وزن الشحنة...' : 'Select Parcel Weight Bracket...' }}</option>
+                                @foreach(\App\Modules\Orders\Enums\WeightRange::cases() as $range)
+                                    <option value="{{ $range->value }}">{{ $range->label() }}</option>
+                                @endforeach
+                            </select>
+                        @endif
                         <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold bg-[#E89725] hover:bg-[#d48518] text-[#0E1B2E] transition shadow-sm">
                             ✓ {{ app()->getLocale() === 'ar' ? 'تأكيد وقبول الطلب' : 'Confirm Order' }}
                         </button>
@@ -258,6 +267,202 @@
     @endif
 
     <!-- Items in this Suborder -->
+    @if($suborder->negotiations->isNotEmpty())
+        @php
+            $isAr = app()->getLocale() === 'ar';
+            $activeNeg = $suborder->negotiations->first();
+        @endphp
+        <div class="p-6 rounded-2xl bg-[#132238] border border-[#E89725]/40 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#1e3557]">
+                <div>
+                    <h3 class="text-sm font-bold text-[#E89725]">
+                        {{ $isAr ? 'طلب تعديل السعر والمحادثة مع العميل' : 'Customer Price Adjustment Request & Chat' }}
+                    </h3>
+                    <p class="text-xs text-[#8B9EB7] mt-0.5">
+                        {{ $isAr ? 'حالة التفاوض:' : 'Status:' }}
+                        <strong class="text-white">{{ $activeNeg->status->label($isAr ? 'ar' : 'en') }}</strong>
+                        @if($activeNeg->original_unit_price)
+                            &bull; {{ $isAr ? 'الأصلي:' : 'Original:' }} <span class="font-mono">{{ number_format((float) $activeNeg->original_unit_price, 2) }} EGP</span>
+                        @endif
+                        @if($activeNeg->proposed_unit_price)
+                            &bull; {{ $isAr ? 'المقترح:' : 'Proposed:' }} <span class="font-mono text-[#E89725]">{{ number_format((float) $activeNeg->proposed_unit_price, 2) }} EGP</span>
+                        @endif
+                        @if($activeNeg->accepted_unit_price)
+                            &bull; {{ $isAr ? 'المعتمد:' : 'Agreed:' }} <span class="font-mono text-emerald-400">{{ number_format((float) $activeNeg->accepted_unit_price, 2) }} EGP</span>
+                        @endif
+                    </p>
+                </div>
+
+                @if($activeNeg->status->isOpen() && $suborder->status === 'pending' && $activeNeg->last_offer_by === 'customer')
+                    <div class="flex items-center gap-2">
+                        <form method="POST" action="{{ route($lp.'merchant.orders.negotiations.accept', [$suborder, $activeNeg]) }}">
+                            @csrf
+                            <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold cursor-pointer">
+                                ✓ {{ $isAr ? 'قبول السعر المطلوب' : 'Accept Requested Total' }} ({{ number_format((float) $activeNeg->proposed_unit_price, 2) }} EGP)
+                            </button>
+                        </form>
+                        <form method="POST" action="{{ route($lp.'merchant.orders.negotiations.reject', [$suborder, $activeNeg]) }}">
+                            @csrf
+                            <button type="submit" class="px-3.5 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 text-xs font-bold cursor-pointer">
+                                {{ $isAr ? 'رفض' : 'Decline' }}
+                            </button>
+                        </form>
+                    </div>
+                @endif
+            </div>
+
+            @php
+                $effRate = (float) ($commissionRate ?? 10.0);
+                $origSub = (float) ($activeNeg->original_unit_price ?? $suborder->subtotal);
+                $origComm = round($origSub * ($effRate / 100), 2);
+                $origNet = round($origSub - $origComm, 2);
+                $targetTotal = $activeNeg->accepted_unit_price ?? $activeNeg->proposed_unit_price;
+                $targetFloat = $targetTotal !== null ? (float) $targetTotal : null;
+                $targetComm = $targetFloat !== null ? round($targetFloat * ($effRate / 100), 2) : null;
+                $targetNet = $targetFloat !== null ? round($targetFloat - $targetComm, 2) : null;
+                $costBasis = isset($totalCostBasis) && $totalCostBasis !== null ? (float) $totalCostBasis : null;
+                $origProfit = $costBasis !== null ? round($origNet - $costBasis, 2) : null;
+                $targetProfit = ($costBasis !== null && $targetNet !== null) ? round($targetNet - $costBasis, 2) : null;
+            @endphp
+
+            <div class="p-3.5 rounded-xl bg-[#0E1B2E] border border-[#1e3557] grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                <div class="space-y-1">
+                    <div class="text-[11px] font-bold text-[#8B9EB7]">
+                        {{ $isAr ? 'الوضع الأصلي (عمولة المنصة ' . number_format($effRate, 2) . '%)' : 'Original Breakdown (' . number_format($effRate, 2) . '% Platform Commission)' }}
+                    </div>
+                    <div class="flex justify-between text-slate-300">
+                        <span>{{ $isAr ? 'الإجمالي الأصلي:' : 'Original Subtotal:' }}</span>
+                        <span class="font-mono">{{ number_format($origSub, 2) }} EGP</span>
+                    </div>
+                    <div class="flex justify-between text-rose-300">
+                        <span>{{ $isAr ? 'عمولة المنصة:' : 'Platform Commission:' }}</span>
+                        <span class="font-mono">-{{ number_format($origComm, 2) }} EGP</span>
+                    </div>
+                    <div class="flex justify-between text-white font-bold">
+                        <span>{{ $isAr ? 'صافي مستحق المتجر:' : 'Net Payout:' }}</span>
+                        <span class="font-mono">{{ number_format($origNet, 2) }} EGP</span>
+                    </div>
+                    @if($origProfit !== null)
+                        <div class="flex justify-between {{ $origProfit >= 0 ? 'text-emerald-400' : 'text-rose-400' }} font-bold">
+                            <span>{{ $isAr ? 'صافي الربح (بعد التكلفة ' . number_format($costBasis, 2) . '):' : 'Est. Net Profit (cost ' . number_format($costBasis, 2) . '):' }}</span>
+                            <span class="font-mono">{{ number_format($origProfit, 2) }} EGP</span>
+                        </div>
+                    @endif
+                </div>
+
+                @if($targetFloat !== null)
+                    <div class="space-y-1 md:border-s md:border-[#1e3557] md:ps-3">
+                        <div class="text-[11px] font-bold text-[#E89725]">
+                            {{ $activeNeg->accepted_unit_price !== null
+                                ? ($isAr ? 'بعد الاتفاق (عمولة ' . number_format($effRate, 2) . '%)' : 'Agreed Breakdown (' . number_format($effRate, 2) . '% Commission)')
+                                : ($isAr ? 'حسب العرض المقترح (عمولة ' . number_format($effRate, 2) . '%)' : 'Proposed Breakdown (' . number_format($effRate, 2) . '% Commission)') }}
+                        </div>
+                        <div class="flex justify-between text-slate-300">
+                            <span>{{ $isAr ? 'الإجمالي الجديد:' : 'Target Total:' }}</span>
+                            <span class="font-mono text-[#E89725]">{{ number_format($targetFloat, 2) }} EGP</span>
+                        </div>
+                        <div class="flex justify-between text-rose-300">
+                            <span>{{ $isAr ? 'العمولة الجديدة:' : 'New Commission:' }}</span>
+                            <span class="font-mono">-{{ number_format($targetComm, 2) }} EGP</span>
+                        </div>
+                        <div class="flex justify-between text-white font-bold">
+                            <span>{{ $isAr ? 'الصافي الجديد للمتجر:' : 'New Net Payout:' }}</span>
+                            <span class="font-mono">{{ number_format($targetNet, 2) }} EGP</span>
+                        </div>
+                        @if($targetProfit !== null)
+                            <div class="flex justify-between {{ $targetProfit >= 0 ? 'text-emerald-400' : 'text-rose-400' }} font-bold">
+                                <span>{{ $isAr ? 'صافي الربح الجديد:' : 'New Est. Net Profit:' }}</span>
+                                <span class="font-mono">{{ number_format($targetProfit, 2) }} EGP</span>
+                            </div>
+                        @endif
+                    </div>
+                @endif
+            </div>
+
+            <!-- Messages Timeline -->
+            <div class="space-y-2.5 max-h-72 overflow-y-auto pr-1">
+                @foreach($activeNeg->messages as $msg)
+                    @php $isMerchantMsg = $msg->sender_role === 'merchant'; @endphp
+                    <div class="flex {{ $isMerchantMsg ? 'justify-end' : 'justify-start' }}">
+                        <div class="max-w-lg rounded-xl px-3.5 py-2.5 text-xs space-y-1 {{ $isMerchantMsg ? 'bg-[#E89725]/15 border border-[#E89725]/40 text-white' : 'bg-[#0E1B2E] border border-[#1e3557] text-slate-200' }}">
+                            <div class="flex items-center justify-between gap-4 text-[10px] text-[#8B9EB7]">
+                                <span class="font-bold">{{ $isMerchantMsg ? ($isAr ? 'المتجر' : 'Store') : ($msg->sender?->name ?? ($isAr ? 'العميل' : 'Customer')) }}</span>
+                                <span>{{ $msg->created_at?->format('Y-m-d H:i') }}</span>
+                            </div>
+                            <p class="leading-relaxed">{{ $msg->body }}</p>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+
+            <!-- Reply + Counter-Offer Forms -->
+            @if($activeNeg->isInteractable())
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-[#1e3557]">
+                    <form method="POST" action="{{ route($lp.'merchant.orders.negotiations.messages.store', [$suborder, $activeNeg]) }}" class="flex gap-2">
+                        @csrf
+                        <input type="text" name="body" required placeholder="{{ $isAr ? 'اكتب رداً للعميل...' : 'Reply to customer...' }}"
+                               class="flex-1 px-3 py-2 rounded-xl bg-[#0E1B2E] border border-[#1e3557] text-xs text-white outline-none focus:border-[#E89725]">
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-[#E89725] hover:bg-[#d48518] text-[#0E1B2E] text-xs font-bold cursor-pointer">
+                            {{ $isAr ? 'إرسال' : 'Send' }}
+                        </button>
+                    </form>
+
+                    @if($activeNeg->status->isOpen() && $suborder->status === 'pending')
+                        <div class="space-y-1.5">
+                            <form method="POST" action="{{ route($lp.'merchant.orders.negotiations.offers.store', [$suborder, $activeNeg]) }}" class="flex flex-wrap sm:flex-nowrap gap-2">
+                                @csrf
+                                <input type="number" step="0.01" min="0.01" name="offered_total" required
+                                       id="merchant-counter-total-input"
+                                       value="{{ $activeNeg->proposed_unit_price ? (float) $activeNeg->proposed_unit_price : '' }}"
+                                       placeholder="{{ $isAr ? 'عرض مقابل (إجمالي ج.م)' : 'Counter total (EGP)' }}"
+                                       class="w-36 px-3 py-2 rounded-xl bg-[#0E1B2E] border border-[#1e3557] text-xs text-white outline-none focus:border-[#E89725]">
+                                <input type="text" name="note" placeholder="{{ $isAr ? 'ملاحظة (اختياري)' : 'Optional note' }}"
+                                       class="flex-1 min-w-[120px] px-3 py-2 rounded-xl bg-[#0E1B2E] border border-[#1e3557] text-xs text-white outline-none focus:border-[#E89725]">
+                                <button type="submit" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold cursor-pointer">
+                                    {{ $isAr ? 'عرض مقابل' : 'Counter' }}
+                                </button>
+                            </form>
+                            <div id="merchant-counter-commission-preview" class="text-[11px] text-[#8B9EB7] font-mono"></div>
+                            <script>
+                                (function () {
+                                    const inp = document.getElementById('merchant-counter-total-input');
+                                    const out = document.getElementById('merchant-counter-commission-preview');
+                                    if (!inp || !out) { return; }
+                                    const rate = {{ json_encode($effRate) }};
+                                    const costBasis = {{ json_encode($costBasis) }};
+                                    const isAr = {{ json_encode($isAr) }};
+                                    function render() {
+                                        const val = parseFloat(inp.value);
+                                        if (isNaN(val) || val <= 0) { out.textContent = ''; return; }
+                                        const comm = val * (rate / 100);
+                                        const net = val - comm;
+                                        let txt = (isAr ? 'العمولة: ' : 'Commission: ') + comm.toFixed(2) + ' EGP · '
+                                            + (isAr ? 'الصافي: ' : 'Net: ') + net.toFixed(2) + ' EGP';
+                                        if (costBasis !== null) {
+                                            txt += ' · ' + (isAr ? 'الربح: ' : 'Profit: ') + (net - costBasis).toFixed(2) + ' EGP';
+                                        }
+                                        out.textContent = txt;
+                                    }
+                                    inp.addEventListener('input', render);
+                                    render();
+                                })();
+                            </script>
+                        </div>
+                    @endif
+                </div>
+            @else
+                <div class="pt-3 border-t border-[#1e3557] text-xs text-[#8B9EB7] flex items-center gap-2">
+                    <span class="material-symbols-outlined text-base text-[#E89725]">lock</span>
+                    <span>
+                        {{ $isAr
+                            ? 'تم إغلاق المحادثة (للقراءة فقط) بعد الاتفاق على السعر أو تأكيد الطلب، وتم حفظها لدى الإدارة لحل النزاعات.'
+                            : 'This chat is locked (read-only) because the price was agreed or the order is confirmed. Transcript preserved for Admin dispute resolution.' }}
+                    </span>
+                </div>
+            @endif
+        </div>
+    @endif
+
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div class="md:col-span-2 space-y-6">
             <div class="p-6 rounded-2xl bg-[#132238] border border-[#1e3557] space-y-4">

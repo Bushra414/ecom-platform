@@ -126,7 +126,12 @@ class CartNotifier extends StateNotifier<CartState> {
 
   List<CartLineItem> _parseCartItems(Map<String, dynamic>? data) {
     final isAr = _ref.read(localeProvider).languageCode == 'ar';
-    final stores = (data?['stores'] as List<dynamic>?) ?? [];
+    final rawStores = data?['stores'];
+    final stores = rawStores is List
+        ? rawStores
+        : rawStores is Map
+            ? rawStores.values.toList()
+            : const <dynamic>[];
     final parsed = <CartLineItem>[];
     for (final s in stores.whereType<Map<String, dynamic>>()) {
       final storeId = s['store_id']?.toString() ?? '';
@@ -138,9 +143,13 @@ class CartNotifier extends StateNotifier<CartState> {
       final district = isAr
           ? (s['market_name_ar'] as String? ?? s['market_name_en'] as String?)
           : (s['market_name_en'] as String? ?? s['market_name_ar'] as String?);
-      for (final item
-          in ((s['items'] as List<dynamic>?) ?? [])
-              .whereType<Map<String, dynamic>>()) {
+      final rawItems = s['items'];
+      final storeItems = rawItems is List
+          ? rawItems
+          : rawItems is Map
+              ? rawItems.values.toList()
+              : const <dynamic>[];
+      for (final item in storeItems.whereType<Map<String, dynamic>>()) {
         final rawColor = item['selected_color'];
         parsed.add(
           CartLineItem(

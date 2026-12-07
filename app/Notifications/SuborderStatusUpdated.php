@@ -24,6 +24,11 @@ class SuborderStatusUpdated extends Notification
      */
     public function via(object $notifiable): array
     {
+        if (method_exists($notifiable, 'getPreference')
+            && $notifiable->getPreference('notifications.in_app_orders', true) === false) {
+            return [];
+        }
+
         return ['database', FcmChannel::class];
     }
 

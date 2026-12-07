@@ -257,7 +257,8 @@ class AuthWebTest extends TestCase
         $response->assertRedirect('/customer/dashboard');
 
         $this->assertDatabaseHas('users', [
-            'name' => 'Fletcher Smith',
+            'first_name' => 'Fletcher',
+            'last_name' => 'Smith',
             'email' => 'fletcher@shoppingstreets.eg',
         ]);
 

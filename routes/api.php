@@ -8,6 +8,7 @@ use App\Modules\Catalog\Http\Controllers\Api\WishlistController;
 use App\Modules\Identity\Http\Controllers\Api\AuthController;
 use App\Modules\Identity\Http\Controllers\Api\CustomerNotificationController;
 use App\Modules\Identity\Http\Controllers\Api\DeviceController;
+use App\Modules\Identity\Http\Controllers\Api\PasswordResetController;
 use App\Modules\Identity\Http\Controllers\Api\ProfileController;
 use App\Modules\Listings\Http\Controllers\Api\ListingController;
 use App\Modules\Merchants\Http\Controllers\Api\MerchantBusinessController;
@@ -15,6 +16,8 @@ use App\Modules\Merchants\Http\Controllers\Api\MerchantOnboardingController;
 use App\Modules\Merchants\Http\Controllers\Api\MerchantVerificationController;
 use App\Modules\Moderation\Http\Controllers\Api\ListingModerationController;
 use App\Modules\Moderation\Http\Controllers\Api\VerificationDecisionController;
+use App\Modules\Negotiations\Http\Controllers\Api\CustomerNegotiationController;
+use App\Modules\Negotiations\Http\Controllers\Api\MerchantNegotiationController;
 use App\Modules\Orders\Http\Controllers\Api\AddressController;
 use App\Modules\Orders\Http\Controllers\Api\CartController;
 use App\Modules\Orders\Http\Controllers\Api\CheckoutController;
@@ -75,17 +78,32 @@ Route::prefix('v1')->group(function (): void {
 
             Route::get('/reviews', [ProductReviewController::class, 'index'])->name('reviews.index');
             Route::post('/reviews', [ProductReviewController::class, 'store'])->name('reviews.store');
+            Route::patch('/reviews/{review}', [ProductReviewController::class, 'update'])->name('reviews.update');
             Route::delete('/reviews/{review}', [ProductReviewController::class, 'destroy'])->name('reviews.destroy');
 
             Route::get('/notifications', [CustomerNotificationController::class, 'index'])->name('notifications.index');
             Route::patch('/notifications/{notification}/read', [CustomerNotificationController::class, 'markRead'])->name('notifications.read');
             Route::post('/notifications/read-all', [CustomerNotificationController::class, 'markAllRead'])->name('notifications.read-all');
+
+            Route::get('/negotiations', [CustomerNegotiationController::class, 'index'])->name('negotiations.index');
+            Route::post('/negotiations', [CustomerNegotiationController::class, 'store'])->name('negotiations.store');
+            Route::get('/negotiations/{negotiation}', [CustomerNegotiationController::class, 'show'])->name('negotiations.show');
+            Route::get('/negotiations/{negotiation}/attachables', [CustomerNegotiationController::class, 'attachables'])->name('negotiations.attachables');
+            Route::post('/negotiations/{negotiation}/messages', [CustomerNegotiationController::class, 'postMessage'])->name('negotiations.messages.store');
+            Route::post('/negotiations/{negotiation}/offers', [CustomerNegotiationController::class, 'submitOffer'])->name('negotiations.offers.store');
+            Route::post('/negotiations/{negotiation}/accept', [CustomerNegotiationController::class, 'accept'])->name('negotiations.accept');
+            Route::post('/negotiations/{negotiation}/reject', [CustomerNegotiationController::class, 'reject'])->name('negotiations.reject');
+            Route::post('/negotiations/{negotiation}/cancel', [CustomerNegotiationController::class, 'cancel'])->name('negotiations.cancel');
+            Route::post('/negotiations/{negotiation}/add-to-cart', [CustomerNegotiationController::class, 'addToCart'])->name('negotiations.add-to-cart');
         });
 
     // Throttled auth endpoints (10 attempts per minute)
     Route::middleware('throttle:10,1')->group(function (): void {
         Route::post('/auth/register', [AuthController::class, 'register'])->name('api.v1.auth.register');
         Route::post('/auth/login', [AuthController::class, 'login'])->name('api.v1.auth.login');
+        Route::post('/auth/forgot-password', [PasswordResetController::class, 'forgot'])->name('api.v1.auth.forgot-password');
+        Route::post('/auth/verify-reset-code', [PasswordResetController::class, 'verifyCode'])->name('api.v1.auth.verify-reset-code');
+        Route::post('/auth/reset-password', [PasswordResetController::class, 'reset'])->name('api.v1.auth.reset-password');
     });
 
     // Authenticated routes via Sanctum revocable device tokens
@@ -93,6 +111,7 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/auth/logout', [AuthController::class, 'logout'])->name('api.v1.auth.logout');
         Route::get('/me', [ProfileController::class, 'show'])->name('api.v1.me.show');
         Route::patch('/me', [ProfileController::class, 'update'])->name('api.v1.me.update');
+        Route::delete('/me', [ProfileController::class, 'destroy'])->name('api.v1.me.destroy');
         Route::post('/devices', [DeviceController::class, 'store'])->name('api.v1.devices.store');
         Route::delete('/devices/{device}', [DeviceController::class, 'destroy'])->name('api.v1.devices.destroy');
 
@@ -133,6 +152,14 @@ Route::prefix('v1')->group(function (): void {
             Route::patch('/listings/{listing}', [ListingController::class, 'update'])->name('api.v1.merchant.listings.update');
             Route::post('/listings/{listing}/publish', [ListingController::class, 'publish'])->name('api.v1.merchant.listings.publish');
             Route::get('/listings/{listing}/status-history', [ListingController::class, 'statusHistory'])->name('api.v1.merchant.listings.status-history');
+
+            // Merchant Negotiations
+            Route::get('/negotiations', [MerchantNegotiationController::class, 'index'])->name('api.v1.merchant.negotiations.index');
+            Route::get('/negotiations/{negotiation}', [MerchantNegotiationController::class, 'show'])->name('api.v1.merchant.negotiations.show');
+            Route::post('/negotiations/{negotiation}/messages', [MerchantNegotiationController::class, 'postMessage'])->name('api.v1.merchant.negotiations.messages.store');
+            Route::post('/negotiations/{negotiation}/offers', [MerchantNegotiationController::class, 'submitOffer'])->name('api.v1.merchant.negotiations.offers.store');
+            Route::post('/negotiations/{negotiation}/accept', [MerchantNegotiationController::class, 'accept'])->name('api.v1.merchant.negotiations.accept');
+            Route::post('/negotiations/{negotiation}/reject', [MerchantNegotiationController::class, 'reject'])->name('api.v1.merchant.negotiations.reject');
         });
 
         // Admin Moderation & Verification Queues (Admin/Super Admin only)

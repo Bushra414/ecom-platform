@@ -294,8 +294,50 @@
                         <span class="text-on-surface-variant">{{ $isAr ? 'إجمالي المنتجات' : 'Subtotal' }}</span>
                         <span id="checkout-subtotal" class="font-bold text-[#0E1B2E]">{{ $quote['currency'] }} {{ number_format($quote['subtotal'], 2) }}</span>
                     </div>
+
+                    @if(($quote['delivery_distance_km'] ?? null) !== null)
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="text-on-surface-variant">{{ $isAr ? 'المسافة التقديرية (خط مستقيم)' : 'Est. Straight-Line Distance' }}</span>
+                            <span id="checkout-distance" class="font-mono font-semibold text-[#0E1B2E]">{{ number_format((float) $quote['delivery_distance_km'], 2) }} km</span>
+                        </div>
+                    @else
+                        <div class="hidden flex items-center justify-between text-xs" id="checkout-distance-row">
+                            <span class="text-on-surface-variant">{{ $isAr ? 'المسافة التقديرية (خط مستقيم)' : 'Est. Straight-Line Distance' }}</span>
+                            <span id="checkout-distance" class="font-mono font-semibold text-[#0E1B2E]">-</span>
+                        </div>
+                    @endif
+
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="text-on-surface-variant">{{ $isAr ? 'الوزن التقديري للشحنات' : 'Estimated Parcel Weight' }}</span>
+                        <span id="checkout-weight" class="font-mono font-semibold {{ ($quote['weight_eligible'] ?? true) ? 'text-[#0E1B2E]' : 'text-rose-600' }}">
+                            {{ number_format((float) ($quote['total_weight_kg'] ?? 0), 2) }} / {{ number_format((float) ($quote['max_weight_kg'] ?? 20), 0) }} kg
+                        </span>
+                    </div>
+
+                    <div id="checkout-rate-row" class="{{ ($quote['delivery_distance_km'] ?? null) !== null ? '' : 'hidden' }} flex items-center justify-between text-xs">
+                        <span class="text-on-surface-variant">{{ $isAr ? 'سعر التوصيل لكل كم' : 'Delivery Rate' }}</span>
+                        <span id="checkout-rate" class="font-mono font-semibold text-[#0E1B2E]">{{ number_format((float) ($quote['rate_per_km'] ?? 11), 2) }} {{ $quote['currency'] }}/km</span>
+                    </div>
+
+                    <div id="checkout-gross-row" class="{{ ($quote['gross_delivery_cost'] ?? 0) > 0 ? '' : 'hidden' }} flex items-center justify-between text-xs">
+                        <span class="text-on-surface-variant">{{ $isAr ? 'التكلفة الإجمالية للتوصيل' : 'Gross Delivery Cost' }}</span>
+                        <span id="checkout-gross-delivery" class="font-semibold text-slate-600">{{ $quote['currency'] }} {{ number_format((float) ($quote['gross_delivery_cost'] ?? 0), 2) }}</span>
+                    </div>
+
+                    <div id="checkout-subsidy-row" class="{{ ($quote['platform_subsidy'] ?? 0) > 0 ? '' : 'hidden' }} flex items-center justify-between text-xs text-emerald-700">
+                        <span>
+                            {{ $isAr ? 'دعم شعبياتي للتوصيل' : 'Shaabyati Delivery Subsidy' }}
+                            <span id="checkout-subsidy-tier" class="text-[11px] font-semibold">
+                                @if(!empty($quote['subsidy_tier']))
+                                    ({{ $isAr ? ($quote['subsidy_tier']['name_ar'] ?? $quote['subsidy_tier']['name_en']) : ($quote['subsidy_tier']['name_en'] ?? '') }} · {{ number_format((float) ($quote['subsidy_percentage'] ?? 0), 0) }}%)
+                                @endif
+                            </span>
+                        </span>
+                        <span id="checkout-subsidy" class="font-bold">-{{ $quote['currency'] }} {{ number_format((float) ($quote['platform_subsidy'] ?? 0), 2) }}</span>
+                    </div>
+
                     <div class="flex items-center justify-between">
-                        <span class="text-on-surface-variant">{{ $isAr ? 'رسوم التوصيل المقدرة' : 'Estimated Delivery' }}</span>
+                        <span class="text-on-surface-variant">{{ $isAr ? 'مساهمة العميل في التوصيل' : 'Your Delivery Fee' }}</span>
                         <span id="checkout-shipping" class="font-bold text-[#0E1B2E]">
                             {{ $quote['shipping_fee'] == 0 ? ($isAr ? 'مجاني (استلام من المتجر)' : 'FREE (Store Pickup)') : $quote['currency'].' '.number_format($quote['shipping_fee'], 2) }}
                         </span>
@@ -306,8 +348,14 @@
                     </div>
                 </div>
 
-                <button id="place-order-btn" type="submit"
-                        class="w-full py-3.5 px-6 rounded-2xl font-bold text-sm bg-[#E89725] hover:bg-[#f5a438] text-[#0E1B2E] transition shadow-md flex items-center justify-center gap-2 cursor-pointer">
+                <div id="checkout-weight-warning" class="{{ ! ($quote['weight_eligible'] ?? true) ? '' : 'hidden' }} p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium leading-relaxed">
+                    {{ $quote['weight_violation_message'] ?? '' }}
+                </div>
+
+                <input type="hidden" id="checkout-quote-token" name="quote_token" value="{{ $quote['quote_token'] ?? '' }}">
+
+                <button id="place-order-btn" type="submit" {{ ! ($quote['weight_eligible'] ?? true) ? 'disabled' : '' }}
+                        class="w-full py-3.5 px-6 rounded-2xl font-bold text-sm bg-[#E89725] hover:bg-[#f5a438] disabled:opacity-50 disabled:cursor-not-allowed text-[#0E1B2E] transition shadow-md flex items-center justify-center gap-2 cursor-pointer">
                     <span class="material-symbols-outlined text-lg">verified</span>
                     <span>{{ $isAr ? 'تأكيد وإرسال الطلب' : 'Confirm & Place Order' }}</span>
                 </button>

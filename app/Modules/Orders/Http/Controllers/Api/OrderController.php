@@ -35,6 +35,7 @@ class OrderController extends Controller
                 'suborders.store.market',
                 'suborders.items.listing.media',
                 'suborders.items.listing.variant.product',
+                'suborders.negotiations',
             ])
             ->latest('id')
             ->paginate(min((int) $request->input('per_page', 15), 50));
@@ -58,9 +59,12 @@ class OrderController extends Controller
                 'suborders.store.market',
                 'suborders.items.listing.media',
                 'suborders.items.listing.variant.product',
+                'suborders.items.suborder',
+                'suborders.items.reviews',
                 'suborders.statusHistory',
                 'suborders.refundRequests',
                 'suborders.deliveryPriceEstimate',
+                'suborders.negotiations',
             ])
             ->firstOrFail();
 

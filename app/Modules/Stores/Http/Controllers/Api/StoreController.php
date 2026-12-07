@@ -160,6 +160,7 @@ class StoreController extends Controller
      */
     public function publicProfile(string $slug): JsonResponse
     {
+        $isAr = app()->getLocale() === 'ar';
         $store = Store::query()
             ->where('verification_status', StoreVerificationStatus::Verified)
             ->where(function ($q) use ($slug): void {
@@ -189,7 +190,7 @@ class StoreController extends Controller
                 return [
                     'listing_id' => $listing->public_id,
                     'product_id' => $product?->public_id,
-                    'slug' => $product?->slug,
+                    'slug' => $product?->slug ?: $product?->public_id,
                     'name_ar' => $product?->name_ar ?? $listing->title,
                     'name_en' => $product?->name_en ?? $listing->title,
                     'brand' => $product?->brand?->name,
@@ -205,17 +206,24 @@ class StoreController extends Controller
                 ];
             });
 
+        $market = $store->market;
+        $city = $market?->city;
+
         return response()->json([
             'data' => [
                 'store' => [
                     'id' => $store->public_id,
                     'name' => $store->name,
+                    'name_ar' => $store->name_ar,
+                    'name_en' => $store->name_en,
                     'slug' => $store->slug,
                     'description' => $store->description,
                     'contact_phone' => $store->contact_phone,
                     'logo_url' => ProductImageResolver::resolve($store->logo_path),
-                    'district' => $store->market?->name_ar ?? $store->market?->name_en,
-                    'city' => $store->market?->city?->name_ar ?? $store->market?->city?->name_en,
+                    'district' => $market ? ($isAr ? ($market->name_ar ?: $market->name_en) : ($market->name_en ?: $market->name_ar)) : null,
+                    'district_ar' => $market?->name_ar,
+                    'district_en' => $market?->name_en,
+                    'city' => $city ? ($isAr ? ($city->name_ar ?: $city->name_en) : ($city->name_en ?: $city->name_ar)) : null,
                     'address' => $store->location?->address_text,
                     'latitude' => $store->location?->latitude,
                     'longitude' => $store->location?->longitude,

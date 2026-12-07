@@ -309,6 +309,33 @@
             </form>
         </div>
     </div>
+
+    <!-- Driver Delivery & Financial Reconciliation -->
+    <div class="p-5 rounded-2xl bg-[#132238] border border-[#1e3557] space-y-4 text-xs">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[#1e3557] pb-3">
+            <div>
+                <h3 class="text-sm font-bold text-white">{{ app()->getLocale() === 'ar' ? 'التسوية المالية والتوصيلات' : 'Delivery Performance & Cash Reconciliation' }}</h3>
+                <p class="text-[#8B9EB7]">Assigned: {{ $assignedDeliveries }} · Completed: {{ $completedDeliveries }} · Cancelled: {{ $cancelledDeliveries }} · Outstanding Cash: <span class="text-[#E89725] font-mono font-bold">{{ number_format($outstandingCash, 2) }} EGP</span> · Compensation: <span class="text-emerald-400 font-mono font-bold">{{ number_format($totalCompensation, 2) }} EGP</span></p>
+            </div>
+            <form method="POST" action="{{ route((app()->getLocale() === 'ar' ? 'ar.' : '').'admin.drivers.availability', $driver) }}" class="flex items-center gap-2">
+                @csrf
+                <select name="availability_status" class="py-1.5 px-2.5 rounded-lg bg-[#0a1424] border border-[#1e3557] text-white">
+                    <option value="available" @selected(($driver->availability_status ?? 'available') === 'available')>Available</option>
+                    <option value="busy" @selected(($driver->availability_status ?? '') === 'busy')>Busy</option>
+                    <option value="unavailable" @selected(($driver->availability_status ?? '') === 'unavailable')>Unavailable</option>
+                </select>
+                <button type="submit" class="px-3 py-1.5 rounded-lg bg-[#182a45] border border-[#1e3557] text-white font-bold">Update</button>
+            </form>
+        </div>
+
+        <form method="POST" action="{{ route((app()->getLocale() === 'ar' ? 'ar.' : '').'admin.drivers.reconcile', $driver) }}" class="grid grid-cols-1 sm:grid-cols-4 gap-3 p-3 rounded-xl bg-[#0a1424] border border-[#1e3557] items-end">
+            @csrf
+            <div><label class="block text-[#8B9EB7] mb-1">Period Start</label><input type="date" name="period_start" value="{{ now()->subDays(30)->toDateString() }}" required class="w-full py-1.5 px-2 rounded bg-[#132238] border border-[#1e3557] text-white"></div>
+            <div><label class="block text-[#8B9EB7] mb-1">Period End</label><input type="date" name="period_end" value="{{ now()->toDateString() }}" required class="w-full py-1.5 px-2 rounded bg-[#132238] border border-[#1e3557] text-white"></div>
+            <div><label class="block text-[#8B9EB7] mb-1">Reconciliation Notes</label><input type="text" name="notes" placeholder="Cash handed over verified" class="w-full py-1.5 px-2 rounded bg-[#132238] border border-[#1e3557] text-white"></div>
+            <button type="submit" class="py-2 px-4 rounded-xl bg-emerald-500 text-[#0E1B2E] font-bold">Complete Reconciliation</button>
+        </form>
+    </div>
 </div>
 @endsection
 

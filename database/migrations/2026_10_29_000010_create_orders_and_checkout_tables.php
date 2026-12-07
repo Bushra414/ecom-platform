@@ -43,6 +43,12 @@ return new class extends Migration
             $table->string('payment_method', 32)->default('cash_on_delivery'); // cash_on_delivery|card|meeza|vodafone_cash
             $table->decimal('subtotal', 18, 4);
             $table->decimal('shipping_fee', 18, 4)->default(0);
+            $table->decimal('delivery_distance_km', 8, 3)->nullable();
+            $table->decimal('gross_delivery_cost', 18, 4)->default(0);
+            $table->decimal('platform_delivery_subsidy', 18, 4)->default(0);
+            $table->decimal('customer_delivery_contribution', 18, 4)->default(0);
+            $table->unsignedBigInteger('applied_subsidy_rule_id')->nullable()->index();
+            $table->json('delivery_pricing_snapshot_json')->nullable();
             $table->decimal('discount_amount', 18, 4)->default(0);
             $table->decimal('total_amount', 18, 4);
             $table->json('shipping_address')->nullable();
@@ -59,17 +65,22 @@ return new class extends Migration
             $table->foreignId('order_id')->constrained('orders')->cascadeOnDelete();
             $table->foreignId('merchant_id')->constrained('merchants')->cascadeOnDelete();
             $table->foreignId('store_id')->constrained('stores')->cascadeOnDelete();
+            $table->foreignId('driver_id')->nullable()->constrained('drivers')->nullOnDelete();
             $table->string('suborder_number', 32)->unique();
             $table->string('status', 32)->default('pending'); // pending|in_preparation|ready_for_pickup|handed_to_courier|delivered|cancelled
             $table->string('fulfillment_type', 32)->default('courier_delivery'); // courier_delivery|store_pickup
             $table->string('pickup_code', 16)->nullable();
             $table->char('delivery_otp', 6)->nullable();
+            $table->string('delivery_otp_hash')->nullable();
+            $table->text('delivery_otp_encrypted')->nullable();
             $table->timestamp('delivery_otp_verified_at')->nullable();
             $table->json('delivery_proof_media')->nullable();
             $table->decimal('subtotal', 18, 4);
             $table->decimal('shipping_fee', 18, 4)->default(0);
             $table->foreignId('delivery_price_estimate_id')->nullable()->constrained('delivery_price_estimates')->nullOnDelete();
             $table->decimal('total_amount', 18, 4);
+            $table->decimal('estimated_weight_kg', 8, 2)->default(0);
+            $table->string('weight_range', 32)->nullable();
             $table->string('tracking_number', 64)->nullable();
             $table->text('notes')->nullable();
             $table->timestamp('cancelled_at')->nullable();

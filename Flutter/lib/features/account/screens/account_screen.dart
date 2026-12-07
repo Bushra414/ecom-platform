@@ -189,6 +189,14 @@ class AccountScreen extends ConsumerWidget {
                         ref.read(activeNavIndexProvider.notifier).state = 3,
                   ),
                   _MenuDivider(color: borderColor),
+                  _AccountMenuRow(
+                    icon: Icons.forum_outlined,
+                    title: strings.negotiationsTitle,
+                    titleColor: titleColor,
+                    mutedColor: mutedColor,
+                    onTap: () => context.push('/negotiations'),
+                  ),
+                  _MenuDivider(color: borderColor),
                   // Language Inline Toggle
                   Padding(
                     padding: const EdgeInsets.symmetric(
@@ -314,6 +322,18 @@ class AccountScreen extends ConsumerWidget {
                       onTap: () => showChangePasswordSheet(
                         context: context,
                         strings: strings,
+                      ),
+                    ),
+                    _MenuDivider(color: borderColor),
+                    _AccountMenuRow(
+                      icon: Icons.delete_forever_outlined,
+                      iconColor: AppColors.error,
+                      title: isAr ? 'حذف الحساب نهائياً' : 'Delete Account',
+                      titleColor: AppColors.error,
+                      mutedColor: mutedColor,
+                      onTap: () => showDeleteAccountSheet(
+                        context: context,
+                        isAr: isAr,
                       ),
                     ),
                     _MenuDivider(color: borderColor),

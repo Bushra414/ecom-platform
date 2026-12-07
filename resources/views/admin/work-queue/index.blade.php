@@ -71,6 +71,26 @@
         </a>
     </div>
 
+    <!-- Filters & Sorting Bar -->
+    <form method="GET" action="{{ route($lp.'admin.work_queue.index') }}" class="flex flex-wrap items-center gap-3 p-3 rounded-xl bg-[#132238] border border-[#1e3557] text-xs">
+        <input type="hidden" name="tab" value="{{ $tab }}">
+        <input type="text" name="search" value="{{ $search }}"
+               placeholder="{{ app()->getLocale() === 'ar' ? 'بحث بالاسم، الطلب، أو GTIN...' : 'Search name, order #, or GTIN...' }}"
+               class="flex-1 min-w-[200px] py-2 px-3 rounded-lg bg-[#0a1424] border border-[#1e3557] text-white outline-none focus:border-[#E89725]">
+        <select name="priority" class="py-2 px-3 rounded-lg bg-[#0a1424] border border-[#1e3557] text-white outline-none focus:border-[#E89725]">
+            <option value="all" @selected($priority === 'all')>{{ app()->getLocale() === 'ar' ? 'كل الأولويات' : 'All Priorities' }}</option>
+            <option value="high" @selected($priority === 'high')>{{ app()->getLocale() === 'ar' ? 'أولوية عالية (>24 ساعة)' : 'High SLA (>24h)' }}</option>
+            <option value="normal" @selected($priority === 'normal')>{{ app()->getLocale() === 'ar' ? 'عادي (≤24 ساعة)' : 'Normal (≤24h)' }}</option>
+        </select>
+        <select name="sort" class="py-2 px-3 rounded-lg bg-[#0a1424] border border-[#1e3557] text-white outline-none focus:border-[#E89725]">
+            <option value="oldest" @selected($sort === 'oldest')>{{ app()->getLocale() === 'ar' ? 'الأقدم أولاً (SLA)' : 'Oldest First (SLA)' }}</option>
+            <option value="newest" @selected($sort === 'newest')>{{ app()->getLocale() === 'ar' ? 'الأحدث أولاً' : 'Newest First' }}</option>
+        </select>
+        <button type="submit" class="px-4 py-2 rounded-lg bg-[#E89725] text-[#0E1B2E] font-bold hover:bg-[#d77a0a] transition">
+            {{ app()->getLocale() === 'ar' ? 'تصفية' : 'Filter' }}
+        </button>
+    </form>
+
     <!-- Queue Items List -->
     <div class="space-y-4">
         @if($counts['all'] === 0)

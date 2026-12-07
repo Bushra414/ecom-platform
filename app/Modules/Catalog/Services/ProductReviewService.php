@@ -99,6 +99,24 @@ class ProductReviewService
     }
 
     /**
+     * Update a customer's own product review.
+     *
+     * @param  array{rating: int, title?: string|null, comment?: string|null}  $data
+     */
+    public function updateReview(User $user, ProductReview $review, array $data): ProductReview
+    {
+        abort_if($review->user_id !== $user->id, 404);
+
+        $review->update([
+            'rating' => (int) $data['rating'],
+            'title' => $data['title'] ?? null,
+            'comment' => $data['comment'] ?? null,
+        ]);
+
+        return $review->fresh(['product.brand', 'store', 'user']);
+    }
+
+    /**
      * Delete a customer's own product review.
      */
     public function deleteReview(User $user, ProductReview $review): void
@@ -134,7 +152,7 @@ class ProductReviewService
         }
 
         $reviews = (clone $baseQuery)
-            ->with(['user:id,public_id,name', 'store:id,public_id,name_ar,name_en,slug'])
+            ->with(['user:id,public_id,first_name,last_name', 'store:id,public_id,name_ar,name_en,slug'])
             ->latest('id')
             ->paginate($perPage);
 

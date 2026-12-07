@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Modules\Catalog\Enums\CatalogStatus;
 use App\Modules\Catalog\Http\Resources\ProductDetailResource;
 use App\Modules\Catalog\Models\Product;
+use App\Modules\Catalog\Services\CategorySpecificationService;
 use App\Modules\Catalog\Services\ProductReviewService;
+use App\Modules\Catalog\Services\RelatedProductsService;
 use App\Modules\Listings\Enums\ListingStatus;
 use App\Modules\Listings\Enums\ListingVisibility;
 use App\Modules\Listings\Models\Listing;
@@ -20,7 +22,9 @@ use Illuminate\Support\Collection;
 class MobileProductDetailController extends Controller
 {
     public function __construct(
-        protected ProductReviewService $reviewService
+        protected ProductReviewService $reviewService,
+        protected CategorySpecificationService $specificationService,
+        protected RelatedProductsService $relatedProductsService,
     ) {}
 
     /**
@@ -35,7 +39,7 @@ class MobileProductDetailController extends Controller
                     ->orWhere('public_id', $slug)
                     ->orWhere('id', is_numeric($slug) ? $slug : 0);
             })
-            ->with(['brand', 'primaryCategory', 'variants'])
+            ->with(['brand', 'primaryCategory.parent', 'variants', 'attributeValues.attribute'])
             ->first();
 
         if (! $product) {
@@ -62,6 +66,8 @@ class MobileProductDetailController extends Controller
 
         $gallery = $this->buildGallery($product, $offers);
         $reviewSummary = $this->reviewService->summarizeForProduct($product, 5);
+        $groupedSpecs = $this->specificationService->getProductDisplaySpecifications($product);
+        $relatedProducts = $this->relatedProductsService->getSimilarProducts($product, 4);
 
         return response()->json([
             'data' => new ProductDetailResource([
@@ -70,6 +76,11 @@ class MobileProductDetailController extends Controller
                 'lowest_offer' => $lowestPriceOffer,
                 'gallery' => $gallery,
                 'review_summary' => $reviewSummary,
+                'specifications' => $groupedSpecs->map(fn ($items, $group): array => [
+                    'group' => (string) $group,
+                    'items' => $items->values()->all(),
+                ])->values()->all(),
+                'related_products' => $relatedProducts,
             ]),
             'message' => 'Product details retrieved successfully.',
         ]);

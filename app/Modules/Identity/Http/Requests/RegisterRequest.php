@@ -17,11 +17,21 @@ class RegisterRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
-        if ($this->filled('first-name') || $this->filled('last-name')) {
-            $fullName = trim(($this->input('first-name') ?? '').' '.($this->input('last-name') ?? ''));
+        $first = $this->input('first_name') ?? $this->input('first-name');
+        $last = $this->input('last_name') ?? $this->input('last-name');
+
+        if (($first !== null || $last !== null) && ! $this->filled('name')) {
+            $fullName = trim(((string) $first).' '.((string) $last));
             if ($fullName !== '') {
                 $this->merge(['name' => $fullName]);
             }
+        }
+
+        if ($this->filled('first-name') && ! $this->filled('first_name')) {
+            $this->merge(['first_name' => $this->input('first-name')]);
+        }
+        if ($this->filled('last-name') && ! $this->filled('last_name')) {
+            $this->merge(['last_name' => $this->input('last-name')]);
         }
 
         if (! $this->has('password_confirmation') && $this->has('password')) {
@@ -37,6 +47,8 @@ class RegisterRequest extends FormRequest
         $isMerchant = $this->boolean('is_merchant') || $this->input('role') === 'merchant';
 
         return [
+            'first_name' => ['nullable', 'string', 'max:120'],
+            'last_name' => ['nullable', 'string', 'max:120'],
             'name' => ['required', 'string', 'max:255'],
             'email' => ['nullable', 'email', 'max:255', 'unique:users,email', 'required_without:phone'],
             'phone' => [
@@ -53,8 +65,9 @@ class RegisterRequest extends FormRequest
             'role' => ['nullable', 'string', 'in:customer,merchant'],
             'is_merchant' => ['nullable', 'boolean'],
             'in_app_orders' => ['nullable', 'boolean'],
-            'sms_delivery' => ['nullable', 'boolean'],
+            'email_updates' => ['nullable', 'boolean'],
             'in_app_deals' => ['nullable', 'boolean'],
+            'sms_delivery' => ['nullable', 'boolean'],
         ];
     }
 

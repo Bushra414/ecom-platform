@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Modules\Delivery\Contracts\DistanceCalculator;
+use App\Modules\Delivery\Services\HaversineDistanceCalculator;
 use App\Modules\Identity\Otp\Adapters\LogSmsProvider;
 use App\Modules\Identity\Otp\Contracts\SmsProvider;
 use App\Modules\Moderation\Events\ListingDecisionMade;
@@ -22,6 +24,7 @@ class AppServiceProvider extends ServiceProvider
         require_once app_path('Support/helpers.php');
 
         $this->app->bind(SmsProvider::class, LogSmsProvider::class);
+        $this->app->bind(DistanceCalculator::class, HaversineDistanceCalculator::class);
         $this->app->scoped(StoreHeaderComposer::class);
     }
 

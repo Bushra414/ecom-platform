@@ -7,6 +7,8 @@ use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\Listings\Enums\ListingStatus;
 use App\Modules\Listings\Enums\ListingVisibility;
 use App\Modules\Listings\Models\Listing;
+use App\Modules\Negotiations\Models\Negotiation;
+use App\Modules\Negotiations\Services\NegotiationService;
 use App\Modules\Orders\Models\Cart;
 use App\Modules\Orders\Models\CartItem;
 use App\Modules\Stores\Enums\StoreStatus;
@@ -281,6 +283,7 @@ class CartService
             $candidates = CartItem::query()
                 ->where('cart_id', $cart->id)
                 ->where('listing_id', $listing->id)
+                ->whereNull('negotiation_id')
                 ->lockForUpdate()
                 ->get();
 
@@ -354,10 +357,64 @@ class CartService
 
         $item->update([
             'quantity' => $quantity,
+            'negotiation_id' => null,
             'unit_price_snapshot' => (float) $listing->effective_price,
         ]);
 
         return $item->fresh();
+    }
+
+    /**
+     * Add an accepted customer negotiation agreement to the shopping cart at the locked price.
+     *
+     * @return array<string, mixed>
+     */
+    public function addNegotiatedItem(User $user, Cart $cart, Negotiation $negotiation): array
+    {
+        return DB::transaction(function () use ($user, $cart, $negotiation): array {
+            $lockedNegotiation = Negotiation::query()->whereKey($negotiation->id)->lockForUpdate()->firstOrFail();
+            $listing = Listing::query()->with(['store', 'discounts'])->whereKey($lockedNegotiation->listing_id)->lockForUpdate()->firstOrFail();
+
+            if (! $this->isPurchasableListing($listing)) {
+                throw ValidationException::withMessages([
+                    'negotiation' => [app()->getLocale() === 'ar'
+                        ? 'عذراً، هذا العرض لم يعد متاحاً للشراء.'
+                        : 'Sorry, this store offer is not currently active for purchase.'],
+                ]);
+            }
+
+            if ($listing->stock_quantity < $lockedNegotiation->quantity) {
+                throw ValidationException::withMessages([
+                    'negotiation' => [app()->getLocale() === 'ar'
+                        ? "المخزون المتاح ({$listing->stock_quantity}) أقل من الكمية المتفق عليها ({$lockedNegotiation->quantity})."
+                        : "Available store stock ({$listing->stock_quantity}) is below the agreed quantity ({$lockedNegotiation->quantity})."],
+                ]);
+            }
+
+            app(NegotiationService::class)->validateAcceptedForCheckout(
+                $lockedNegotiation,
+                $user,
+                $listing,
+                $lockedNegotiation->quantity
+            );
+
+            CartItem::query()
+                ->where('cart_id', $cart->id)
+                ->where('negotiation_id', $lockedNegotiation->id)
+                ->delete();
+
+            CartItem::create([
+                'cart_id' => $cart->id,
+                'listing_id' => $listing->id,
+                'store_id' => $listing->store_id,
+                'quantity' => $lockedNegotiation->quantity,
+                'unit_price_snapshot' => round((float) $lockedNegotiation->accepted_unit_price, 2),
+                'selected_color' => $lockedNegotiation->selected_color,
+                'negotiation_id' => $lockedNegotiation->id,
+            ]);
+
+            return $this->summarize($cart);
+        });
     }
 
     /**
@@ -402,6 +459,7 @@ class CartService
                 'listing.variant.product.brand',
                 'store.market',
                 'store.location',
+                'negotiation',
             ])
             ->get();
 
@@ -409,25 +467,55 @@ class CartService
         $totalSubtotal = 0.0;
         $itemCount = 0;
 
-        $groupedStores = $items->groupBy('store_id')->map(function (Collection $storeItems) use (&$hasBlockingIssues, &$totalSubtotal, &$itemCount): array {
+        $groupedStores = $items->groupBy('store_id')->map(function (Collection $storeItems) use ($cart, &$hasBlockingIssues, &$totalSubtotal, &$itemCount): array {
             $firstItem = $storeItems->first();
             $store = $firstItem->store;
             $storeSubtotal = 0.0;
+            $storeWeightKg = 0.0;
 
-            $lineItems = $storeItems->map(function (CartItem $cartItem) use (&$hasBlockingIssues, &$storeSubtotal, &$totalSubtotal, &$itemCount): array {
+            $lineItems = $storeItems->map(function (CartItem $cartItem) use ($cart, &$hasBlockingIssues, &$storeSubtotal, &$storeWeightKg, &$totalSubtotal, &$itemCount): array {
                 $listing = $cartItem->listing;
                 $product = $listing?->variant?->product;
+                $negotiation = $cartItem->negotiation;
+                $pricingSource = 'catalog';
                 $livePrice = $listing !== null ? (float) $listing->effective_price : (float) $cartItem->unit_price_snapshot;
                 $snapshotPrice = (float) $cartItem->unit_price_snapshot;
-                $priceChanged = abs($livePrice - $snapshotPrice) > 0.01;
+                $unitWeightKg = $listing !== null ? $this->resolveUnitWeightKg($listing) : 0.500;
+                $lineWeightKg = round($unitWeightKg * $cartItem->quantity, 3);
+                $storeWeightKg += $lineWeightKg;
 
                 $issueMessage = null;
-                if ($listing === null || ! $this->isPurchasableListing($listing)) {
+                if ($cartItem->negotiation_id !== null) {
+                    if ($negotiation === null || $listing === null) {
+                        $issueMessage = app()->getLocale() === 'ar'
+                            ? 'اتفاق التفاوض لم يعد متاحاً.'
+                            : 'Negotiated agreement is no longer available.';
+                        $hasBlockingIssues = true;
+                    } else {
+                        try {
+                            app(NegotiationService::class)->validateAcceptedForCheckout(
+                                $negotiation,
+                                $cart->user ?? new User(['id' => $cart->user_id]),
+                                $listing,
+                                $cartItem->quantity
+                            );
+                            $livePrice = round((float) $negotiation->accepted_unit_price, 2);
+                            $pricingSource = 'negotiated';
+                        } catch (ValidationException $e) {
+                            $issueMessage = collect($e->errors())->flatten()->first();
+                            $hasBlockingIssues = true;
+                        }
+                    }
+                }
+
+                $priceChanged = abs($livePrice - $snapshotPrice) > 0.01;
+
+                if ($issueMessage === null && ($listing === null || ! $this->isPurchasableListing($listing))) {
                     $issueMessage = app()->getLocale() === 'ar'
                         ? 'هذا العرض لم يعد متاحاً للشراء.'
                         : 'This offer is no longer active.';
                     $hasBlockingIssues = true;
-                } elseif ($listing->stock_quantity < $cartItem->quantity) {
+                } elseif ($issueMessage === null && $listing->stock_quantity < $cartItem->quantity) {
                     $issueMessage = app()->getLocale() === 'ar'
                         ? "المخزون المتاح حالياً: {$listing->stock_quantity}."
                         : "Only {$listing->stock_quantity} left in stock.";
@@ -444,11 +532,16 @@ class CartService
                     'listing' => $listing,
                     'product' => $product,
                     'selected_color' => $cartItem->selected_color,
+                    'negotiation_id' => $cartItem->negotiation_id,
+                    'negotiation_public_id' => $negotiation?->public_id,
+                    'pricing_source' => $pricingSource,
                     'quantity' => $cartItem->quantity,
                     'unit_price' => $livePrice,
                     'snapshot_price' => $snapshotPrice,
                     'price_changed' => $priceChanged,
                     'line_total' => $lineTotal,
+                    'unit_weight_kg' => $unitWeightKg,
+                    'line_weight_kg' => $lineWeightKg,
                     'stock_available' => $listing?->stock_quantity ?? 0,
                     'has_issue' => $issueMessage !== null,
                     'issue_message' => $issueMessage,
@@ -467,9 +560,12 @@ class CartService
                     && $store->location->latitude !== null
                     && $store->location->longitude !== null,
                 'subtotal' => round($storeSubtotal, 2),
+                'estimated_weight_kg' => round($storeWeightKg, 3),
                 'items' => $lineItems,
             ];
         })->values();
+
+        $totalWeightKg = round((float) $groupedStores->sum('estimated_weight_kg'), 3);
 
         return [
             'cart' => $cart,
@@ -478,8 +574,24 @@ class CartService
             'item_count' => $itemCount,
             'unique_count' => $items->count(),
             'subtotal' => round($totalSubtotal, 2),
+            'estimated_weight_kg' => $totalWeightKg,
             'has_blocking_issues' => $hasBlockingIssues,
             'stores' => $groupedStores,
         ];
+    }
+
+    public function resolveUnitWeightKg(Listing $listing): float
+    {
+        $variantWeight = $listing->variant?->weight_kg;
+        if ($variantWeight !== null && (float) $variantWeight > 0) {
+            return round((float) $variantWeight, 3);
+        }
+
+        $productWeight = $listing->variant?->product?->weight_kg;
+        if ($productWeight !== null && (float) $productWeight > 0) {
+            return round((float) $productWeight, 3);
+        }
+
+        return (float) config('storefront.default_unit_weight_kg', 0.500);
     }
 }

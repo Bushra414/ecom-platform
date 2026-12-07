@@ -4,6 +4,9 @@ namespace App\Http\Controllers\Merchant;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Merchant\Concerns\HasActiveStore;
+use App\Modules\Negotiations\Models\Negotiation;
+use App\Modules\Negotiations\Services\NegotiationService;
+use App\Modules\Orders\Enums\WeightRange;
 use App\Modules\Orders\Models\RefundRequest;
 use App\Modules\Orders\Models\Suborder;
 use App\Modules\Orders\Services\OrderFulfillmentService;
@@ -48,7 +51,8 @@ class OrderController extends Controller
                     ->orWhereHas('order', function ($oq) use ($search): void {
                         $oq->where('order_number', 'like', "%{$search}%")
                             ->orWhereHas('customer', function ($cq) use ($search): void {
-                                $cq->where('name', 'like', "%{$search}%")
+                                $cq->where('first_name', 'like', "%{$search}%")
+                                    ->orWhere('last_name', 'like', "%{$search}%")
                                     ->orWhere('phone', 'like', "%{$search}%");
                             });
                     });
@@ -102,9 +106,24 @@ class OrderController extends Controller
             'statusHistory.actor',
             'refundRequests.customer',
             'financialLedgers',
+            'negotiations.messages.sender:id,public_id,first_name,last_name',
+            'negotiations.offers',
         ]);
 
-        return view('merchant.orders.show', compact('suborder', 'merchant', 'activeStore'));
+        $commissionRate = app(OrderFulfillmentService::class)->resolveCommissionRate($suborder);
+        $hasAllCosts = $suborder->items->isNotEmpty()
+            && $suborder->items->every(fn ($item): bool => $item->listing?->cost_price !== null);
+        $totalCostBasis = $hasAllCosts
+            ? round((float) $suborder->items->sum(fn ($item): float => (float) $item->listing->cost_price * (int) $item->quantity), 2)
+            : null;
+
+        return view('merchant.orders.show', compact(
+            'suborder',
+            'merchant',
+            'activeStore',
+            'commissionRate',
+            'totalCostBasis'
+        ));
     }
 
     public function updateStatus(Request $request, Suborder $suborder): RedirectResponse
@@ -115,10 +134,22 @@ class OrderController extends Controller
             abort(403);
         }
 
+        $requiresWeightRange = $request->input('status') === 'confirmed'
+            && $suborder->fulfillment_type === 'courier_delivery'
+            && $request->has('weight_range');
+
         $request->validate([
             'status' => ['required', 'string', 'in:confirmed,in_preparation,ready_for_pickup,out_for_delivery,cancelled'],
             'notes' => ['nullable', 'string', 'max:500'],
+            'weight_range' => [$requiresWeightRange ? 'required' : 'nullable', 'string', 'in:'.implode(',', WeightRange::values())],
         ]);
+
+        if ($request->input('status') === 'confirmed' && $suborder->fulfillment_type === 'courier_delivery' && ! $request->filled('weight_range')) {
+            return redirect()->back()
+                ->withErrors(['weight_range' => app()->getLocale() === 'ar'
+                    ? 'يرجى تحديد نطاق الوزن التقديري للشحنة قبل تأكيد الطلب.'
+                    : 'Please select an estimated parcel weight bracket before confirming this delivery order.']);
+        }
 
         $this->fulfillmentService->transitionStatus(
             $suborder,
@@ -126,7 +157,8 @@ class OrderController extends Controller
             $request->user(),
             'merchant',
             $request->input('notes'),
-            $request->ip()
+            $request->ip(),
+            $request->input('weight_range')
         );
 
         $statusLabel = app()->getLocale() === 'ar' ? $suborder->statusLabelAr() : $suborder->statusLabelEn();
@@ -208,5 +240,57 @@ class OrderController extends Controller
             : ($isAr ? 'تم الاعتراض على المرتجع وإحالته للمراجعة.' : 'Dispute contested and submitted for review.');
 
         return redirect()->back()->with('success', $msg);
+    }
+
+    public function postNegotiationMessage(Request $request, Suborder $suborder, Negotiation $negotiation): RedirectResponse
+    {
+        $this->authorizeSuborderNegotiation($request, $suborder, $negotiation);
+        $data = $request->validate(['body' => ['required', 'string', 'max:2000']]);
+
+        app(NegotiationService::class)->postMessage($request->user(), 'merchant', $negotiation, $data);
+
+        return redirect()->back()->with('success', app()->getLocale() === 'ar' ? 'تم إرسال الرسالة للعميل.' : 'Message sent to customer.');
+    }
+
+    public function submitNegotiationOffer(Request $request, Suborder $suborder, Negotiation $negotiation): RedirectResponse
+    {
+        $this->authorizeSuborderNegotiation($request, $suborder, $negotiation);
+        $data = $request->validate([
+            'offered_total' => ['required', 'numeric', 'min:0.01'],
+            'note' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        app(NegotiationService::class)->submitOffer($request->user(), 'merchant', $negotiation, $data);
+
+        return redirect()->back()->with('success', app()->getLocale() === 'ar' ? 'تم إرسال العرض المقابل للعميل.' : 'Counter-offer sent to customer.');
+    }
+
+    public function acceptNegotiationOffer(Request $request, Suborder $suborder, Negotiation $negotiation): RedirectResponse
+    {
+        $this->authorizeSuborderNegotiation($request, $suborder, $negotiation);
+
+        app(NegotiationService::class)->acceptOffer($request->user(), 'merchant', $negotiation);
+
+        return redirect()->back()->with('success', app()->getLocale() === 'ar'
+            ? 'تمت الموافقة على السعر وتحديث إجمالي الطلب.'
+            : 'Price request accepted and order total updated.');
+    }
+
+    public function rejectNegotiationOffer(Request $request, Suborder $suborder, Negotiation $negotiation): RedirectResponse
+    {
+        $this->authorizeSuborderNegotiation($request, $suborder, $negotiation);
+        $data = $request->validate(['reason' => ['nullable', 'string', 'max:500']]);
+
+        app(NegotiationService::class)->rejectOffer($request->user(), 'merchant', $negotiation, $data['reason'] ?? null);
+
+        return redirect()->back()->with('success', app()->getLocale() === 'ar' ? 'تم رفض طلب تعديل السعر.' : 'Price request declined.');
+    }
+
+    private function authorizeSuborderNegotiation(Request $request, Suborder $suborder, Negotiation $negotiation): void
+    {
+        $merchant = $this->getMerchant($request);
+        if (! $merchant || $suborder->merchant_id !== $merchant->id || $negotiation->suborder_id !== $suborder->id) {
+            abort(403);
+        }
     }
 }

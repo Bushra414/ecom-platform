@@ -66,7 +66,6 @@
     $originalPrice = $bestOffer ? (float) ($bestOffer->price ?? 0) : 0;
     $discountPercentage = (int) ($bestOffer->discount_percentage ?? 0);
     $currency = $bestOffer->currency ?? 'EGP';
-    $monthlyInstallment = $effectivePrice > 0 ? $effectivePrice / 6 : 0;
 
     // Concise key spec strip (e.g. "64GB | 5200mAh")
     $quickSpecs = $product->attributeValues
@@ -221,8 +220,14 @@
             <div class="lg:col-span-4 space-y-4">
                 <!-- Brand, Title & Ratings -->
                 <div class="space-y-1.5">
-                    @if($brandName)
-                        <a href="{{ route($localePrefix.'store.index', ['q' => $brandName]) }}"
+                    @if($brandName && $product->brand?->slug)
+                        <a href="{{ route($localePrefix.'brands.show', ['slug' => $product->brand->slug]) }}"
+                           class="inline-flex items-center gap-0.5 text-xs font-bold text-[#1D4ED8] hover:underline uppercase tracking-wide">
+                            <span>{{ $brandName }}</span>
+                            <span class="material-symbols-outlined text-[14px] rtl-flip">chevron_right</span>
+                        </a>
+                    @elseif($brandName)
+                        <a href="{{ route($localePrefix.'search.index', ['q' => $brandName]) }}"
                            class="inline-flex items-center gap-0.5 text-xs font-bold text-[#1D4ED8] hover:underline uppercase tracking-wide">
                             <span>{{ $brandName }}</span>
                             <span class="material-symbols-outlined text-[14px] rtl-flip">chevron_right</span>
@@ -319,23 +324,22 @@
                         </div>
                     </div>
 
-                    <!-- Payment Discount / Installments Pills -->
-                    @if($monthlyInstallment > 0)
-                        <div class="space-y-1.5">
-                            <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                                {{ $isArabic ? 'خيارات الدفع والتقسيط' : 'Payment Discount' }}
-                            </span>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                <div class="px-3 py-2 rounded-xl bg-teal-50/70 border border-teal-200/70 text-[11px] text-slate-700 leading-snug tabular-nums">
-                                    {{ $isArabic ? 'ادفع 6 أقساط شهرية بقيمة' : 'Pay 6 monthly payments of' }}
-                                    <strong class="text-slate-900">{{ $currency }} {{ number_format($monthlyInstallment, 2) }}</strong>
-                                </div>
-                                <div class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-700 leading-snug">
-                                    {{ $isArabic ? 'اشترِ الآن وادفع لاحقاً بدون فوائد مع البطاقات المختارة.' : 'Buy now, pay in monthly installments with select bank cards.' }}
-                                </div>
+                    <!-- Payment Methods Info (COD & In-Store Cash) -->
+                    <div class="space-y-1.5">
+                        <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                            {{ $isArabic ? 'طرق الدفع المتاحة' : 'Accepted Payment Methods' }}
+                        </span>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <div class="px-3 py-2 rounded-xl bg-emerald-50/70 border border-emerald-200/70 text-[11px] text-slate-700 leading-snug flex items-center gap-2">
+                                <span class="material-symbols-outlined text-base text-emerald-700 shrink-0">local_atm</span>
+                                <span>{{ $isArabic ? 'الدفع نقداً عند الاستلام (COD)' : 'Cash on Delivery (COD)' }}</span>
+                            </div>
+                            <div class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-700 leading-snug flex items-center gap-2">
+                                <span class="material-symbols-outlined text-base text-[#091426] shrink-0">store</span>
+                                <span>{{ $isArabic ? 'الدفع نقداً داخل المحل عند الاستلام' : 'Cash at Store Counter on Pickup' }}</span>
                             </div>
                         </div>
-                    @endif
+                    </div>
 
                     <!-- Adaptive Non-Color Variant Selectors (Size, Storage, Edition) -->
                     @if(! empty($variantOptionGroups))
@@ -404,17 +408,17 @@
                         </div>
                     @endif
 
-                    <!-- Promotional Installments Banner -->
+                    <!-- Delivery Subsidy Highlight -->
                     <div class="rounded-2xl bg-gradient-to-r from-[#091426] to-[#132238] text-white p-4 flex items-center justify-between gap-3">
                         <div class="space-y-0.5">
                             <span class="inline-block text-[10px] font-extrabold uppercase tracking-wider text-[#FEA619]">
-                                {{ $isArabic ? 'تقسيط شعبياتي' : 'Shaabyati Easy Pay' }}
+                                {{ $isArabic ? 'دعم التوصيل من شعبياتي' : 'Shaabyati Delivery Support' }}
                             </span>
                             <p class="text-sm font-extrabold leading-tight">
-                                {{ $isArabic ? '0% فوائد على التقسيط حتى 12 شهراً' : '0% Interest Installments up to 12 months' }}
+                                {{ $isArabic ? 'دعم مباشر على رسوم الشحن حسب قيمة الطلب' : 'Platform-subsidized doorstep delivery or free pickup' }}
                             </p>
                         </div>
-                        <span class="material-symbols-outlined text-3xl text-[#FEA619] shrink-0">credit_score</span>
+                        <span class="material-symbols-outlined text-3xl text-[#FEA619] shrink-0">local_shipping</span>
                     </div>
 
                     <!-- Frequently Bought Together Module -->

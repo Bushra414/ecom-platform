@@ -26,10 +26,14 @@ class SearchCatalog
         ?string $categorySlug = null,
         ?string $sort = null,
         bool $inStockOnly = false,
-        ?string $brand = null
+        ?string $brand = null,
+        ?float $minPrice = null,
+        ?float $maxPrice = null,
+        ?string $condition = null
     ): LengthAwarePaginator {
         $q = trim((string) $query);
         $brandFilter = trim((string) $brand);
+        $conditionFilter = trim((string) $condition);
         $categoryIds = $this->resolveCategoryIds($categoryId, $categorySlug);
 
         $minPriceSub = Listing::query()
@@ -56,11 +60,14 @@ class SearchCatalog
                 },
             ])
             ->where('catalog_status', CatalogStatus::Active)
-            ->whereHas('variants.listings', function ($listingQuery) use ($inStockOnly): void {
+            ->whereHas('variants.listings', function ($listingQuery) use ($inStockOnly, $minPrice, $maxPrice, $conditionFilter): void {
                 $listingQuery
                     ->where('status', ListingStatus::Active)
                     ->where('visibility', ListingVisibility::Public)
                     ->when($inStockOnly, fn ($lq) => $lq->where('stock_quantity', '>', 0))
+                    ->when($minPrice !== null, fn ($lq) => $lq->where('price', '>=', $minPrice))
+                    ->when($maxPrice !== null, fn ($lq) => $lq->where('price', '<=', $maxPrice))
+                    ->when($conditionFilter !== '', fn ($lq) => $lq->where('condition', $conditionFilter))
                     ->whereHas('store', function ($storeQuery): void {
                         $storeQuery
                             ->where('status', StoreStatus::Active)

@@ -5,12 +5,16 @@ namespace App\Modules\Orders\Models;
 use App\Models\User;
 use App\Modules\Delivery\Models\DeliveryPriceEstimate;
 use App\Modules\Merchants\Models\Merchant;
+use App\Modules\Negotiations\Models\Negotiation;
 use App\Modules\Stores\Models\Store;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Throwable;
 
 class Suborder extends Model
 {
@@ -21,22 +25,33 @@ class Suborder extends Model
         'order_id',
         'merchant_id',
         'store_id',
+        'driver_id',
         'suborder_number',
         'status',
         'fulfillment_type',
         'pickup_code',
         'delivery_otp',
+        'delivery_otp_hash',
+        'delivery_otp_encrypted',
         'delivery_otp_verified_at',
         'delivery_proof_media',
         'subtotal',
         'shipping_fee',
         'delivery_price_estimate_id',
         'total_amount',
+        'estimated_weight_kg',
+        'weight_range',
         'tracking_number',
         'notes',
         'cancelled_at',
         'cancelled_by',
         'cancellation_reason',
+    ];
+
+    protected $hidden = [
+        'delivery_otp',
+        'delivery_otp_hash',
+        'delivery_otp_encrypted',
     ];
 
     protected $casts = [
@@ -102,6 +117,11 @@ class Suborder extends Model
         return $this->hasMany(RefundRequest::class);
     }
 
+    public function negotiations(): HasMany
+    {
+        return $this->hasMany(Negotiation::class)->latest('id');
+    }
+
     public function cancelledBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'cancelled_by');
@@ -159,21 +179,73 @@ class Suborder extends Model
         return $this->refundRequests()->whereIn('status', ['pending', 'under_review'])->exists();
     }
 
+    public function hasDeliveryOtp(): bool
+    {
+        return ! empty($this->delivery_otp_hash)
+            || ! empty($this->delivery_otp_encrypted)
+            || ! empty($this->attributes['delivery_otp'] ?? null);
+    }
+
+    public function getDeliveryOtpAttribute(?string $value): ?string
+    {
+        if (! empty($value)) {
+            return $value;
+        }
+
+        if (! empty($this->delivery_otp_encrypted)) {
+            try {
+                return Crypt::decryptString($this->delivery_otp_encrypted);
+            } catch (Throwable) {
+                return null;
+            }
+        }
+
+        return null;
+    }
+
+    public function isHandoverOtpWindowActive(): bool
+    {
+        return in_array($this->status, ['ready_for_pickup', 'handed_to_courier', 'out_for_delivery'], true)
+            && $this->delivery_otp_verified_at === null
+            && $this->hasDeliveryOtp();
+    }
+
+    public function revealCustomerHandoverOtp(): ?string
+    {
+        if (! $this->isHandoverOtpWindowActive()) {
+            return null;
+        }
+
+        return $this->delivery_otp;
+    }
+
     public function generateDeliveryOtp(): string
     {
         $otp = (string) random_int(100000, 999999);
-        $this->update(['delivery_otp' => $otp]);
+        $this->update([
+            'delivery_otp' => null,
+            'delivery_otp_hash' => Hash::make($otp),
+            'delivery_otp_encrypted' => Crypt::encryptString($otp),
+        ]);
 
         return $otp;
     }
 
     public function verifyDeliveryOtp(string $otp): bool
     {
-        if (empty($this->delivery_otp)) {
+        $trimmed = trim($otp);
+        if ($trimmed === '') {
             return false;
         }
 
-        if (trim($this->delivery_otp) === trim($otp)) {
+        $matched = false;
+        if (! empty($this->delivery_otp_hash)) {
+            $matched = Hash::check($trimmed, $this->delivery_otp_hash);
+        } elseif (! empty($this->delivery_otp)) {
+            $matched = hash_equals(trim((string) $this->delivery_otp), $trimmed);
+        }
+
+        if ($matched) {
             $this->update([
                 'delivery_otp_verified_at' => now(),
             ]);

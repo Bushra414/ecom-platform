@@ -3,7 +3,9 @@
 namespace App\Modules\Catalog\Models;
 
 use App\Models\User;
+use App\Modules\Listings\Models\Listing;
 use App\Modules\Merchants\Models\Merchant;
+use App\Modules\Stores\Models\Store;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -16,6 +18,7 @@ class CatalogProposal extends Model
     protected $fillable = [
         'public_id',
         'merchant_id',
+        'store_id',
         'user_id',
         'brand_id',
         'brand_name',
@@ -28,7 +31,9 @@ class CatalogProposal extends Model
         'sample_images',
         'status',
         'rejection_reason',
+        'admin_notes',
         'canonical_product_id',
+        'listing_id',
         'reviewed_by',
         'reviewed_at',
     ];
@@ -58,6 +63,16 @@ class CatalogProposal extends Model
     public function merchant(): BelongsTo
     {
         return $this->belongsTo(Merchant::class);
+    }
+
+    public function store(): BelongsTo
+    {
+        return $this->belongsTo(Store::class);
+    }
+
+    public function listing(): BelongsTo
+    {
+        return $this->belongsTo(Listing::class);
     }
 
     public function user(): BelongsTo

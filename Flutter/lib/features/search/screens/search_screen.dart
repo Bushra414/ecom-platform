@@ -24,8 +24,14 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   final TextEditingController _controller = TextEditingController();
   Timer? _debounce;
   String _query = '';
+  String _sort = 'default';
+  String? _selectedBrandSlug;
+  String? _selectedBrandName;
+  bool _inStockOnly = false;
   bool _loading = false;
   List<ProductItem> _apiProducts = [];
+  List<Map<String, dynamic>> _suggestedBrands = [];
+  List<Map<String, dynamic>> _suggestedCategories = [];
 
   @override
   void dispose() {
@@ -34,41 +40,148 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     super.dispose();
   }
 
+  Future<void> _executeSearch() async {
+    final q = _controller.text.trim();
+    if (!mounted) return;
+    setState(() {
+      _query = q;
+      _loading = q.isNotEmpty || _selectedBrandSlug != null;
+    });
+
+    if (q.isEmpty && _selectedBrandSlug == null) {
+      setState(() {
+        _apiProducts = [];
+        _suggestedBrands = [];
+        _suggestedCategories = [];
+        _loading = false;
+      });
+      return;
+    }
+
+    try {
+      final dio = ref.read(dioProvider);
+      final futures = <Future<dynamic>>[
+        dio.get(
+          ApiEndpoints.catalogSearch,
+          queryParameters: {
+            if (q.isNotEmpty) 'q': q,
+            if (_selectedBrandSlug != null) 'brand': _selectedBrandSlug,
+            if (_sort != 'default') 'sort': _sort,
+            if (_inStockOnly) 'in_stock': 1,
+            'per_page': 20,
+          },
+        ),
+        if (q.length >= 2)
+          dio.get(
+            ApiEndpoints.catalogSuggestions,
+            queryParameters: {'q': q},
+          ),
+      ];
+      final results = await Future.wait(futures);
+      final searchRes = results[0];
+      final raw = (searchRes.data?['data'] as List<dynamic>?) ?? [];
+      var products = raw
+          .whereType<Map<String, dynamic>>()
+          .map(ProductItem.fromJson)
+          .toList();
+      if (_inStockOnly) {
+        products = products.where((p) => p.stock > 0).toList();
+      }
+
+      var sBrands = <Map<String, dynamic>>[];
+      var sCategories = <Map<String, dynamic>>[];
+      if (results.length > 1) {
+        final sData = results[1].data?['data'] as Map<String, dynamic>? ?? {};
+        sBrands = (sData['brands'] as List<dynamic>? ?? [])
+            .whereType<Map<String, dynamic>>()
+            .toList();
+        sCategories = (sData['categories'] as List<dynamic>? ?? [])
+            .whereType<Map<String, dynamic>>()
+            .toList();
+      }
+
+      if (mounted) {
+        setState(() {
+          _apiProducts = products;
+          _suggestedBrands = sBrands;
+          _suggestedCategories = sCategories;
+          _loading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
   void _onQueryChanged(String value) {
     _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 300), () async {
-      final q = value.trim();
-      if (!mounted) return;
-      setState(() {
-        _query = q;
-        _loading = q.isNotEmpty;
-      });
+    _debounce = Timer(const Duration(milliseconds: 300), _executeSearch);
+  }
 
-      if (q.isEmpty) {
-        setState(() => _apiProducts = []);
-        return;
-      }
-
-      try {
-        final dio = ref.read(dioProvider);
-        final res = await dio.get(
-          ApiEndpoints.catalogSearch,
-          queryParameters: {'q': q, 'per_page': 20},
-        );
-        final raw = (res.data?['data'] as List<dynamic>?) ?? [];
-        if (mounted) {
-          setState(() {
-            _apiProducts = raw
-                .whereType<Map<String, dynamic>>()
-                .map(ProductItem.fromJson)
-                .toList();
-            _loading = false;
-          });
-        }
-      } catch (_) {
-        if (mounted) setState(() => _loading = false);
-      }
-    });
+  void _openFilterSheet(bool isAr) {
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  isAr ? 'تصفية وترتيب البحث' : 'Filter & Sort Search',
+                  style: const TextStyle(
+                      fontSize: 16, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  initialValue: _sort,
+                  decoration: InputDecoration(
+                    labelText: isAr ? 'الترتيب' : 'Sort By',
+                    border: const OutlineInputBorder(),
+                  ),
+                  items: [
+                    DropdownMenuItem(
+                        value: 'default',
+                        child: Text(isAr ? 'الأكثر تطابقاً' : 'Relevance')),
+                    DropdownMenuItem(
+                        value: 'price_asc',
+                        child: Text(
+                            isAr ? 'السعر: الأقل أولاً' : 'Price: Low to High')),
+                    DropdownMenuItem(
+                        value: 'price_desc',
+                        child: Text(
+                            isAr ? 'السعر: الأعلى أولاً' : 'Price: High to Low')),
+                    DropdownMenuItem(
+                        value: 'newest',
+                        child: Text(isAr ? 'الأحدث' : 'Newest')),
+                  ],
+                  onChanged: (v) {
+                    if (v != null) setModalState(() => _sort = v);
+                  },
+                ),
+                const SizedBox(height: 8),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(isAr ? 'المتوفر في المخزون فقط' : 'In Stock Only'),
+                  value: _inStockOnly,
+                  onChanged: (v) => setModalState(() => _inStockOnly = v),
+                ),
+                const SizedBox(height: 12),
+                ElevatedButton(
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    _executeSearch();
+                  },
+                  child: Text(isAr ? 'تطبيق' : 'Apply'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -98,6 +211,13 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 0,
+        actions: [
+          IconButton(
+            tooltip: isAr ? 'تصفية وترتيب' : 'Filter & Sort',
+            onPressed: () => _openFilterSheet(isAr),
+            icon: const Icon(Icons.tune_rounded),
+          ),
+        ],
         title: Padding(
           padding: const EdgeInsetsDirectional.only(end: 16),
           child: TextField(
@@ -122,7 +242,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           ),
         ),
       ),
-      body: _query.isEmpty
+      body: (_query.isEmpty && _selectedBrandSlug == null)
           ? ListView(
               padding: const EdgeInsets.all(16),
               children: [
@@ -169,7 +289,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               ? const Center(child: ShaabyatiLoader())
               : (products.isEmpty &&
                       matchedDistricts.isEmpty &&
-                      matchedStores.isEmpty)
+                      matchedStores.isEmpty &&
+                      _suggestedBrands.isEmpty &&
+                      _suggestedCategories.isEmpty)
                   ? Center(
                       child: Text(
                         strings.noSearchResults,
@@ -179,6 +301,85 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   : ListView(
                       padding: const EdgeInsets.all(16),
                       children: [
+                        if (_selectedBrandSlug != null)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: Wrap(
+                              children: [
+                                Chip(
+                                  label: Text(
+                                    '${isAr ? 'الماركة:' : 'Brand:'} ${_selectedBrandName ?? _selectedBrandSlug}',
+                                  ),
+                                  onDeleted: () {
+                                    setState(() {
+                                      _selectedBrandSlug = null;
+                                      _selectedBrandName = null;
+                                    });
+                                    _executeSearch();
+                                  },
+                                ),
+                              ],
+                            ),
+                          ),
+                        if (_suggestedBrands.isNotEmpty) ...[
+                          Text(
+                            isAr ? 'العلامات التجارية المقترحة' : 'Suggested Brands',
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            children: _suggestedBrands
+                                .map(
+                                  (b) => ActionChip(
+                                    label: Text((b['name'] ?? '').toString()),
+                                    onPressed: () {
+                                      setState(() {
+                                        _selectedBrandSlug = b['slug']?.toString();
+                                        _selectedBrandName = b['name']?.toString();
+                                      });
+                                      _executeSearch();
+                                    },
+                                  ),
+                                )
+                                .toList(),
+                          ),
+                          const SizedBox(height: 12),
+                        ],
+                        if (_suggestedCategories.isNotEmpty) ...[
+                          Text(
+                            isAr ? 'الأقسام المقترحة' : 'Suggested Categories',
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            children: _suggestedCategories
+                                .map(
+                                  (c) => ActionChip(
+                                    label: Text(
+                                      isAr
+                                          ? (c['name_ar'] ?? c['name_en'] ?? '').toString()
+                                          : (c['name_en'] ?? c['name_ar'] ?? '').toString(),
+                                    ),
+                                    onPressed: () => context.push(
+                                      '/categories/${c['slug']}',
+                                      extra: isAr ? c['name_ar'] : c['name_en'],
+                                    ),
+                                  ),
+                                )
+                                .toList(),
+                          ),
+                          const SizedBox(height: 12),
+                        ],
                         if (matchedDistricts.isNotEmpty) ...[
                           Text(
                             strings.marketsDirectoryTitle,

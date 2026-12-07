@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Services\ProductImageResolver;
 use Tests\TestCase;
 
 class StorefrontTest extends TestCase
@@ -31,10 +32,15 @@ class StorefrontTest extends TestCase
         $response->assertSee('English');
     }
 
-    public function test_categories_directory_route_is_removed(): void
+    public function test_categories_directory_route_renders_all_categories(): void
     {
-        $this->get('/categories')->assertStatus(404);
-        $this->get('/ar/categories')->assertStatus(404);
+        $this->get('/categories')
+            ->assertStatus(200)
+            ->assertSee('All Categories');
+
+        $this->get('/ar/categories')
+            ->assertStatus(200)
+            ->assertSee('جميع الأقسام');
     }
 
     public function test_category_hub_renders_subcategories_and_deals(): void
@@ -167,5 +173,53 @@ class StorefrontTest extends TestCase
         $response->assertSee('dir="rtl"', false);
         $response->assertSee('أبل ماك بوك');
         $response->assertSee('أضف إلى العربة');
+    }
+
+    public function test_explore_categories_links_to_categories_index_and_strip_is_scrollable(): void
+    {
+        $response = $this->get('/store');
+
+        $response->assertStatus(200);
+        $response->assertSee('href="'.route('categories.index').'"', false);
+        $response->assertSee('data-carousel-wrapper', false);
+    }
+
+    public function test_category_breadcrumbs_do_not_duplicate_home(): void
+    {
+        $response = $this->get('/categories/electronics');
+        $response->assertStatus(200);
+
+        $html = $response->getContent();
+        preg_match('/<nav aria-label="Breadcrumb".*?<\/nav>/s', $html, $matches);
+        $this->assertNotEmpty($matches);
+        $this->assertSame(1, substr_count($matches[0], '<span>Home</span>'));
+    }
+
+    public function test_appliance_and_root_category_images_do_not_use_placeholder(): void
+    {
+        $placeholder = ProductImageResolver::defaultPlaceholder();
+
+        $slugs = [
+            'refrigerators',
+            'washing-machines',
+            'air-conditioners',
+            'vacuum-cleaners',
+            'furniture-home-decor',
+            'textiles-fabrics',
+            'automotive-parts',
+            'books-literature',
+            'stationery-office',
+            'crafts-jewelry-gifts',
+            'footwear-leather',
+            'beauty-personal-care',
+            'tools-hardware',
+            'sports-outdoors',
+            'baby-toys',
+        ];
+
+        foreach ($slugs as $slug) {
+            $resolved = ProductImageResolver::resolveCategoryImage(null, $slug);
+            $this->assertNotSame($placeholder, $resolved, "Category '{$slug}' fell back to placeholder.");
+        }
     }
 }

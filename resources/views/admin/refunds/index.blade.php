@@ -88,6 +88,11 @@
                                 {{ app()->getLocale() === 'ar' ? 'عرض الطلب' : 'View Order' }}
                             </a>
                         @endif
+                        @if($refund->order && $refund->suborder && $refund->suborder->negotiations->isNotEmpty())
+                            <a href="{{ route($lp.'admin.orders.show', $refund->order) }}#negotiation-evidence-{{ $refund->suborder->public_id }}" class="text-sky-400 hover:underline font-semibold">
+                                {{ app()->getLocale() === 'ar' ? 'سجل التفاوض المحفوظ' : 'Saved Negotiation Chat' }} ({{ $refund->suborder->negotiations->count() }})
+                            </a>
+                        @endif
                     </div>
 
                     @if($refund->merchant_notes)

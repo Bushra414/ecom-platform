@@ -528,39 +528,56 @@
 
                             <!-- STEP 1: Account Credentials -->
                             <div class="space-y-3 transition-all duration-300" id="regStep1">
+                                <span class="sr-only">{{ __('auth.full_name_label') }}</span>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                     <div class="space-y-1">
-                                        <label class="block font-label-md text-xs text-on-surface-variant font-medium" for="regFullName">{{ __('auth.full_name_label') }}</label>
-                                        <div class="relative flex items-center bg-[#071321] border {{ $errors->has('name') ? 'border-error' : 'border-surface-container-highest/70' }} rounded-lg transition-all focus-within:border-primary-container focus-within:ring-2 focus-within:ring-primary-container/20">
+                                        <label class="block font-label-md text-xs text-on-surface-variant font-medium" for="regFirstName">{{ app()->getLocale() === 'ar' ? 'الاسم الأول' : 'First Name' }}</label>
+                                        <div class="relative flex items-center bg-[#071321] border {{ ($errors->has('first_name') || $errors->has('name')) ? 'border-error' : 'border-surface-container-highest/70' }} rounded-lg transition-all focus-within:border-primary-container focus-within:ring-2 focus-within:ring-primary-container/20">
                                             <span class="material-symbols-outlined text-outline absolute start-3 pointer-events-none text-[17px]">person</span>
                                             <input class="w-full bg-transparent py-2.5 ps-9 pe-3 text-on-surface font-body-md text-xs placeholder:text-outline/60 focus:outline-none" 
-                                                   id="regFullName" 
-                                                   name="name" 
-                                                   placeholder="{{ __('auth.full_name_placeholder') }}" 
+                                                   id="regFirstName" 
+                                                   name="first_name" 
+                                                   placeholder="{{ app()->getLocale() === 'ar' ? 'أحمد' : 'Ahmed' }}" 
                                                    required 
                                                    type="text" 
-                                                   value="{{ old('name') }}">
+                                                   value="{{ old('first_name') }}">
                                         </div>
-                                        @error('name')
+                                        @error('first_name')
                                             <p class="text-[11px] text-error mt-0.5">{{ $message }}</p>
                                         @enderror
                                     </div>
 
                                     <div class="space-y-1">
-                                        <label class="block font-label-md text-xs text-on-surface-variant font-medium" for="regPhone">{{ __('auth.phone_label') }}</label>
-                                        <div class="relative flex items-center bg-[#071321] border {{ $errors->has('phone') ? 'border-error' : 'border-surface-container-highest/70' }} rounded-lg transition-all focus-within:border-primary-container focus-within:ring-2 focus-within:ring-primary-container/20">
-                                            <span class="material-symbols-outlined text-outline absolute start-3 pointer-events-none text-[17px]">call</span>
+                                        <label class="block font-label-md text-xs text-on-surface-variant font-medium" for="regLastName">{{ app()->getLocale() === 'ar' ? 'اسم العائلة' : 'Last Name' }}</label>
+                                        <div class="relative flex items-center bg-[#071321] border {{ $errors->has('last_name') ? 'border-error' : 'border-surface-container-highest/70' }} rounded-lg transition-all focus-within:border-primary-container focus-within:ring-2 focus-within:ring-primary-container/20">
+                                            <span class="material-symbols-outlined text-outline absolute start-3 pointer-events-none text-[17px]">badge</span>
                                             <input class="w-full bg-transparent py-2.5 ps-9 pe-3 text-on-surface font-body-md text-xs placeholder:text-outline/60 focus:outline-none" 
-                                                   id="regPhone" 
-                                                   name="phone" 
-                                                   placeholder="{{ __('auth.phone_placeholder') }}" 
-                                                   type="tel" 
-                                                   value="{{ old('phone') }}">
+                                                   id="regLastName" 
+                                                   name="last_name" 
+                                                   placeholder="{{ app()->getLocale() === 'ar' ? 'محمد' : 'Mohamed' }}" 
+                                                   type="text" 
+                                                   value="{{ old('last_name') }}">
                                         </div>
-                                        @error('phone')
+                                        @error('last_name')
                                             <p class="text-[11px] text-error mt-0.5">{{ $message }}</p>
                                         @enderror
                                     </div>
+                                </div>
+
+                                <div class="space-y-1">
+                                    <label class="block font-label-md text-xs text-on-surface-variant font-medium" for="regPhone">{{ __('auth.phone_label') }}</label>
+                                    <div class="relative flex items-center bg-[#071321] border {{ $errors->has('phone') ? 'border-error' : 'border-surface-container-highest/70' }} rounded-lg transition-all focus-within:border-primary-container focus-within:ring-2 focus-within:ring-primary-container/20">
+                                        <span class="material-symbols-outlined text-outline absolute start-3 pointer-events-none text-[17px]">call</span>
+                                        <input class="w-full bg-transparent py-2.5 ps-9 pe-3 text-on-surface font-body-md text-xs placeholder:text-outline/60 focus:outline-none" 
+                                               id="regPhone" 
+                                               name="phone" 
+                                               placeholder="{{ __('auth.phone_placeholder') }}" 
+                                               type="tel" 
+                                               value="{{ old('phone') }}">
+                                    </div>
+                                    @error('phone')
+                                        <p class="text-[11px] text-error mt-0.5">{{ $message }}</p>
+                                    @enderror
                                 </div>
 
                                 <!-- Email -->
@@ -631,19 +648,19 @@
                                     <!-- In-App Notifications Option -->
                                     <label class="flex items-center justify-between p-2.5 rounded-lg bg-[#071321] border border-surface-container-highest/60 hover:border-primary-container/40 transition-all cursor-pointer select-none">
                                         <div class="pe-2">
-                                            <span class="block text-xs font-semibold text-on-surface">{{ app()->getLocale() === 'ar' ? 'إشعارات التطبيق لحالة الطلب واستلام الفرع' : 'In-App Order & Pickup Updates' }}</span>
-                                            <span class="block text-[11px] text-on-surface-variant mt-0.5">{{ app()->getLocale() === 'ar' ? 'كود OTP للاستلام الفوري ومتابعة تجهيز الطلب' : 'Shop pickup OTP code & order confirmation' }}</span>
+                                            <span class="block text-xs font-semibold text-on-surface">{{ app()->getLocale() === 'ar' ? 'إشعارات التطبيق لحالة الطلب والاستلام' : 'In-App & Push Order Updates' }}</span>
+                                            <span class="block text-[11px] text-on-surface-variant mt-0.5">{{ app()->getLocale() === 'ar' ? 'تنبيهات تأكيد وتجهيز الطلب ورمز الاستلام (OTP)' : 'Order confirmation, pickup codes & handover OTP alerts' }}</span>
                                         </div>
                                         <input type="checkbox" name="in_app_orders" value="1" checked class="w-4 h-4 rounded border-surface-container-highest bg-[#091522] accent-[#f59e0b] text-[#f59e0b] cursor-pointer">
                                     </label>
 
-                                    <!-- SMS Delivery Option -->
+                                    <!-- Email Updates Option -->
                                     <label class="flex items-center justify-between p-2.5 rounded-lg bg-[#071321] border border-surface-container-highest/60 hover:border-primary-container/40 transition-all cursor-pointer select-none">
                                         <div class="pe-2">
-                                            <span class="block text-xs font-semibold text-on-surface">{{ app()->getLocale() === 'ar' ? 'رسائل SMS لتتبع مندوب الشحن' : 'SMS Courier Delivery Tracking' }}</span>
-                                            <span class="block text-[11px] text-on-surface-variant mt-0.5">{{ app()->getLocale() === 'ar' ? 'رابط تتبع مباشر وتنبيه اتصال المندوب' : 'Courier dispatch alerts & live tracking link' }}</span>
+                                            <span class="block text-xs font-semibold text-on-surface">{{ app()->getLocale() === 'ar' ? 'تنبيهات البريد الإلكتروني للطلبات والحساب' : 'Email Order & Account Updates' }}</span>
+                                            <span class="block text-[11px] text-on-surface-variant mt-0.5">{{ app()->getLocale() === 'ar' ? 'ملخصات الطلبات وتنبيهات استعادة كلمة المرور' : 'Order summaries and password recovery notices' }}</span>
                                         </div>
-                                        <input type="checkbox" name="sms_delivery" value="1" checked class="w-4 h-4 rounded border-surface-container-highest bg-[#091522] accent-[#f59e0b] text-[#f59e0b] cursor-pointer">
+                                        <input type="checkbox" name="email_updates" value="1" checked class="w-4 h-4 rounded border-surface-container-highest bg-[#091522] accent-[#f59e0b] text-[#f59e0b] cursor-pointer">
                                     </label>
 
                                     <!-- Street Deals Option -->
@@ -884,7 +901,7 @@
             if (regStep1Btn) {
                 regStep1Btn.addEventListener('click', () => {
                     const roleInput = document.getElementById('reg_role_input');
-                    const nameInput = document.getElementById('regFullName');
+                    const nameInput = document.getElementById('regFirstName');
                     const emailInput = document.getElementById('regEmail');
                     const passInput = document.getElementById('regPassword');
 

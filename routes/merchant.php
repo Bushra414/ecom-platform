@@ -72,6 +72,10 @@ Route::prefix('orders')->name('orders.')->group(function (): void {
     Route::get('/{suborder}', [OrderController::class, 'show'])->name('show');
     Route::post('/{suborder}/status', [OrderController::class, 'updateStatus'])->name('update_status');
     Route::post('/{suborder}/verify-delivery-otp', [OrderController::class, 'verifyDeliveryOtp'])->middleware('throttle:10,1')->name('verify_delivery_otp');
+    Route::post('/{suborder}/negotiations/{negotiation}/messages', [OrderController::class, 'postNegotiationMessage'])->name('negotiations.messages.store');
+    Route::post('/{suborder}/negotiations/{negotiation}/offers', [OrderController::class, 'submitNegotiationOffer'])->name('negotiations.offers.store');
+    Route::post('/{suborder}/negotiations/{negotiation}/accept', [OrderController::class, 'acceptNegotiationOffer'])->name('negotiations.accept');
+    Route::post('/{suborder}/negotiations/{negotiation}/reject', [OrderController::class, 'rejectNegotiationOffer'])->name('negotiations.reject');
     Route::post('/disputes/{refundRequest}/respond', [OrderController::class, 'respondToDispute'])->name('respond_dispute');
 });
 

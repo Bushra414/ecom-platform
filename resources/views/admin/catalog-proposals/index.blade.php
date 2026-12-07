@@ -3,110 +3,79 @@
 @section('title', __('admin.nav.catalog_proposals'))
 
 @section('content')
+@php($lp = app()->getLocale() === 'ar' ? 'ar.' : '')
 <div class="space-y-6">
-    <!-- Header -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-            <div class="flex items-center gap-2 text-xs text-[#8B9EB7] mb-1">
-                <a href="{{ route((app()->getLocale() === 'ar' ? 'ar.' : '').'admin.dashboard') }}" class="hover:text-white transition">
-                    {{ __('admin.nav.dashboard') }}
-                </a>
-                <span>/</span>
-                <span class="text-white font-medium">{{ __('admin.nav.catalog_proposals') }}</span>
-            </div>
             <h1 class="text-2xl font-bold tracking-tight text-white flex items-center gap-2.5">
                 {{ __('admin.nav.catalog_proposals') }}
                 @if($counts['pending'] > 0)
-                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#E89725] text-[#0E1B2E]">
-                        {{ $counts['pending'] }}
-                    </span>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#E89725] text-[#0E1B2E]">{{ $counts['pending'] }}</span>
                 @endif
             </h1>
-            <p class="text-xs text-[#8B9EB7] mt-0.5">
-                {{ app()->getLocale() === 'ar' ? 'مقترحات المنتجات الجديدة المقدمة من التجار عند عدم العثور عليها في الكتالوج الموحد.' : 'Merchant-submitted new canonical product requests when barcode or model is not found in the catalog.' }}
-            </p>
+            <p class="text-xs text-[#8B9EB7] mt-0.5">{{ app()->getLocale() === 'ar' ? 'مراجعة مقترحات المنتجات والربط بالكتالوج الموحد ودمج التكرارات.' : 'Review merchant product proposals, match canonical items, and merge duplicates.' }}</p>
         </div>
+        <a href="{{ route($lp.'admin.catalog_proposals.merge') }}" class="px-4 py-2 rounded-xl bg-[#182a45] hover:bg-[#1e3557] border border-[#1e3557] text-xs font-bold text-[#E89725] transition">
+            {{ app()->getLocale() === 'ar' ? 'دمج المنتجات المكررة' : 'Merge Duplicate Products' }}
+        </a>
     </div>
 
-    <!-- Status Filter Tabs -->
-    @php
-        $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
-    @endphp
     <div class="flex items-center gap-2 border-b border-[#1e3557] pb-3 overflow-x-auto text-sm">
-        <a href="{{ route($lp.'admin.catalog_proposals.index', ['status' => 'all']) }}"
-           class="px-3.5 py-1.5 rounded-xl font-medium transition flex items-center gap-2 {{ $status === 'all' ? 'bg-[#E89725] text-[#0E1B2E] font-bold shadow-sm' : 'text-[#8B9EB7] hover:text-white hover:bg-[#132238]' }}">
-            <span>{{ app()->getLocale() === 'ar' ? 'الكل' : 'All Proposals' }}</span>
-            <span class="text-xs px-1.5 py-0.5 rounded-full {{ $status === 'all' ? 'bg-[#0E1B2E] text-[#E89725]' : 'bg-[#1e3557] text-[#8B9EB7]' }}">{{ $counts['all'] }}</span>
-        </a>
-
-        <a href="{{ route($lp.'admin.catalog_proposals.index', ['status' => 'pending']) }}"
-           class="px-3.5 py-1.5 rounded-xl font-medium transition flex items-center gap-2 {{ $status === 'pending' ? 'bg-[#E89725] text-[#0E1B2E] font-bold shadow-sm' : 'text-[#8B9EB7] hover:text-white hover:bg-[#132238]' }}">
-            <span>{{ app()->getLocale() === 'ar' ? 'قيد المراجعة' : 'Pending Review' }}</span>
-            <span class="text-xs px-1.5 py-0.5 rounded-full {{ $status === 'pending' ? 'bg-[#0E1B2E] text-[#E89725]' : 'bg-[#1e3557] text-[#8B9EB7]' }}">{{ $counts['pending'] }}</span>
-        </a>
-
-        <a href="{{ route($lp.'admin.catalog_proposals.index', ['status' => 'approved']) }}"
-           class="px-3.5 py-1.5 rounded-xl font-medium transition flex items-center gap-2 {{ $status === 'approved' ? 'bg-[#E89725] text-[#0E1B2E] font-bold shadow-sm' : 'text-[#8B9EB7] hover:text-white hover:bg-[#132238]' }}">
-            <span>{{ app()->getLocale() === 'ar' ? 'تمت الموافقة' : 'Approved' }}</span>
-            <span class="text-xs px-1.5 py-0.5 rounded-full {{ $status === 'approved' ? 'bg-[#0E1B2E] text-[#E89725]' : 'bg-[#1e3557] text-[#8B9EB7]' }}">{{ $counts['approved'] }}</span>
-        </a>
-
-        <a href="{{ route($lp.'admin.catalog_proposals.index', ['status' => 'rejected']) }}"
-           class="px-3.5 py-1.5 rounded-xl font-medium transition flex items-center gap-2 {{ $status === 'rejected' ? 'bg-[#E89725] text-[#0E1B2E] font-bold shadow-sm' : 'text-[#8B9EB7] hover:text-white hover:bg-[#132238]' }}">
-            <span>{{ app()->getLocale() === 'ar' ? 'مرفوضة' : 'Rejected' }}</span>
-            <span class="text-xs px-1.5 py-0.5 rounded-full {{ $status === 'rejected' ? 'bg-[#0E1B2E] text-[#E89725]' : 'bg-[#1e3557] text-[#8B9EB7]' }}">{{ $counts['rejected'] }}</span>
-        </a>
+        @foreach(['all' => 'All', 'pending' => 'Pending', 'approved' => 'Approved', 'duplicate' => 'Duplicate', 'needs_modification' => 'Needs Mod', 'rejected' => 'Rejected'] as $key => $label)
+            <a href="{{ route($lp.'admin.catalog_proposals.index', ['status' => $key]) }}"
+               class="px-3.5 py-1.5 rounded-xl font-medium transition flex items-center gap-2 {{ $status === $key ? 'bg-[#E89725] text-[#0E1B2E] font-bold' : 'text-[#8B9EB7] hover:text-white hover:bg-[#132238]' }}">
+                <span>{{ $label }}</span>
+                <span class="text-xs px-1.5 py-0.5 rounded-full {{ $status === $key ? 'bg-[#0E1B2E] text-[#E89725]' : 'bg-[#1e3557] text-[#8B9EB7]' }}">{{ $counts[$key] ?? 0 }}</span>
+            </a>
+        @endforeach
     </div>
 
-    <!-- Proposals List -->
-    <div class="space-y-4">
+    <form method="GET" action="{{ route($lp.'admin.catalog_proposals.index') }}" class="grid grid-cols-1 md:grid-cols-6 gap-3 p-4 rounded-xl bg-[#132238] border border-[#1e3557] text-xs">
+        <input type="hidden" name="status" value="{{ $status }}">
+        <input type="text" name="search" value="{{ $search }}" placeholder="Search name, model, GTIN..." class="md:col-span-2 py-2 px-3 rounded-lg bg-[#0a1424] border border-[#1e3557] text-white outline-none focus:border-[#E89725]">
+        <select name="merchant_id" class="py-2 px-3 rounded-lg bg-[#0a1424] border border-[#1e3557] text-white">
+            <option value="">All Merchants</option>
+            @foreach($merchants as $m)
+                <option value="{{ $m->id }}" @selected((string)$merchantId === (string)$m->id)>{{ $m->display_name }}</option>
+            @endforeach
+        </select>
+        <select name="category_id" class="py-2 px-3 rounded-lg bg-[#0a1424] border border-[#1e3557] text-white">
+            <option value="">All Categories</option>
+            @foreach($categories as $c)
+                <option value="{{ $c->id }}" @selected((string)$categoryId === (string)$c->id)>{{ $c->name_en ?: $c->name_ar }}</option>
+            @endforeach
+        </select>
+        <input type="date" name="date_from" value="{{ $dateFrom }}" class="py-2 px-3 rounded-lg bg-[#0a1424] border border-[#1e3557] text-white">
+        <button type="submit" class="py-2 px-4 rounded-lg bg-[#E89725] text-[#0E1B2E] font-bold">Filter</button>
+    </form>
+
+    <div class="space-y-3">
         @forelse($proposals as $proposal)
-            <div class="p-5 rounded-2xl bg-[#132238] border border-[#1e3557] hover:border-[#E89725]/40 transition flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
-                <div class="space-y-2">
-                    <div class="flex items-center gap-2 flex-wrap">
-                        <span class="text-xs px-2.5 py-0.5 rounded-full font-bold
-                            {{ $proposal->status === 'approved' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30' : ($proposal->status === 'pending' ? 'bg-[#E89725]/10 text-[#E89725] border border-[#E89725]/30' : 'bg-rose-500/10 text-rose-400 border border-rose-500/30') }}">
-                            {{ $proposal->status }}
-                        </span>
-
-                        <span class="text-xs text-[#8B9EB7]">{{ $proposal->created_at->diffForHumans() }}</span>
-
-                        <span class="text-xs text-[#5D7290] font-mono">GTIN: {{ $proposal->suggested_gtin ?? 'N/A' }}</span>
+            <div class="p-5 rounded-2xl bg-[#132238] border border-[#1e3557] flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                <div class="space-y-1.5">
+                    <div class="flex items-center gap-2 flex-wrap text-xs">
+                        <span class="px-2.5 py-0.5 rounded-full font-bold bg-[#182a45] text-[#E89725] border border-[#1e3557]">{{ $proposal->status }}</span>
+                        <span class="text-[#8B9EB7]">{{ $proposal->created_at->diffForHumans() }}</span>
+                        <span class="text-[#5D7290] font-mono">GTIN: {{ $proposal->suggested_gtin ?? 'N/A' }}</span>
                     </div>
-
-                    <h3 class="text-base font-bold text-white">{{ $proposal->name_ar }}</h3>
-                    @if($proposal->name_en)
-                        <p class="text-xs text-[#8B9EB7]">{{ $proposal->name_en }}</p>
-                    @endif
-
-                    <div class="flex items-center gap-4 text-xs text-[#8B9EB7] pt-1">
-                        <span>{{ app()->getLocale() === 'ar' ? 'التاجر:' : 'Merchant:' }} <strong class="text-white">{{ $proposal->merchant?->display_name }}</strong></span>
-                        <span>{{ app()->getLocale() === 'ar' ? 'الماركة:' : 'Brand:' }} <strong class="text-white">{{ $proposal->brand?->name ?? $proposal->brand_name ?? 'N/A' }}</strong></span>
-                        <span>{{ app()->getLocale() === 'ar' ? 'الموديل:' : 'Model:' }} <strong class="text-white">{{ $proposal->model ?? 'N/A' }}</strong></span>
-                    </div>
+                    <h3 class="text-base font-bold text-white">{{ $proposal->name_ar }} @if($proposal->name_en) <span class="text-xs text-[#8B9EB7] font-normal">({{ $proposal->name_en }})</span> @endif</h3>
+                    <p class="text-xs text-[#8B9EB7]">
+                        Merchant: <span class="text-white">{{ $proposal->merchant?->display_name }}</span> ·
+                        Category: <span class="text-white">{{ $proposal->category?->name_en ?? $proposal->category?->name_ar ?? '—' }}</span> ·
+                        Brand: <span class="text-white">{{ $proposal->brand?->name ?? $proposal->brand_name ?? '—' }}</span>
+                    </p>
                 </div>
-
-                <div class="flex items-center gap-2 self-end md:self-center shrink-0">
-                    <button type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-[#E89725] hover:bg-[#f5a438] text-[#0E1B2E] transition shadow-sm">
-                        {{ app()->getLocale() === 'ar' ? 'اعتماد كمنتج قياسي' : 'Approve as Canonical' }}
-                    </button>
-                    <button type="button" class="px-3 py-2 rounded-xl text-xs font-bold bg-[#182a45] hover:bg-[#1e3557] text-white border border-[#1e3557] transition">
-                        {{ app()->getLocale() === 'ar' ? 'دمج مع موجود' : 'Merge Duplicate' }}
-                    </button>
-                </div>
+                <a href="{{ route($lp.'admin.catalog_proposals.show', $proposal) }}" class="px-4 py-2 rounded-xl bg-[#E89725] text-[#0E1B2E] font-bold text-xs hover:bg-[#d77a0a] transition shrink-0">
+                    {{ app()->getLocale() === 'ar' ? 'مراجعة واتخاذ قرار' : 'Inspect & Decide' }}
+                </a>
             </div>
         @empty
-            <div class="p-12 text-center rounded-2xl bg-[#132238] border border-[#1e3557]">
-                <p class="text-sm text-[#8B9EB7]">{{ app()->getLocale() === 'ar' ? 'لا توجد مقترحات منتجات في هذا التبويب.' : 'No catalog proposals in this view.' }}</p>
+            <div class="p-10 text-center rounded-2xl bg-[#132238] border border-[#1e3557] text-sm text-[#8B9EB7]">
+                No catalog proposals match the current filter.
             </div>
         @endforelse
     </div>
 
-    @if($proposals->hasPages())
-        <div class="mt-4">
-            {{ $proposals->links() }}
-        </div>
-    @endif
+    <div>{{ $proposals->links() }}</div>
 </div>
 @endsection
-

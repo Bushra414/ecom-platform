@@ -79,8 +79,8 @@
                         {{ $suborder->fulfillment_type }} ·
                         @if($suborder->delivery_otp_verified_at)
                             <span class="text-emerald-400">OTP Verified ({{ $suborder->delivery_otp_verified_at->format('Y-m-d H:i') }})</span>
-                        @elseif($suborder->delivery_otp)
-                            <span>OTP: <strong class="font-mono text-[#E89725]">{{ $suborder->delivery_otp }}</strong></span>
+                        @elseif($suborder->hasDeliveryOtp())
+                            <span class="text-[#E89725]">OTP Issued (Customer Handover Active)</span>
                         @endif
                     </p>
                 </div>
@@ -119,6 +119,82 @@
                         <div class="flex justify-between text-[#8B9EB7]">
                             <span><strong class="text-white">{{ $hist->to_status }}</strong> ({{ $hist->actor_type }}) — {{ $hist->notes }}</span>
                             <span class="font-mono">{{ $hist->created_at?->format('Y-m-d H:i') }}</span>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+
+            @if($suborder->negotiations->isNotEmpty())
+                <div id="negotiation-evidence-{{ $suborder->public_id }}" class="pt-4 border-t border-[#1e3557] space-y-3 text-xs">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h4 class="font-bold text-[#E89725]">
+                            {{ $isAr ? 'سجل التفاوض والمحادثة المحفوظ (لحل النزاعات)' : 'Saved Negotiation & Chat Transcript (Dispute Evidence)' }}
+                        </h4>
+                    </div>
+
+                    @foreach($suborder->negotiations as $neg)
+                        <div class="p-4 rounded-xl bg-[#0E1B2E] border border-[#1e3557] space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="px-2 py-0.5 rounded bg-[#182a45] text-white font-bold">{{ $neg->status->label($isAr ? 'ar' : 'en') }}</span>
+                                    @if($neg->locked_at)
+                                        <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                                            {{ $isAr ? 'مغلق ومحفوظ' : 'Locked & Archived' }} ({{ $neg->locked_at->format('Y-m-d H:i') }})
+                                        </span>
+                                    @endif
+                                    @if($neg->trashed())
+                                        <span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                                            {{ $isAr ? 'محذوف مؤقتاً' : 'Soft-Deleted' }} ({{ $neg->deleted_at->format('Y-m-d H:i') }})
+                                        </span>
+                                    @endif
+                                </div>
+                                <div class="text-[#8B9EB7] font-mono">
+                                    @if($neg->original_unit_price)
+                                        Orig: {{ number_format((float) $neg->original_unit_price, 2) }} {{ $currency }}
+                                    @endif
+                                    @if($neg->proposed_unit_price)
+                                        · Prop: {{ number_format((float) $neg->proposed_unit_price, 2) }} {{ $currency }}
+                                    @endif
+                                    @if($neg->accepted_unit_price)
+                                        · <span class="text-emerald-400 font-bold">Agreed: {{ number_format((float) $neg->accepted_unit_price, 2) }} {{ $currency }}</span>
+                                    @endif
+                                </div>
+                            </div>
+
+                            @if($neg->offers->isNotEmpty())
+                                <div class="space-y-1">
+                                    <div class="text-[11px] font-bold text-[#8B9EB7]">{{ $isAr ? 'سجل العروض:' : 'Offer History:' }}</div>
+                                    @foreach($neg->offers as $offer)
+                                        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300 bg-[#132238] px-3 py-1.5 rounded-lg">
+                                            <span>
+                                                <strong class="text-white">{{ ucfirst($offer->sender_role) }}</strong>
+                                                ({{ $offer->sender?->name ?? 'User' }})
+                                                → <span class="font-mono text-[#E89725]">{{ number_format((float) $offer->offered_unit_price, 2) }} {{ $currency }}</span>
+                                                <span class="text-[#8B9EB7]">[{{ $offer->status }}]</span>
+                                                @if($offer->note) — {{ $offer->note }} @endif
+                                            </span>
+                                            <span class="font-mono text-[#8B9EB7]">{{ $offer->created_at?->format('Y-m-d H:i') }}</span>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @endif
+
+                            @if($neg->messages->isNotEmpty())
+                                <div class="space-y-1.5">
+                                    <div class="text-[11px] font-bold text-[#8B9EB7]">{{ $isAr ? 'نص المحادثة:' : 'Chat Transcript:' }}</div>
+                                    <div class="space-y-1.5 max-h-64 overflow-y-auto pr-1">
+                                        @foreach($neg->messages as $msg)
+                                            <div class="p-2.5 rounded-lg bg-[#132238] border border-[#1e3557]/70 space-y-1">
+                                                <div class="flex items-center justify-between text-[10px] text-[#8B9EB7]">
+                                                    <span class="font-bold text-white">{{ ucfirst($msg->sender_role) }} · {{ $msg->sender?->name ?? 'System' }}</span>
+                                                    <span class="font-mono">{{ $msg->created_at?->format('Y-m-d H:i:s') }}</span>
+                                                </div>
+                                                <p class="text-slate-200">{{ $msg->body }}</p>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            @endif
                         </div>
                     @endforeach
                 </div>

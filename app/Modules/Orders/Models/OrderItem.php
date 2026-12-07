@@ -5,6 +5,7 @@ namespace App\Modules\Orders\Models;
 use App\Modules\Catalog\Models\ProductReview;
 use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\Listings\Models\Listing;
+use App\Modules\Negotiations\Models\Negotiation;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -25,6 +26,8 @@ class OrderItem extends Model
         'quantity',
         'total_price',
         'selected_color',
+        'negotiation_id',
+        'pricing_source',
     ];
 
     protected $casts = [
@@ -57,5 +60,10 @@ class OrderItem extends Model
     public function reviews(): HasMany
     {
         return $this->hasMany(ProductReview::class);
+    }
+
+    public function negotiation(): BelongsTo
+    {
+        return $this->belongsTo(Negotiation::class);
     }
 }

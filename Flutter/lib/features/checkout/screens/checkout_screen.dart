@@ -35,6 +35,18 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   double? _quotedSubtotal;
   double? _quotedShippingFee;
   double? _quotedTotalAmount;
+  double? _quotedDistanceKm;
+  double? _quotedRatePerKm;
+  double? _quotedGrossCost;
+  double? _quotedSubsidy;
+  String? _quotedSubsidyTierEn;
+  String? _quotedSubsidyTierAr;
+  double? _quotedSubsidyPercentage;
+  String? _quoteToken;
+  double? _quotedWeightKg;
+  double? _quotedMaxWeightKg;
+  bool _weightEligible = true;
+  String? _weightViolationMessage;
   bool _requiresShippingAddress = true;
   Set<String> _allowedPaymentMethods = {'cash_on_delivery'};
   final Map<String, double> _quotedStoreShipping = {};
@@ -126,9 +138,26 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       }
 
       setState(() {
+        final tier = data['subsidy_tier'] as Map<String, dynamic>?;
+        _quoteToken = data['quote_token']?.toString();
         _quotedSubtotal = (data['subtotal'] as num?)?.toDouble();
         _quotedShippingFee = (data['shipping_fee'] as num?)?.toDouble();
         _quotedTotalAmount = (data['total_amount'] as num?)?.toDouble();
+        _quotedDistanceKm = (data['delivery_distance_km'] as num?)?.toDouble();
+        _quotedRatePerKm = (data['delivery_rate_per_km'] as num?)?.toDouble() ??
+            (data['rate_per_km'] as num?)?.toDouble();
+        _quotedGrossCost = (data['gross_delivery_cost'] as num?)?.toDouble();
+        _quotedSubsidy = (data['subsidy_amount'] as num?)?.toDouble() ??
+            (data['platform_subsidy'] as num?)?.toDouble();
+        _quotedSubsidyTierEn = tier?['name_en']?.toString();
+        _quotedSubsidyTierAr = tier?['name_ar']?.toString();
+        _quotedSubsidyPercentage =
+            (data['subsidy_percentage'] as num?)?.toDouble();
+        _quotedWeightKg = (data['courier_weight_kg'] as num?)?.toDouble() ??
+            (data['total_weight_kg'] as num?)?.toDouble();
+        _quotedMaxWeightKg = (data['max_weight_kg'] as num?)?.toDouble();
+        _weightEligible = data['weight_eligible'] as bool? ?? true;
+        _weightViolationMessage = data['weight_violation_message'] as String?;
         _requiresShippingAddress =
             data['requires_shipping_address'] as bool? ?? true;
         if (allowed.isNotEmpty) {
@@ -180,6 +209,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           if (selectedAddress != null) 'address_id': selectedAddress.id,
           'payment_method': _paymentMethod,
           'fulfillments': fulfillments,
+          if (_quoteToken != null && _quoteToken!.isNotEmpty)
+            'quote_token': _quoteToken,
           if (notes.isNotEmpty) 'customer_notes': notes,
         },
       );
@@ -646,6 +677,127 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                           ),
                   ],
                 ),
+                if (_quotedDistanceKm != null) ...[
+                  const SizedBox(height: 6),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        isAr
+                            ? 'المسافة التقديرية (${(_quotedRatePerKm ?? 11).round()} ج.م/كم)'
+                            : 'Est. straight-line distance (${(_quotedRatePerKm ?? 11).round()} EGP/km)',
+                        style: const TextStyle(
+                            fontSize: 12, color: AppColors.textMutedLight),
+                      ),
+                      Text(
+                        '${_quotedDistanceKm!.toStringAsFixed(1)} ${isAr ? 'كم' : 'km'}',
+                        style: const TextStyle(
+                            fontSize: 12, color: AppColors.textMutedLight),
+                      ),
+                    ],
+                  ),
+                ],
+                if ((_quotedGrossCost ?? 0) > 0) ...[
+                  const SizedBox(height: 4),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        isAr ? 'التكلفة الإجمالية للتوصيل' : 'Gross Delivery Cost',
+                        style: const TextStyle(
+                            fontSize: 12, color: AppColors.textMutedLight),
+                      ),
+                      Text(
+                        _formatEgp(_quotedGrossCost!, strings),
+                        style: const TextStyle(
+                            fontSize: 12, color: AppColors.textMutedLight),
+                      ),
+                    ],
+                  ),
+                ],
+                if ((_quotedGrossCost ?? 0) > 0 && (_quotedSubsidy ?? 0) > 0) ...[
+                  const SizedBox(height: 4),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          () {
+                            final base = isAr
+                                ? 'دعم شعبياتي للتوصيل'
+                                : 'Shaabyati Delivery Subsidy';
+                            final tierName = isAr
+                                ? (_quotedSubsidyTierAr ?? _quotedSubsidyTierEn)
+                                : _quotedSubsidyTierEn;
+                            final pct = _quotedSubsidyPercentage;
+                            if (tierName != null &&
+                                tierName.isNotEmpty &&
+                                pct != null) {
+                              return '$base ($tierName · ${pct.round()}%)';
+                            }
+                            return base;
+                          }(),
+                          style: const TextStyle(
+                              fontSize: 12, color: AppColors.success),
+                        ),
+                      ),
+                      Text(
+                        '-${_formatEgp(_quotedSubsidy!, strings)}',
+                        style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.success),
+                      ),
+                    ],
+                  ),
+                ],
+                if ((_quotedWeightKg ?? 0) > 0) ...[
+                  const SizedBox(height: 4),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        isAr ? 'الوزن التقديري للتوصيل' : 'Estimated Delivery Weight',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: _weightEligible
+                              ? AppColors.textMutedLight
+                              : AppColors.error,
+                        ),
+                      ),
+                      Text(
+                        '${_quotedWeightKg!.toStringAsFixed(1)} / ${(_quotedMaxWeightKg ?? 20).toStringAsFixed(0)} ${isAr ? 'كجم' : 'kg'}',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: _weightEligible
+                              ? AppColors.textMutedLight
+                              : AppColors.error,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+                if (!_weightEligible && _weightViolationMessage != null) ...[
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: AppColors.error.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                          color: AppColors.error.withValues(alpha: 0.35)),
+                    ),
+                    child: Text(
+                      _weightViolationMessage!,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.error,
+                      ),
+                    ),
+                  ),
+                ],
                 const Divider(height: 18),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -672,7 +824,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: ElevatedButton(
-            onPressed: _submitting
+            onPressed: (_submitting || !_weightEligible)
                 ? null
                 : () => _placeOrder(strings, selectedAddress),
             style: ElevatedButton.styleFrom(

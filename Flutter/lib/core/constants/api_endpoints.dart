@@ -13,6 +13,9 @@ class ApiEndpoints {
   static const String login = '/auth/login';
   static const String register = '/auth/register';
   static const String logout = '/auth/logout';
+  static const String forgotPassword = '/auth/forgot-password';
+  static const String verifyResetCode = '/auth/verify-reset-code';
+  static const String resetPassword = '/auth/reset-password';
   static const String me = '/me';
   static const String devices = '/devices';
   static String device(String id) => '/devices/$id';
@@ -35,7 +38,26 @@ class ApiEndpoints {
   static const String wishlist = '/customer/wishlist';
   static const String wishlistToggle = '/customer/wishlist/toggle';
   static const String reviews = '/customer/reviews';
+  static String review(String id) => '/customer/reviews/$id';
   static const String notifications = '/customer/notifications';
   static String notificationRead(String id) => '/customer/notifications/$id/read';
   static const String notificationsReadAll = '/customer/notifications/read-all';
+
+  // Customer Conversations & Negotiations
+  static const String negotiations = '/customer/negotiations';
+  static String negotiationDetail(String id) => '/customer/negotiations/$id';
+  static String negotiationAttachables(String id) =>
+      '/customer/negotiations/$id/attachables';
+  static String negotiationMessages(String id) =>
+      '/customer/negotiations/$id/messages';
+  static String negotiationOffers(String id) =>
+      '/customer/negotiations/$id/offers';
+  static String negotiationAccept(String id) =>
+      '/customer/negotiations/$id/accept';
+  static String negotiationReject(String id) =>
+      '/customer/negotiations/$id/reject';
+  static String negotiationCancel(String id) =>
+      '/customer/negotiations/$id/cancel';
+  static String negotiationAddToCart(String id) =>
+      '/customer/negotiations/$id/add-to-cart';
 }

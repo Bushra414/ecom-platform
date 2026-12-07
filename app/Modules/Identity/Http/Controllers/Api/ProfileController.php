@@ -4,7 +4,9 @@ namespace App\Modules\Identity\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Identity\Actions\DeleteCustomerAccount;
 use App\Modules\Identity\Actions\ResolveActor;
+use App\Modules\Identity\Http\Requests\DeleteAccountRequest;
 use App\Modules\Identity\Http\Resources\UserResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -120,6 +122,25 @@ class ProfileController extends Controller
         return response()->json([
             'data' => new UserResource($user),
             'message' => 'Profile updated successfully.',
+        ]);
+    }
+
+    /**
+     * Permanently delete authenticated customer account, cancel/delete active orders,
+     * and notify responsible merchants and delivery drivers.
+     */
+    public function destroy(DeleteAccountRequest $request, DeleteCustomerAccount $action): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        $action->execute($user);
+
+        return response()->json([
+            'data' => [
+                'deleted' => true,
+            ],
+            'message' => 'Account permanently deleted.',
         ]);
     }
 }

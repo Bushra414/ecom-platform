@@ -13,6 +13,7 @@ readonly class UpdateListingData
     public function __construct(
         public ?float $price = null,
         public ?float $compareAtPrice = null,
+        public ?float $costPrice = null,
         public ?ProductCondition $condition = null,
         public ?int $stockQuantity = null,
         public ?string $sellerSku = null,
@@ -32,6 +33,7 @@ readonly class UpdateListingData
         return new self(
             price: $request->filled('price') ? (float) $request->input('price') : null,
             compareAtPrice: $request->has('compare_at_price') ? ($request->filled('compare_at_price') ? (float) $request->input('compare_at_price') : null) : null,
+            costPrice: $request->has('cost_price') ? ($request->filled('cost_price') ? (float) $request->input('cost_price') : null) : null,
             condition: $condition,
             stockQuantity: $request->filled('stock_quantity') ? (int) $request->input('stock_quantity') : null,
             sellerSku: $request->has('seller_sku') ? $request->input('seller_sku') : null,

@@ -26,7 +26,8 @@ final class RegisterUser
 
         return DB::transaction(function () use ($data): User {
             $user = User::create([
-                'name' => $data->name,
+                'first_name' => $data->firstName,
+                'last_name' => $data->lastName,
                 'email' => $data->email,
                 'phone' => $data->phone,
                 'password_hash' => Hash::make($data->password),

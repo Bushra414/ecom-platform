@@ -51,6 +51,7 @@ class PlaceCheckoutRequest extends FormRequest
             'fulfillments.*' => ['required', 'string', Rule::enum(FulfillmentType::class)],
             'payment_method' => ['required', 'string', Rule::enum(PaymentMethod::class)],
             'customer_notes' => ['nullable', 'string', 'max:1000'],
+            'quote_token' => ['nullable', 'string', 'max:128'],
         ];
     }
 

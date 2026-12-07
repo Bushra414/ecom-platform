@@ -30,6 +30,7 @@ class Product extends Model
         'name_ar',
         'name_en',
         'model',
+        'weight_kg',
         'colors',
         'color_variant_state',
         'description_ar',
@@ -41,6 +42,7 @@ class Product extends Model
     protected $casts = [
         'catalog_status' => CatalogStatus::class,
         'colors' => 'array',
+        'weight_kg' => 'decimal:3',
     ];
 
     protected static function boot(): void

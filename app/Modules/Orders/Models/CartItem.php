@@ -3,6 +3,7 @@
 namespace App\Modules\Orders\Models;
 
 use App\Modules\Listings\Models\Listing;
+use App\Modules\Negotiations\Models\Negotiation;
 use App\Modules\Stores\Models\Store;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -19,6 +20,7 @@ class CartItem extends Model
         'quantity',
         'unit_price_snapshot',
         'selected_color',
+        'negotiation_id',
     ];
 
     /**
@@ -46,5 +48,10 @@ class CartItem extends Model
     public function store(): BelongsTo
     {
         return $this->belongsTo(Store::class);
+    }
+
+    public function negotiation(): BelongsTo
+    {
+        return $this->belongsTo(Negotiation::class);
     }
 }

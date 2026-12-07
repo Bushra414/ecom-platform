@@ -489,37 +489,93 @@
         </div>
     </div>
 
-    <!-- 6. Payments & Settlement Health (ADM-15 Preview) -->
-    <div class="bg-[#132238] border border-[#1e3557] rounded-xl p-5">
-        <div class="flex items-center justify-between mb-3">
-            <div>
-                <h3 class="text-xs font-semibold text-white">{{ __('admin.payments.title') }}</h3>
-                <p class="text-[11px] text-[#8B9EB7]">Gateway clearing & merchant settlement cycles</p>
+    <!-- 6. Marketplace, Delivery & Operational Alerts (Real DB Telemetry) -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <!-- Marketplace Breakdown -->
+        <div class="bg-[#132238] border border-[#1e3557] rounded-xl p-5 space-y-3">
+            <h3 class="text-xs font-semibold text-white uppercase tracking-wider">
+                {{ app()->getLocale() === 'ar' ? 'إحصائيات السوق والطلبات' : 'Marketplace Breakdown' }}
+            </h3>
+            <div class="grid grid-cols-2 gap-2.5 text-xs">
+                <div class="p-3 rounded-lg bg-[#0a1424] border border-[#1e3557]">
+                    <span class="text-[#8B9EB7] block">{{ app()->getLocale() === 'ar' ? 'العملاء المسجلون' : 'Customers' }}</span>
+                    <span class="text-white font-mono font-bold text-base">{{ number_format($marketplaceStats['total_customers']) }}</span>
+                </div>
+                <div class="p-3 rounded-lg bg-[#0a1424] border border-[#1e3557]">
+                    <span class="text-[#8B9EB7] block">{{ app()->getLocale() === 'ar' ? 'التجار (موثق / غير موثق)' : 'Merchants (V / U)' }}</span>
+                    <span class="text-white font-mono font-bold text-base">{{ number_format($marketplaceStats['verified_merchants']) }} / {{ number_format($marketplaceStats['unverified_merchants']) }}</span>
+                </div>
+                <div class="p-3 rounded-lg bg-[#0a1424] border border-[#1e3557]">
+                    <span class="text-[#8B9EB7] block">{{ app()->getLocale() === 'ar' ? 'منتجات الكتالوج الموحد' : 'Canonical Products' }}</span>
+                    <span class="text-white font-mono font-bold text-base">{{ number_format($marketplaceStats['canonical_products']) }}</span>
+                </div>
+                <div class="p-3 rounded-lg bg-[#0a1424] border border-[#1e3557]">
+                    <span class="text-[#8B9EB7] block">{{ app()->getLocale() === 'ar' ? 'عروض موقوفة' : 'Suspended Listings' }}</span>
+                    <span class="text-amber-400 font-mono font-bold text-base">{{ number_format($marketplaceStats['suspended_listings']) }}</span>
+                </div>
+                <div class="p-3 rounded-lg bg-[#0a1424] border border-[#1e3557] col-span-2 flex items-center justify-between">
+                    <span class="text-[#8B9EB7]">{{ app()->getLocale() === 'ar' ? 'الطلبات (انتظار / تجهيز / مكتمل / ملغي)' : 'Orders (Pend / Proc / Comp / Canc)' }}</span>
+                    <span class="text-white font-mono font-bold">
+                        {{ $marketplaceStats['pending_orders'] }} / {{ $marketplaceStats['processing_orders'] }} / {{ $marketplaceStats['completed_orders'] }} / {{ $marketplaceStats['cancelled_orders'] }}
+                    </span>
+                </div>
             </div>
-            <a href="{{ route($lp.'admin.settlements.index') }}" class="text-xs text-[#E89725] hover:underline font-medium">
-                {{ __('admin.nav.settlements') }} →
-            </a>
         </div>
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
-            <div class="p-3 rounded-lg bg-[#0a1424] border border-[#1e3557]">
-                <span class="text-[11px] text-[#8B9EB7] block">Paymob & Cards</span>
-                <span class="text-white font-medium text-xs mt-0.5 block">Active (99.8%)</span>
-                <span class="text-[10px] text-[#34d399] font-mono">3DS & Meeza</span>
+
+        <!-- Delivery Statistics -->
+        <div class="bg-[#132238] border border-[#1e3557] rounded-xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+                <h3 class="text-xs font-semibold text-white uppercase tracking-wider">
+                    {{ app()->getLocale() === 'ar' ? 'عمليات التوصيل والأسطول' : 'Delivery Operations' }}
+                </h3>
+                <a href="{{ route($lp.'admin.delivery.overview') }}" class="text-xs text-[#E89725] hover:underline">{{ app()->getLocale() === 'ar' ? 'التفاصيل ←' : 'Details →' }}</a>
             </div>
-            <div class="p-3 rounded-lg bg-[#0a1424] border border-[#1e3557]">
-                <span class="text-[11px] text-[#8B9EB7] block">Vodafone Cash</span>
-                <span class="text-white font-medium text-xs mt-0.5 block">Instant Wallets</span>
-                <span class="text-[10px] text-[#34d399] font-mono">Merchant disbursements</span>
+            <div class="grid grid-cols-2 gap-2.5 text-xs">
+                <div class="p-3 rounded-lg bg-[#0a1424] border border-[#1e3557]">
+                    <span class="text-[#8B9EB7] block">{{ app()->getLocale() === 'ar' ? 'السائقون (مسجل / موثق)' : 'Drivers (Reg / Ver)' }}</span>
+                    <span class="text-white font-mono font-bold text-base">{{ number_format($deliveryStats['registered_drivers']) }} / {{ number_format($deliveryStats['verified_drivers']) }}</span>
+                </div>
+                <div class="p-3 rounded-lg bg-[#0a1424] border border-[#1e3557]">
+                    <span class="text-[#8B9EB7] block">{{ app()->getLocale() === 'ar' ? 'متاح / غير متاح' : 'Avail / Unavail' }}</span>
+                    <span class="text-white font-mono font-bold text-base">{{ number_format($deliveryStats['available_drivers']) }} / {{ number_format($deliveryStats['unavailable_drivers']) }}</span>
+                </div>
+                <div class="p-3 rounded-lg bg-[#0a1424] border border-[#1e3557]">
+                    <span class="text-[#8B9EB7] block">{{ app()->getLocale() === 'ar' ? 'المركبات المسجلة' : 'Registered Vehicles' }}</span>
+                    <span class="text-white font-mono font-bold text-base">{{ number_format($deliveryStats['registered_vehicles']) }}</span>
+                </div>
+                <div class="p-3 rounded-lg bg-[#0a1424] border border-[#1e3557]">
+                    <span class="text-[#8B9EB7] block">{{ app()->getLocale() === 'ar' ? 'توصيلات (إجمالي / مكتمل)' : 'Deliveries (All / Done)' }}</span>
+                    <span class="text-white font-mono font-bold text-base">{{ number_format($deliveryStats['delivery_orders']) }} / {{ number_format($deliveryStats['completed_deliveries']) }}</span>
+                </div>
+                <div class="p-3 rounded-lg bg-[#0a1424] border border-[#1e3557] col-span-2 flex items-center justify-between">
+                    <span class="text-[#8B9EB7]">{{ app()->getLocale() === 'ar' ? 'نقدية السائقين قيد التسوية' : 'Outstanding Driver Cash' }}</span>
+                    <span class="text-[#E89725] font-mono font-bold">{{ number_format($deliveryStats['outstanding_driver_cash'], 2) }} {{ $currency }}</span>
+                </div>
             </div>
-            <div class="p-3 rounded-lg bg-[#0a1424] border border-[#1e3557]">
-                <span class="text-[11px] text-[#8B9EB7] block">Cash on Delivery</span>
-                <span class="text-white font-medium text-xs mt-0.5 block">Cairo Courier Escrow</span>
-                <span class="text-[10px] text-[#8B9EB7] font-mono">Daily reconciliation</span>
-            </div>
-            <div class="p-3 rounded-lg bg-[#0a1424] border border-[#1e3557]">
-                <span class="text-[11px] text-[#8B9EB7] block">Settlement Cycle</span>
-                <span class="text-[#E89725] font-mono font-medium text-xs mt-0.5 block">T+3 Days</span>
-                <span class="text-[10px] text-[#8B9EB7] font-mono">Weekly bank batch</span>
+        </div>
+
+        <!-- Operational Alerts -->
+        <div class="bg-[#132238] border border-[#1e3557] rounded-xl p-5 space-y-3">
+            <h3 class="text-xs font-semibold text-white uppercase tracking-wider">
+                {{ app()->getLocale() === 'ar' ? 'تنبيهات التشغيل' : 'Operational Alerts' }}
+            </h3>
+            <div class="space-y-2 text-xs">
+                <a href="{{ route($lp.'admin.work_queue.index') }}" class="flex items-center justify-between p-2.5 rounded-lg bg-[#0a1424] border border-[#1e3557] hover:border-[#E89725]/50 transition">
+                    <span class="text-[#8B9EB7]">{{ app()->getLocale() === 'ar' ? 'توثيق تجار / عروض / مقترحات / استرداد' : 'KYC / Listings / Proposals / Refunds' }}</span>
+                    <span class="font-mono font-bold text-[#E89725]">{{ $totalWorkQueue }}</span>
+                </a>
+                <a href="{{ route($lp.'admin.products.approval.index') }}" class="flex items-center justify-between p-2.5 rounded-lg bg-[#0a1424] border border-[#1e3557] hover:border-[#E89725]/50 transition">
+                    <span class="text-[#8B9EB7]">{{ app()->getLocale() === 'ar' ? 'عروض منخفضة المخزون (≤5)' : 'Low-Stock Active Listings (≤5)' }}</span>
+                    <span class="font-mono font-bold text-amber-400">{{ number_format($operationalAlerts['low_stock_listings']) }}</span>
+                </a>
+                <a href="{{ route($lp.'admin.settlements.index') }}" class="flex items-center justify-between p-2.5 rounded-lg bg-[#0a1424] border border-[#1e3557] hover:border-[#E89725]/50 transition">
+                    <span class="text-[#8B9EB7]">{{ __('admin.payments.title') }} · {{ app()->getLocale() === 'ar' ? 'تسويات غير مطابقة / متاجر غير نشطة' : 'Unreconciled Settlements / Inactive Stores' }}</span>
+                    <span class="font-mono font-bold text-white">{{ $operationalAlerts['unreconciled_settlements'] }} / {{ $operationalAlerts['inactive_stores'] }}</span>
+                </a>
+                <a href="{{ route($lp.'admin.drivers.index') }}" class="flex items-center justify-between p-2.5 rounded-lg bg-[#0a1424] border border-[#1e3557] hover:border-[#E89725]/50 transition">
+                    <span class="text-[#8B9EB7]">{{ app()->getLocale() === 'ar' ? 'طلبات توثيق سائقين ومركبات' : 'Pending Driver & Vehicle KYC' }}</span>
+                    <span class="font-mono font-bold text-rose-400">{{ number_format($operationalAlerts['pending_driver_vehicle_kyc']) }}</span>
+                </a>
             </div>
         </div>
     </div>

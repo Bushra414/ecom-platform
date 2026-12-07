@@ -30,6 +30,7 @@ class Listing extends Model
         'seller_sku',
         'price',
         'compare_at_price',
+        'cost_price',
         'currency',
         'condition',
         'status',
@@ -41,6 +42,7 @@ class Listing extends Model
     protected $casts = [
         'price' => 'decimal:4',
         'compare_at_price' => 'decimal:4',
+        'cost_price' => 'decimal:4',
         'condition' => ProductCondition::class,
         'status' => ListingStatus::class,
         'visibility' => ListingVisibility::class,
@@ -70,6 +72,15 @@ class Listing extends Model
     public function getRouteKeyName(): string
     {
         return 'public_id';
+    }
+
+    public function estimatedUnitProfit(): ?float
+    {
+        if ($this->cost_price === null) {
+            return null;
+        }
+
+        return round((float) $this->price - (float) $this->cost_price, 2);
     }
 
     public function merchant(): BelongsTo

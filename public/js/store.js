@@ -559,9 +559,62 @@ document.addEventListener('DOMContentLoaded', function () {
                 const subtotalEl = document.getElementById('checkout-subtotal');
                 const shippingEl = document.getElementById('checkout-shipping');
                 const totalEl = document.getElementById('checkout-total');
+                const weightEl = document.getElementById('checkout-weight');
+                const weightWarningEl = document.getElementById('checkout-weight-warning');
+                const placeOrderBtn = document.getElementById('place-order-btn');
+                const subsidyRow = document.getElementById('checkout-subsidy-row');
+                const subsidyEl = document.getElementById('checkout-subsidy');
+                const subsidyTierEl = document.getElementById('checkout-subsidy-tier');
+                const grossRow = document.getElementById('checkout-gross-row');
+                const grossEl = document.getElementById('checkout-gross-delivery');
+                const distanceRow = document.getElementById('checkout-distance-row');
+                const distanceEl = document.getElementById('checkout-distance');
+                const rateRow = document.getElementById('checkout-rate-row');
+                const rateEl = document.getElementById('checkout-rate');
+                const quoteTokenEl = document.getElementById('checkout-quote-token');
+
+                if (quoteTokenEl && q.quote_token) { quoteTokenEl.value = q.quote_token; }
                 if (subtotalEl) { subtotalEl.textContent = formatCurrency(q.subtotal); }
                 if (shippingEl) { shippingEl.textContent = Number(q.shipping_fee) === 0 ? (isArabic ? 'مجاني (استلام من المتجر)' : 'FREE (Store Pickup)') : formatCurrency(q.shipping_fee); }
                 if (totalEl) { totalEl.textContent = formatCurrency(q.total_amount); }
+                if (distanceEl && q.delivery_distance_km !== null && q.delivery_distance_km !== undefined) {
+                    distanceEl.textContent = Number(q.delivery_distance_km).toFixed(2) + ' km';
+                    if (distanceRow) { distanceRow.classList.remove('hidden'); }
+                    if (rateRow) { rateRow.classList.remove('hidden'); }
+                    if (rateEl) { rateEl.textContent = Number(q.rate_per_km || 11).toFixed(2) + ' EGP/km'; }
+                } else {
+                    if (distanceRow) { distanceRow.classList.add('hidden'); }
+                    if (rateRow) { rateRow.classList.add('hidden'); }
+                }
+                if (weightEl && q.total_weight_kg !== undefined) {
+                    weightEl.textContent = Number(q.total_weight_kg).toFixed(2) + ' / ' + Number(q.max_weight_kg || 20).toFixed(0) + ' kg';
+                    weightEl.classList.toggle('text-rose-600', q.weight_eligible === false);
+                }
+                if (weightWarningEl) {
+                    weightWarningEl.classList.toggle('hidden', q.weight_eligible !== false);
+                    if (q.weight_violation_message) {
+                        weightWarningEl.textContent = q.weight_violation_message;
+                    }
+                }
+                if (placeOrderBtn) {
+                    placeOrderBtn.disabled = q.weight_eligible === false;
+                }
+                if (subsidyRow && subsidyEl && grossRow && grossEl) {
+                    const hasGross = Number(q.gross_delivery_cost || 0) > 0;
+                    const hasSubsidy = Number(q.platform_subsidy || 0) > 0;
+                    grossRow.classList.toggle('hidden', !hasGross);
+                    subsidyRow.classList.toggle('hidden', !hasSubsidy);
+                    subsidyEl.textContent = '-' + formatCurrency(q.platform_subsidy || 0);
+                    grossEl.textContent = formatCurrency(q.gross_delivery_cost || 0);
+                    if (subsidyTierEl) {
+                        if (q.subsidy_tier && hasSubsidy) {
+                            const tName = isArabic ? (q.subsidy_tier.name_ar || q.subsidy_tier.name_en) : (q.subsidy_tier.name_en || '');
+                            subsidyTierEl.textContent = ' (' + tName + ' · ' + Number(q.subsidy_percentage || 0).toFixed(0) + '%)';
+                        } else {
+                            subsidyTierEl.textContent = '';
+                        }
+                    }
+                }
 
                 (q.stores || []).forEach(function (s) {
                     const shipEl = document.querySelector('[data-store-shipping="' + s.store_id + '"]');

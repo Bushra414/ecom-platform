@@ -43,6 +43,8 @@ class CartResource extends JsonResource
                         $line['listing']?->media?->first()?->object_key ?? $line['product']?->primary_image_key
                     ),
                     'selected_color' => $line['selected_color'],
+                    'negotiation_id' => $line['negotiation_public_id'] ?? null,
+                    'pricing_source' => $line['pricing_source'] ?? 'catalog',
                     'quantity' => $line['quantity'],
                     'unit_price' => $line['unit_price'],
                     'line_total' => $line['line_total'],
@@ -50,8 +52,8 @@ class CartResource extends JsonResource
                     'price_changed' => $line['price_changed'],
                     'has_issue' => $line['has_issue'],
                     'issue_message' => $line['issue_message'],
-                ])->all(),
-            ])->all(),
+                ])->values()->all(),
+            ])->values()->all(),
         ];
     }
 }

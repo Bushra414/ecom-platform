@@ -374,5 +374,7 @@ class CategoryHierarchyService
         Cache::forget('api_categories_flat');
         Cache::forget('store_catalog:all_categories');
         Cache::forget('mobile_home_feed');
+        Cache::forget('mobile_home_feed:ar');
+        Cache::forget('mobile_home_feed:en');
     }
 }

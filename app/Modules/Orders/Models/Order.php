@@ -3,6 +3,7 @@
 namespace App\Modules\Orders\Models;
 
 use App\Models\User;
+use App\Modules\Delivery\Models\DeliverySubsidyRule;
 use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Enums\PaymentMethod;
 use Illuminate\Database\Eloquent\Builder;
@@ -25,6 +26,12 @@ class Order extends Model
         'payment_method',
         'subtotal',
         'shipping_fee',
+        'delivery_distance_km',
+        'gross_delivery_cost',
+        'platform_delivery_subsidy',
+        'customer_delivery_contribution',
+        'applied_subsidy_rule_id',
+        'delivery_pricing_snapshot_json',
         'discount_amount',
         'total_amount',
         'shipping_address',
@@ -35,6 +42,11 @@ class Order extends Model
         'status' => OrderStatus::class,
         'subtotal' => 'decimal:4',
         'shipping_fee' => 'decimal:4',
+        'delivery_distance_km' => 'decimal:3',
+        'gross_delivery_cost' => 'decimal:4',
+        'platform_delivery_subsidy' => 'decimal:4',
+        'customer_delivery_contribution' => 'decimal:4',
+        'delivery_pricing_snapshot_json' => 'array',
         'discount_amount' => 'decimal:4',
         'total_amount' => 'decimal:4',
         'shipping_address' => 'array',
@@ -65,6 +77,11 @@ class Order extends Model
     public function customer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'customer_id');
+    }
+
+    public function appliedSubsidyRule(): BelongsTo
+    {
+        return $this->belongsTo(DeliverySubsidyRule::class, 'applied_subsidy_rule_id');
     }
 
     public function suborders(): HasMany

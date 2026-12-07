@@ -19,10 +19,15 @@ class ProductVariant extends Model
         'gtin',
         'option_signature',
         'canonical_sku',
+        'weight_kg',
         'color_name_ar',
         'color_name_en',
         'color_hex',
         'status',
+    ];
+
+    protected $casts = [
+        'weight_kg' => 'decimal:3',
     ];
 
     protected static function boot(): void

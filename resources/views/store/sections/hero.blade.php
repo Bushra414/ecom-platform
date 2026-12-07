@@ -76,17 +76,17 @@
             'eyebrow' => ($isAr ? 'صفقة اليوم • ' : 'Store Spotlight • ') . $dealTwoStore,
             'title' => $dealTwoTitle,
             'desc' => $dealTwoPrice
-                ? ($isAr ? "احصل عليه الآن بسعر {$dealTwoPrice} مع إمكانية التقسيط حتى 12 شهراً بدون فوائد." : "Grab it now for {$dealTwoPrice} with 0% installment plans up to 12 months on select cards.")
-                : ($isAr ? 'عروض قوية على الأجهزة المنزلية والشاشات مع كود خصم BANK20.' : 'Save big on home appliances & 4K TVs with instant bank discounts using code BANK20.'),
+                ? ($isAr ? "احصل عليه الآن بسعر {$dealTwoPrice} من متجر {$dealTwoStore} مع ضمان التاجر والدفع عند الاستلام أو في الفرع." : "Get it now for {$dealTwoPrice} from {$dealTwoStore} with verified warranty and Cash on Delivery or Store Pickup.")
+                : ($isAr ? 'عروض محلات الأجهزة المنزلية والشاشات مع مقارنة أسعار التجار وضمان محلي حقيقي.' : 'Compare verified merchant offers on home appliances & TVs with genuine local warranty.'),
             'cta_label' => $isAr ? 'اكتشف العروض' : 'View Store Deals',
             'cta_url' => $dealTwoUrl,
-            'badge' => $dealTwoPrice ? $dealTwoPrice : ($isAr ? 'تقسيط 0%' : '0% Installments'),
+            'badge' => $dealTwoPrice ? $dealTwoPrice : ($isAr ? 'دفع عند الاستلام' : 'COD & Pickup'),
             'image' => asset('images/stores/store-appliances.jpg'),
         ],
         [
-            'eyebrow' => $isAr ? 'توصيل سريع واستلام من الفرع' : 'Fast Delivery & Store Pickup',
-            'title' => $isAr ? 'اطلب أونلاين أو استلم من أقرب معرض لك' : 'Fast Delivery or Same-Day District Pickup',
-            'desc' => $isAr ? 'دفع عند الاستلام أو بالبطاقة البنكية مع حماية كاملة للمشتري وتتبع لحظي للطلب.' : 'Pay Cash on Delivery or by card with full buyer protection and real-time order tracking.',
+            'eyebrow' => $isAr ? 'توصيل مدعوم واستلام من الفرع' : 'Subsidized Delivery & Store Pickup',
+            'title' => $isAr ? 'اطلب أونلاين أو استلم من أقرب معرض لك' : 'Deliver to Your Door or Collect In-Store',
+            'desc' => $isAr ? 'ادفع نقداً عند الاستلام أو داخل المتجر مع كود تسليم موثق ودعم المنصة لتكلفة الشحن.' : 'Pay Cash on Delivery or Cash at Store Counter with verified handover OTP and Shaabyati delivery support.',
             'cta_label' => $isAr ? 'عرض جميع المتاجر' : 'Explore All Stores',
             'cta_url' => '#featured-stores',
             'badge' => $isAr ? 'توصيل واستلام' : 'Pickup & Delivery',

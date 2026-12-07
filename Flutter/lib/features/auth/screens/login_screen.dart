@@ -394,7 +394,22 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       },
                     ),
 
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 8),
+
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: TextButton(
+                        onPressed: isLoading
+                            ? null
+                            : () => context.push('/forgot-password'),
+                        child: Text(
+                          strings.isAr ? 'نسيت كلمة المرور؟' : 'Forgot password?',
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 12),
 
                     // Primary Sign In CTA
                     ElevatedButton(

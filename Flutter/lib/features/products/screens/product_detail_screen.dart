@@ -10,6 +10,7 @@ import '../../cart/providers/cart_provider.dart';
 import '../../home/models/home_models.dart';
 import '../../home/providers/home_provider.dart';
 import '../../home/widgets/home_empty_state.dart';
+import '../../home/widgets/product_card.dart';
 import '../models/product_detail_models.dart';
 import '../providers/product_detail_provider.dart';
 
@@ -32,6 +33,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
   final PageController _galleryController = PageController();
   int _galleryIndex = 0;
   Map<String, dynamic>? _selectedColor;
+  String? _selectedVariantId;
 
   Color? _parseHexColor(String? hex) {
     if (hex == null || hex.isEmpty) return null;
@@ -333,18 +335,6 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                               height: 1.25,
                             ),
                           ),
-                          if ((isAr ? product.nameEn : product.nameAr)
-                                  .isNotEmpty &&
-                              product.nameAr != product.nameEn) ...[
-                            const SizedBox(height: 3),
-                            Text(
-                              isAr ? product.nameEn : product.nameAr,
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                color: mutedColor,
-                              ),
-                            ),
-                          ],
                           if (product.model != null &&
                               product.model!.isNotEmpty) ...[
                             const SizedBox(height: 4),
@@ -702,7 +692,17 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                                           'name': cName,
                                           'hex': hex,
                                         };
+                                        _selectedVariantId = v.id;
                                       });
+                                      final matchIdx = offers.indexWhere(
+                                          (o) => o.variantId == v.id);
+                                      if (matchIdx >= 0) {
+                                        ref
+                                            .read(selectedOfferIndexProvider(
+                                                    widget.slug)
+                                                .notifier)
+                                            .state = matchIdx;
+                                      }
                                     },
                                     avatar: swatch != null
                                         ? CircleAvatar(
@@ -757,38 +757,69 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                               Wrap(
                                 spacing: 8,
                                 runSpacing: 8,
-                                children: product.variants
-                                    .map(
-                                      (v) => Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 10,
-                                          vertical: 6,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: subtleBg,
-                                          borderRadius:
-                                              BorderRadius.circular(10),
-                                          border:
-                                              Border.all(color: borderColor),
-                                        ),
-                                        child: Text(
-                                          [
-                                            if (v.optionSignature != null &&
-                                                v.optionSignature!.isNotEmpty)
-                                              v.optionSignature!,
-                                            if (v.canonicalSku != null &&
-                                                v.canonicalSku!.isNotEmpty)
-                                              'SKU: ${v.canonicalSku}',
-                                          ].join(' · '),
-                                          style: TextStyle(
-                                            fontSize: 11.5,
-                                            color: titleColor,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                        ),
+                                children: product.variants.map((v) {
+                                  final label = [
+                                    if (v.optionSignature != null &&
+                                        v.optionSignature!.isNotEmpty)
+                                      v.optionSignature!,
+                                    if (v.canonicalSku != null &&
+                                        v.canonicalSku!.isNotEmpty)
+                                      'SKU: ${v.canonicalSku}',
+                                  ].join(' · ');
+                                  final isVarSelected =
+                                      (_selectedVariantId ?? selectedOffer?.variantId) ==
+                                          v.id;
+                                  final matchIdx = offers
+                                      .indexWhere((o) => o.variantId == v.id);
+                                  return ChoiceChip(
+                                    selected: isVarSelected,
+                                    onSelected: (_) {
+                                      setState(() {
+                                        _selectedVariantId = v.id;
+                                        if (v.colorHex != null &&
+                                            v.colorHex!.isNotEmpty) {
+                                          _selectedColor = {
+                                            'name': isAr
+                                                ? (v.colorNameAr ??
+                                                    v.colorNameEn ??
+                                                    v.colorHex!)
+                                                : (v.colorNameEn ??
+                                                    v.colorNameAr ??
+                                                    v.colorHex!),
+                                            'hex': v.colorHex!,
+                                          };
+                                        }
+                                      });
+                                      if (matchIdx >= 0) {
+                                        ref
+                                            .read(selectedOfferIndexProvider(
+                                                    widget.slug)
+                                                .notifier)
+                                            .state = matchIdx;
+                                      } else {
+                                        _showSnack(isAr
+                                            ? 'لا يوجد عرض متاح حالياً لهذا الإصدار.'
+                                            : 'No active store offer for this variant yet.');
+                                      }
+                                    },
+                                    label: Text(
+                                      label.isNotEmpty ? label : v.id,
+                                      style: TextStyle(
+                                        fontSize: 11.5,
+                                        color: titleColor,
+                                        fontWeight: FontWeight.w600,
                                       ),
-                                    )
-                                    .toList(),
+                                    ),
+                                    selectedColor:
+                                        AppColors.accent.withValues(alpha: 0.2),
+                                    backgroundColor: subtleBg,
+                                    side: BorderSide(
+                                      color: isVarSelected
+                                          ? AppColors.accentHover
+                                          : borderColor,
+                                    ),
+                                  );
+                                }).toList(),
                               ),
                             ],
                           ],
@@ -919,6 +950,68 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                         ],
                       ),
                     ),
+
+                    if (product.relatedProducts.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      Container(
+                        color: cardColor,
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Padding(
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 16),
+                              child: Text(
+                                isAr
+                                    ? 'منتجات مشابهة قد تعجبك'
+                                    : 'Related Street Products',
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w800,
+                                  color: titleColor,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            SizedBox(
+                              height: 255,
+                              child: ListView.separated(
+                                scrollDirection: Axis.horizontal,
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 16),
+                                itemCount: product.relatedProducts.length,
+                                separatorBuilder: (_, _) =>
+                                    const SizedBox(width: 10),
+                                itemBuilder: (_, i) {
+                                  final rel = product.relatedProducts[i];
+                                  return SizedBox(
+                                    width: 164,
+                                    child: ProductCard(
+                                      product: rel,
+                                      strings: strings,
+                                      isAr: isAr,
+                                      isFavorite:
+                                          wishlistIds.contains(rel.productId),
+                                      onTap: () => context.push(
+                                        '/products/${rel.slug}',
+                                        extra: rel,
+                                      ),
+                                      onFavoriteTap: () => ref
+                                          .read(wishlistIdsProvider.notifier)
+                                          .toggle(rel.productId),
+                                      onAddToCartTap: () => ref
+                                          .read(cartProvider.notifier)
+                                          .addProductSummary(rel, isAr: isAr),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -1142,6 +1235,14 @@ class _ProductSpecsCard extends StatelessWidget {
         ('SKU', firstVariant.canonicalSku!),
       if (firstVariant?.gtin != null && firstVariant!.gtin!.isNotEmpty)
         ('GTIN / Barcode', firstVariant.gtin!),
+      for (final group in product.specifications)
+        for (final attr in group.attributes)
+          (
+            attr.name,
+            attr.unit != null && attr.unit!.isNotEmpty
+                ? '${attr.value} ${attr.unit}'
+                : attr.value,
+          ),
       (isAr ? 'عدد العروض' : 'Store Offers', '${product.offers.length}'),
     ];
 

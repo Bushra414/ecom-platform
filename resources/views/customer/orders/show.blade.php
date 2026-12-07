@@ -124,8 +124,38 @@
                     <span>{{ $isAr ? 'إجمالي المنتجات' : 'Subtotal' }}</span>
                     <span class="font-mono text-white">{{ number_format((float) $order->subtotal, 2) }} {{ $order->currency ?? 'EGP' }}</span>
                 </div>
+                @if($order->delivery_distance_km !== null)
+                    <div class="flex justify-between text-[#8B9EB7]">
+                        <span>{{ $isAr ? 'المسافة التقديرية (خط مستقيم)' : 'Est. Straight-Line Distance' }}</span>
+                        <span class="font-mono text-white">{{ number_format((float) $order->delivery_distance_km, 2) }} km</span>
+                    </div>
+                @endif
+                @php($pricingSnapshot = $order->delivery_pricing_snapshot_json ?? [])
+                @if($order->delivery_distance_km !== null)
+                    <div class="flex justify-between text-[#8B9EB7]">
+                        <span>{{ $isAr ? 'مسافة التوصيل' : 'Delivery Distance' }} ({{ number_format((float) ($pricingSnapshot['rate_per_km'] ?? 11), 2) }} EGP/km)</span>
+                        <span class="font-mono text-slate-300">{{ number_format((float) $order->delivery_distance_km, 2) }} km</span>
+                    </div>
+                @endif
+                @if((float) ($order->gross_delivery_cost ?? 0) > 0)
+                    <div class="flex justify-between text-[#8B9EB7]">
+                        <span>{{ $isAr ? 'التكلفة الإجمالية للتوصيل' : 'Gross Delivery Cost' }}</span>
+                        <span class="font-mono text-slate-300">{{ number_format((float) $order->gross_delivery_cost, 2) }} {{ $order->currency ?? 'EGP' }}</span>
+                    </div>
+                @endif
+                @if((float) ($order->platform_delivery_subsidy ?? 0) > 0)
+                    <div class="flex justify-between text-emerald-400">
+                        <span>
+                            {{ $isAr ? 'دعم شعبياتي للتوصيل' : 'Shaabyati Delivery Subsidy' }}
+                            @if(!empty($pricingSnapshot['subsidy_tier_name_en']) || !empty($pricingSnapshot['subsidy_percentage']))
+                                ({{ $isAr ? ($pricingSnapshot['subsidy_tier_name_ar'] ?? $pricingSnapshot['subsidy_tier_name_en'] ?? '') : ($pricingSnapshot['subsidy_tier_name_en'] ?? '') }} · {{ number_format((float) ($pricingSnapshot['subsidy_percentage'] ?? 0), 0) }}%)
+                            @endif
+                        </span>
+                        <span class="font-mono">-{{ number_format((float) $order->platform_delivery_subsidy, 2) }} {{ $order->currency ?? 'EGP' }}</span>
+                    </div>
+                @endif
                 <div class="flex justify-between text-[#8B9EB7]">
-                    <span>{{ $isAr ? 'إجمالي التوصيل' : 'Total Delivery Fee' }}</span>
+                    <span>{{ $isAr ? 'مساهمة العميل في التوصيل' : 'Total Delivery Fee' }}</span>
                     <span class="font-mono text-white">{{ number_format((float) $order->shipping_fee, 2) }} {{ $order->currency ?? 'EGP' }}</span>
                 </div>
                 @if((float) $order->discount_amount > 0)
@@ -307,21 +337,20 @@
                     </div>
                 @endif
                 <!-- Handover OTP & Store Pickup Code Alerts -->
+                @php $handoverOtp = $suborder->revealCustomerHandoverOtp(); @endphp
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    @if(!empty($suborder->delivery_otp) && !$isTerminated)
+                    @if(!empty($handoverOtp) && !$isTerminated)
                         <div class="p-4 rounded-xl bg-[#E89725]/10 border border-[#E89725]/40 flex items-center justify-between gap-4">
                             <div>
                                 <span class="text-[11px] font-medium text-[#E89725] block">
                                     {{ __('customer.orders.delivery_otp') }}
                                 </span>
                                 <p class="text-xs text-slate-300 mt-0.5">
-                                    {{ $suborder->delivery_otp_verified_at
-                                        ? ($isAr ? 'تم التحقق من التسليم بنجاح' : 'Verified on delivery')
-                                        : ($isAr ? 'أعط هذا الرمز للمندوب أو المتجر عند استلام الطرد فقط' : 'Share this 6-digit code only when receiving your items') }}
+                                    {{ $isAr ? 'أعط هذا الرمز للمندوب أو المتجر عند استلام الطرد فقط' : 'Share this 6-digit code only when receiving your items' }}
                                 </p>
                             </div>
                             <div class="px-3.5 py-2 rounded-xl bg-[#0a1424] border border-[#E89725] font-mono text-lg font-extrabold tracking-widest text-[#E89725]">
-                                {{ $suborder->delivery_otp }}
+                                {{ $handoverOtp }}
                             </div>
                         </div>
                     @endif
@@ -483,8 +512,41 @@
                     </div>
                 @endif
 
-                <!-- Customer Actions: Pending Cancel & Delivered 14-Day Return -->
+                <!-- Customer Actions: Pending Negotiate/Cancel & Delivered 14-Day Return -->
                 <div class="flex flex-wrap items-start gap-3 pt-2 border-t border-[#1e3557]">
+                    @if($suborder->status === 'pending')
+                        <details class="group">
+                            <summary class="px-3.5 py-2 rounded-xl bg-[#fea619]/15 hover:bg-[#fea619]/25 text-[#fea619] border border-[#fea619]/40 text-xs font-semibold cursor-pointer list-none inline-flex items-center gap-1.5 transition-colors">
+                                <span class="material-symbols-outlined text-base">forum</span>
+                                <span>{{ $isAr ? 'تفاوض على السعر / راسل المتجر' : 'Negotiate Price / Ask Store' }}</span>
+                            </summary>
+                            <form method="POST" action="{{ route($lp.'customer.negotiations.store') }}"
+                                  class="mt-3 p-4 rounded-xl bg-[#0a1424] border border-[#fea619]/35 space-y-3 w-full sm:w-96">
+                                @csrf
+                                <input type="hidden" name="order_id" value="{{ $order->public_id }}">
+                                <input type="hidden" name="suborder_id" value="{{ $suborder->public_id }}">
+                                <div>
+                                    <label class="block text-xs font-medium text-white mb-1">
+                                        {{ $isAr ? 'الإجمالي المقترح للمنتجات (' . number_format((float) $suborder->subtotal, 2) . ' ج.م حالياً)' : 'Proposed Combined Total (Currently ' . number_format((float) $suborder->subtotal, 2) . ' EGP)' }}
+                                    </label>
+                                    <input type="number" step="0.01" min="1" name="proposed_total" required
+                                           placeholder="{{ number_format((float) $suborder->subtotal, 2, '.', '') }}"
+                                           class="w-full rounded-xl bg-[#132238] border-[#1e3557] text-xs text-white focus:border-[#fea619] focus:ring-[#fea619]">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-300 mb-1">
+                                        {{ $isAr ? 'رسالة اختيارية للمتجر' : 'Optional note to store' }}
+                                    </label>
+                                    <input type="text" name="message" placeholder="{{ $isAr ? 'مثال: هل يمكن خصم على إجمالي القطع؟' : 'e.g. Can we adjust the total for these items?' }}"
+                                           class="w-full rounded-xl bg-[#132238] border-[#1e3557] text-xs text-white focus:border-[#fea619] focus:ring-[#fea619]">
+                                </div>
+                                <button type="submit" class="px-4 py-2 rounded-xl bg-[#fea619] hover:bg-[#e69512] text-[#091426] text-xs font-bold cursor-pointer transition-colors">
+                                    {{ $isAr ? 'إرسال طلب التعديل' : 'Send Price Request' }}
+                                </button>
+                            </form>
+                        </details>
+                    @endif
+
                     @if($suborder->canBeCancelledByCustomer())
                         <details class="group">
                             <summary class="px-3.5 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 text-xs font-semibold cursor-pointer list-none inline-flex items-center gap-1.5 transition-colors">

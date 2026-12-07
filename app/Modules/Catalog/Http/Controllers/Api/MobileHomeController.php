@@ -25,10 +25,12 @@ class MobileHomeController extends Controller
     public function index(Request $request): JsonResponse
     {
         $ttlMinutes = max(1, (int) config('storefront.mobile_home_cache_minutes', 5));
+        $locale = app()->getLocale() === 'en' ? 'en' : 'ar';
 
-        $data = Cache::remember('mobile_home_feed', now()->addMinutes($ttlMinutes), function (): array {
-            return $this->buildFeed();
+        $data = Cache::remember("mobile_home_feed:{$locale}", now()->addMinutes($ttlMinutes), function () use ($locale): array {
+            return $this->buildFeed($locale);
         });
+        Cache::put('mobile_home_feed', true, now()->addMinutes($ttlMinutes));
 
         return response()->json([
             'data' => $data,
@@ -41,8 +43,10 @@ class MobileHomeController extends Controller
      *
      * @return array<string, mixed>
      */
-    private function buildFeed(): array
+    private function buildFeed(string $locale = 'ar'): array
     {
+        $isAr = $locale === 'ar';
+
         // 1. Commercial Districts / Popular Markets
         $marketModels = Market::query()
             ->with('city')
@@ -59,7 +63,11 @@ class MobileHomeController extends Controller
             'name_ar' => $market->name_ar,
             'name_en' => $market->name_en,
             'slug' => $market->slug,
-            'city' => $market->city?->name_ar ?? $market->city?->name_en ?? '',
+            'city' => $isAr
+                ? ($market->city?->name_ar ?? $market->city?->name_en ?? '')
+                : ($market->city?->name_en ?? $market->city?->name_ar ?? ''),
+            'city_ar' => $market->city?->name_ar ?? '',
+            'city_en' => $market->city?->name_en ?? $market->city?->name_ar ?? '',
             'stores_count' => $market->stores_count,
             'image_url' => ProductImageResolver::resolveDistrictImage($market->banner_image_key, $market->slug),
         ]);
@@ -90,10 +98,12 @@ class MobileHomeController extends Controller
                 'title_en' => $topMarket->name_en,
                 'subtitle_ar' => ($topMarket->city?->name_ar ?? '').' · '.$topMarket->stores_count.' متجر معتمد',
                 'subtitle_en' => ($topMarket->city?->name_en ?? '').' · '.$topMarket->stores_count.' verified stores',
-                'image_url' => ProductImageResolver::resolve($topMarket->image_path),
+                'image_url' => ProductImageResolver::resolveDistrictImage($topMarket->banner_image_key, $topMarket->slug),
                 'target_type' => 'market',
                 'target_slug' => $topMarket->slug,
-                'tag' => $topMarket->city?->name_ar ?? 'أسواق',
+                'tag_ar' => $topMarket->city?->name_ar ?? 'أسواق',
+                'tag_en' => $topMarket->city?->name_en ?? 'Markets',
+                'tag' => $isAr ? ($topMarket->city?->name_ar ?? 'أسواق') : ($topMarket->city?->name_en ?? 'Markets'),
             ];
         }
         if ($topCategory = $categoryModels->first()) {
@@ -103,10 +113,12 @@ class MobileHomeController extends Controller
                 'title_en' => $topCategory->name_en,
                 'subtitle_ar' => 'قارن أسعار المحلات واشترِ بأفضل سعر وضمان محلي',
                 'subtitle_en' => 'Compare store prices & buy with local warranty',
-                'image_url' => ProductImageResolver::resolveCategoryImage($topCategory->image_path, $topCategory->slug),
+                'image_url' => ProductImageResolver::resolveCategoryImage($topCategory->image_key, $topCategory->slug),
                 'target_type' => 'category',
                 'target_slug' => $topCategory->slug,
-                'tag' => $topCategory->name_ar,
+                'tag_ar' => $topCategory->name_ar,
+                'tag_en' => $topCategory->name_en ?? $topCategory->name_ar,
+                'tag' => $isAr ? $topCategory->name_ar : ($topCategory->name_en ?? $topCategory->name_ar),
             ];
         }
 
@@ -129,9 +141,10 @@ class MobileHomeController extends Controller
             ->take(10)
             ->get();
 
-        $featuredProducts = $featuredQuery->map(function ($listing) {
+        $featuredProducts = $featuredQuery->map(function ($listing) use ($isAr) {
             $product = $listing->variant?->product;
             $primaryMedia = $listing->media->firstWhere('is_primary', true) ?? $listing->media->first();
+            $market = $listing->store?->market;
 
             return [
                 'listing_id' => $listing->public_id,
@@ -148,9 +161,17 @@ class MobileHomeController extends Controller
                 'stock' => (int) $listing->stock_quantity,
                 'store' => [
                     'id' => $listing->store?->public_id,
-                    'name' => $listing->store?->name,
+                    'name' => $isAr
+                        ? ($listing->store?->name_ar ?: $listing->store?->name_en)
+                        : ($listing->store?->name_en ?: $listing->store?->name_ar),
+                    'name_ar' => $listing->store?->name_ar,
+                    'name_en' => $listing->store?->name_en,
                     'slug' => $listing->store?->slug,
-                    'district' => $listing->store?->market?->name_ar ?? $listing->store?->market?->name_en,
+                    'district' => $isAr
+                        ? ($market?->name_ar ?: $market?->name_en)
+                        : ($market?->name_en ?: $market?->name_ar),
+                    'district_ar' => $market?->name_ar,
+                    'district_en' => $market?->name_en,
                 ],
                 'image_url' => ProductImageResolver::resolveVariant(
                     $primaryMedia?->media_path ?? $product?->primary_image_url,

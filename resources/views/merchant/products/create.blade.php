@@ -1138,7 +1138,29 @@
                     <div>
                         <label class="block font-semibold text-[#8B9EB7] mb-1.5">{{ $locale === 'ar' ? 'سعر البيع (جنيه) *' : 'Selling Price (EGP) *' }}</label>
                         <input type="number" step="0.5" min="0.01" name="price" value="{{ old('price', !empty($duplicateListing?->price) ? number_format($duplicateListing->price, 2, '.', '') : '') }}" required
+                               oninput="window.syncMerchantProfit && window.syncMerchantProfit(this.closest('form'), 'price')"
                                class="w-full px-3 py-2.5 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white text-sm font-bold text-[#E89725] focus:outline-none focus:border-[#E89725]">
+                    </div>
+
+                    <div>
+                        <label class="block font-semibold text-[#8B9EB7] mb-1.5">{{ $locale === 'ar' ? 'سعر التكلفة (خاص بك - جنيه)' : 'Cost Price (Private - EGP)' }}</label>
+                        <input type="number" step="0.5" min="0" name="cost_price" value="{{ old('cost_price', !empty($duplicateListing?->cost_price) ? number_format($duplicateListing->cost_price, 2, '.', '') : '') }}"
+                               oninput="window.syncMerchantProfit && window.syncMerchantProfit(this.closest('form'), 'cost')"
+                               placeholder="{{ $locale === 'ar' ? 'اختياري لحساب الربح' : 'Optional for profit calc' }}"
+                               class="w-full px-3 py-2.5 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white text-sm font-semibold focus:outline-none focus:border-[#E89725]">
+                    </div>
+
+                    <div>
+                        <label class="block font-semibold text-[#8B9EB7] mb-1.5">{{ $locale === 'ar' ? 'الربح المتوقع للوحدة (جنيه)' : 'Estimated Unit Profit (EGP)' }}</label>
+                        @php
+                            $initProfit = (!empty($duplicateListing?->price) && $duplicateListing?->cost_price !== null)
+                                ? number_format((float) $duplicateListing->price - (float) $duplicateListing->cost_price, 2, '.', '')
+                                : '';
+                        @endphp
+                        <input type="number" step="0.5" data-profit-input value="{{ $initProfit }}"
+                               oninput="window.syncMerchantProfit && window.syncMerchantProfit(this.closest('form'), 'profit')"
+                               placeholder="{{ $locale === 'ar' ? 'يُحسب تلقائياً' : 'Auto-calculated' }}"
+                               class="w-full px-3 py-2.5 rounded-xl bg-[#0a1424] border border-emerald-500/30 text-emerald-400 text-sm font-bold focus:outline-none focus:border-emerald-400">
                     </div>
 
                     <div>
@@ -1235,8 +1257,40 @@
                     <div>
                         <label class="block text-[#8B9EB7] font-semibold mb-1">{{ $locale === 'ar' ? 'سعر البيع (جنيه) *' : 'Selling Price (EGP) *' }}</label>
                         <input type="number" step="0.5" min="0.01" name="price" required
+                               oninput="window.syncMerchantProfit && window.syncMerchantProfit(this.closest('form'), 'price')"
                                class="w-full px-3 py-2 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white font-bold text-[#E89725] focus:outline-none focus:border-[#E89725]">
                     </div>
+
+                    <div>
+                        <label class="block text-[#8B9EB7] font-semibold mb-1">{{ $locale === 'ar' ? 'سعر التكلفة (خاص - جنيه)' : 'Cost Price (Private - EGP)' }}</label>
+                        <input type="number" step="0.5" min="0" name="cost_price"
+                               oninput="window.syncMerchantProfit && window.syncMerchantProfit(this.closest('form'), 'cost')"
+                               class="w-full px-3 py-2 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white font-semibold focus:outline-none focus:border-[#E89725]">
+                    </div>
+
+                    <div>
+                        <label class="block text-[#8B9EB7] font-semibold mb-1">{{ $locale === 'ar' ? 'الربح المتوقع (جنيه)' : 'Estimated Profit (EGP)' }}</label>
+                        <input type="number" step="0.5" data-profit-input
+                               oninput="window.syncMerchantProfit && window.syncMerchantProfit(this.closest('form'), 'profit')"
+                               class="w-full px-3 py-2 rounded-xl bg-[#0a1424] border border-emerald-500/30 text-emerald-400 font-bold focus:outline-none focus:border-emerald-400">
+                    </div>
+                    <script>
+                        window.syncMerchantProfit = window.syncMerchantProfit || function (form, source) {
+                            if (!form) { return; }
+                            const priceEl = form.querySelector('input[name="price"]');
+                            const costEl = form.querySelector('input[name="cost_price"]');
+                            const profitEl = form.querySelector('input[data-profit-input]');
+                            if (!priceEl || !costEl || !profitEl) { return; }
+                            const price = parseFloat(priceEl.value);
+                            const cost = parseFloat(costEl.value);
+                            const profit = parseFloat(profitEl.value);
+                            if (source === 'profit' && !isNaN(price) && !isNaN(profit)) {
+                                costEl.value = Math.max(0, price - profit).toFixed(2);
+                            } else if (!isNaN(price) && !isNaN(cost)) {
+                                profitEl.value = (price - cost).toFixed(2);
+                            }
+                        };
+                    </script>
 
                     <div>
                         <label class="block text-[#8B9EB7] font-semibold mb-1">{{ $locale === 'ar' ? 'الكمية المتوفرة لديك *' : 'Stock Quantity *' }}</label>

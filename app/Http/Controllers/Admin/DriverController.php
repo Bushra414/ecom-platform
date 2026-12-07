@@ -6,12 +6,18 @@ use App\Http\Controllers\Controller;
 use App\Modules\Delivery\Enums\DriverAccountStatus;
 use App\Modules\Delivery\Enums\DriverVerificationStatus;
 use App\Modules\Delivery\Enums\VehicleVerificationStatus;
+use App\Modules\Delivery\Models\DeliveryTransaction;
 use App\Modules\Delivery\Models\Driver;
+use App\Modules\Delivery\Models\DriverReconciliation;
 use App\Modules\Delivery\Models\DriverVehicle;
 use App\Modules\Delivery\Models\VehicleType;
+use App\Modules\Delivery\Services\DriverReconciliationService;
+use App\Modules\Orders\Models\Suborder;
 use App\Services\Images\ImageUploadService;
+use App\Services\Security\AdminAuditService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -145,7 +151,30 @@ class DriverController extends Controller
         $driver->load(['vehicles.vehicleType', 'verifiedBy', 'user']);
         $vehicleTypes = VehicleType::where('is_active', true)->orderBy('sort_order')->get();
 
-        return view('admin.drivers.show', compact('driver', 'vehicleTypes'));
+        $assignedDeliveries = Suborder::where('driver_id', $driver->id)->count();
+        $completedDeliveries = Suborder::where('driver_id', $driver->id)->whereIn('status', ['delivered', 'completed'])->count();
+        $cancelledDeliveries = Suborder::where('driver_id', $driver->id)->where('status', 'cancelled')->count();
+
+        $transactions = DeliveryTransaction::where('driver_id', $driver->id)->with(['order', 'suborder'])->latest()->take(25)->get();
+        $reconciliations = DriverReconciliation::where('driver_id', $driver->id)->with('reconciler')->latest()->take(15)->get();
+
+        $outstandingCash = (float) DeliveryTransaction::where('driver_id', $driver->id)
+            ->where('reconciliation_status', '!=', 'reconciled')
+            ->selectRaw('COALESCE(SUM(cash_collected - cash_handed_over), 0) as amt')
+            ->value('amt');
+        $totalCompensation = (float) DeliveryTransaction::where('driver_id', $driver->id)->sum('driver_compensation');
+
+        return view('admin.drivers.show', compact(
+            'driver',
+            'vehicleTypes',
+            'assignedDeliveries',
+            'completedDeliveries',
+            'cancelledDeliveries',
+            'transactions',
+            'reconciliations',
+            'outstandingCash',
+            'totalCompensation'
+        ));
     }
 
     public function edit(Driver $driver): View
@@ -248,6 +277,15 @@ class DriverController extends Controller
             'admin_notes' => $request->input('admin_notes') ?: $driver->admin_notes,
         ]);
 
+        AdminAuditService::log(
+            admin: $request->user(),
+            action: 'driver.suspended',
+            auditable: $driver,
+            newValues: ['account_status' => DriverAccountStatus::Suspended->value],
+            reason: $request->input('admin_notes'),
+            referenceId: $driver->public_id,
+        );
+
         return back()->with('success', app()->getLocale() === 'ar'
             ? 'تم إيقاف حساب المندوب مؤقتاً.'
             : 'Driver account suspended.');
@@ -259,8 +297,78 @@ class DriverController extends Controller
             'account_status' => DriverAccountStatus::Active,
         ]);
 
+        AdminAuditService::log(
+            admin: $request->user(),
+            action: 'driver.reactivated',
+            auditable: $driver,
+            newValues: ['account_status' => DriverAccountStatus::Active->value],
+            referenceId: $driver->public_id,
+        );
+
         return back()->with('success', app()->getLocale() === 'ar'
             ? 'تمت إعادة تفعيل حساب المندوب.'
             : 'Driver account reactivated.');
+    }
+
+    public function updateAvailability(Request $request, Driver $driver): RedirectResponse
+    {
+        $validated = $request->validate([
+            'availability_status' => ['required', 'in:available,unavailable,busy'],
+        ]);
+
+        $driver->update(['availability_status' => $validated['availability_status']]);
+
+        return back()->with('success', __('Driver availability updated.'));
+    }
+
+    public function adjustTransaction(
+        Request $request,
+        Driver $driver,
+        DeliveryTransaction $transaction,
+        DriverReconciliationService $service
+    ): RedirectResponse {
+        abort_if($transaction->driver_id !== $driver->id, 404);
+
+        $validated = $request->validate([
+            'driver_compensation' => ['required', 'numeric', 'min:0'],
+            'cash_collected' => ['required', 'numeric', 'min:0'],
+            'cash_handed_over' => ['required', 'numeric', 'min:0'],
+            'adjustment_amount' => ['required', 'numeric'],
+            'adjustment_reason' => ['required', 'string', 'max:500'],
+        ]);
+
+        $service->recordAdjustment(
+            $transaction,
+            $request->user(),
+            (float) $validated['driver_compensation'],
+            (float) $validated['cash_collected'],
+            (float) $validated['cash_handed_over'],
+            (float) $validated['adjustment_amount'],
+            $validated['adjustment_reason'],
+        );
+
+        return back()->with('success', __('Driver delivery transaction updated and audited.'));
+    }
+
+    public function reconcile(
+        Request $request,
+        Driver $driver,
+        DriverReconciliationService $service
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'period_start' => ['required', 'date'],
+            'period_end' => ['required', 'date', 'after_or_equal:period_start'],
+            'notes' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $service->reconcileDriver(
+            $driver,
+            $request->user(),
+            Carbon::parse($validated['period_start']),
+            Carbon::parse($validated['period_end']),
+            $validated['notes'] ?? null,
+        );
+
+        return back()->with('success', __('Driver cash and compensation reconciliation completed.'));
     }
 }

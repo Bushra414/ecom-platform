@@ -9,6 +9,7 @@ use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\RefundRequest;
 use App\Modules\Orders\Models\Suborder;
 use App\Modules\Orders\Models\SuborderStatusHistory;
+use App\Notifications\RefundStatusUpdated;
 use App\Notifications\SuborderStatusUpdated;
 use App\Services\Images\ImageUploadService;
 use Illuminate\Http\UploadedFile;
@@ -185,7 +186,7 @@ class CustomerOrderActionService
                 }
             }
 
-            return RefundRequest::create([
+            $refund = RefundRequest::create([
                 'order_id' => $order->id,
                 'suborder_id' => $suborder->id,
                 'customer_id' => $customer->id,
@@ -197,6 +198,12 @@ class CustomerOrderActionService
                 'merchant_response' => 'pending',
                 'evidence_media' => ! empty($evidencePaths) ? $evidencePaths : null,
             ]);
+
+            DB::afterCommit(function () use ($refund, $customer): void {
+                $customer->notify(new RefundStatusUpdated($refund->fresh(['order', 'suborder']), 'submitted'));
+            });
+
+            return $refund;
         });
     }
 }

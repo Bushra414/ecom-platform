@@ -128,6 +128,19 @@
             @endif
         </a>
 
+        <!-- Negotiations & Chat -->
+        @php $isNegotiations = request()->routeIs('*customer.negotiations*'); @endphp
+        <a href="{{ route($lp.'customer.negotiations.index') }}"
+            class="flex items-center justify-between px-3 py-2 rounded-lg text-xs transition-all {{ $isNegotiations ? 'bg-[#fea619] text-[#091426] font-bold shadow-sm' : 'text-slate-300 hover:bg-[#162638] hover:text-white font-medium' }}">
+            <div class="flex items-center gap-2.5">
+                <span class="material-symbols-outlined text-lg {{ $isNegotiations ? 'text-[#091426]' : 'text-slate-400' }}" @if($isNegotiations) style="font-variation-settings: 'FILL' 1;" @endif>forum</span>
+                <span>{{ $isAr ? 'المحادثات والتفاوض' : 'Negotiations & Chat' }}</span>
+            </div>
+            @if($isNegotiations)
+                <span class="material-symbols-outlined text-base rtl:rotate-180">chevron_right</span>
+            @endif
+        </a>
+
         <!-- Security & Preferences Sub-link (anchored) -->
         <a href="{{ route($lp.'customer.settings.index').'#security' }}"
             class="flex items-center justify-between px-3 py-2 rounded-lg text-xs text-slate-300 hover:bg-[#162638] hover:text-white transition-colors font-medium">

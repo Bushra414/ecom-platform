@@ -69,7 +69,7 @@ class WishlistService
                 ->where('status', ListingStatus::Active)
                 ->where('stock_quantity', '>', 0)
                 ->whereHas('variant', fn ($q) => $q->whereIn('product_id', $productIds))
-                ->with(['variant', 'store.market', 'media'])
+                ->with(['variant', 'store.market', 'media', 'discounts'])
                 ->orderBy('price')
                 ->get()
                 ->groupBy(fn (Listing $l): int => (int) $l->variant?->product_id);

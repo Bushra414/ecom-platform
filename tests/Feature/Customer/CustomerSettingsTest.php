@@ -68,7 +68,8 @@ class CustomerSettingsTest extends TestCase
         $customer->assignRole('customer');
 
         $response = $this->actingAs($customer)->post(route('customer.settings.profile.update'), [
-            'name' => 'Tarek Zaki Updated',
+            'first_name' => 'Tarek',
+            'last_name' => 'Zaki Updated',
             'email' => 'tarek.updated@example.com',
             'phone' => '01123456789',
             'current_password' => 'password',

@@ -6,11 +6,15 @@ use App\Models\User;
 use App\Modules\Catalog\Models\Category;
 use App\Modules\Catalog\Models\Product;
 use App\Modules\Catalog\Models\ProductVariant;
+use App\Modules\Listings\Enums\ListingVisibility;
+use App\Modules\Listings\Models\Listing;
 use App\Modules\Merchants\Actions\CreateMerchant;
 use App\Modules\Merchants\Data\CreateMerchantData;
 use App\Modules\Merchants\Enums\BusinessType;
 use App\Modules\Stores\Actions\CreateStore;
 use App\Modules\Stores\Data\CreateStoreData;
+use App\Modules\Stores\Enums\StoreStatus;
+use App\Modules\Stores\Enums\StoreVerificationStatus;
 use App\Modules\Stores\Models\Market;
 use Database\Seeders\CategoryAndBrandSeeder;
 use Database\Seeders\GeographyAndMarketSeeder;
@@ -32,6 +36,33 @@ class CatalogAndListingTest extends TestCase
 
     public function test_merchant_can_search_canonical_catalog(): void
     {
+        $owner = User::factory()->create();
+        $merchant = app(CreateMerchant::class)->execute($owner, new CreateMerchantData(
+            displayName: 'Galaxy Store Merchant',
+            businessType: BusinessType::Retail,
+        ));
+        $market = Market::where('status', 'active')->firstOrFail();
+        $store = app(CreateStore::class)->execute($merchant, new CreateStoreData(
+            marketId: $market->id,
+            nameAr: 'متجر جلاكسي',
+            nameEn: 'Galaxy Store',
+        ));
+        $store->update([
+            'status' => StoreStatus::Active,
+            'verification_status' => StoreVerificationStatus::Verified,
+        ]);
+        $variant = ProductVariant::whereHas('product', fn ($q) => $q->where('model', 'SM-A556E'))->firstOrFail();
+        Listing::create([
+            'merchant_id' => $merchant->id,
+            'store_id' => $store->id,
+            'product_variant_id' => $variant->id,
+            'price' => 18500,
+            'stock_quantity' => 5,
+            'condition' => 'new',
+            'status' => 'active',
+            'visibility' => ListingVisibility::Public,
+        ]);
+
         $response = $this->getJson('/api/v1/catalog/search?q=Galaxy');
 
         $response->assertStatus(200)

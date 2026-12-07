@@ -29,6 +29,7 @@ $registerRoutes = function (string $namePrefix = ''): void {
     Route::get('/brands/{slug}', [StorefrontController::class, 'brand'])->name($namePrefix.'brands.show');
 
     Route::prefix('categories')->group(function () use ($namePrefix): void {
+        Route::get('/', [StorefrontController::class, 'categoriesIndex'])->name($namePrefix.'categories.index');
         Route::get('/{category}', [StorefrontController::class, 'category'])->name($namePrefix.'categories.show');
         Route::get('/{category}/{subcategory}', [StorefrontController::class, 'subcategory'])->name($namePrefix.'categories.subcategory');
     });

@@ -20,6 +20,7 @@ return new class extends Migration
             $table->string('name_en')->nullable();
             $table->string('slug')->nullable()->unique();
             $table->string('model')->nullable();
+            $table->decimal('weight_kg', 8, 3)->nullable();
             $table->json('colors')->nullable();
             $table->string('color_variant_state', 32)->default('none');
             $table->text('description_ar')->nullable();
@@ -53,6 +54,7 @@ return new class extends Migration
             $table->string('gtin', 14)->nullable()->unique();
             $table->string('option_signature')->nullable();
             $table->string('canonical_sku')->nullable();
+            $table->decimal('weight_kg', 8, 3)->nullable();
             $table->string('color_name_ar')->nullable();
             $table->string('color_name_en')->nullable();
             $table->string('color_hex', 7)->nullable();

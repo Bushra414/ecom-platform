@@ -6,13 +6,17 @@ use App\Models\User;
 use App\Modules\Listings\Models\InventoryMovement;
 use App\Modules\Listings\Models\Listing;
 use App\Modules\Merchants\Models\Merchant;
+use App\Modules\Negotiations\Services\NegotiationService;
 use App\Modules\Orders\Enums\LedgerEntryType;
+use App\Modules\Orders\Enums\WeightRange;
 use App\Modules\Orders\Models\MerchantFinancialLedger;
 use App\Modules\Orders\Models\PlatformCommissionConfig;
 use App\Modules\Orders\Models\RefundRequest;
 use App\Modules\Orders\Models\Suborder;
 use App\Modules\Orders\Models\SuborderStatusHistory;
+use App\Notifications\RefundStatusUpdated;
 use App\Notifications\SuborderStatusUpdated;
+use App\Services\Settings\PlatformSettingsService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -27,9 +31,10 @@ class OrderFulfillmentService
         User $actor,
         string $actorType = 'merchant',
         ?string $notes = null,
-        ?string $ipAddress = null
+        ?string $ipAddress = null,
+        ?string $weightRange = null
     ): Suborder {
-        return DB::transaction(function () use ($suborder, $newStatus, $actor, $actorType, $notes, $ipAddress): Suborder {
+        return DB::transaction(function () use ($suborder, $newStatus, $actor, $actorType, $notes, $ipAddress, $weightRange): Suborder {
             $suborder = Suborder::query()->whereKey($suborder->id)->lockForUpdate()->firstOrFail();
             $oldStatus = $suborder->status;
 
@@ -86,14 +91,43 @@ class OrderFulfillmentService
                 ]);
             }
 
+            // Apply merchant-selected parcel weight bracket on confirmation when provided
+            $weightUpdate = [];
+            if ($newStatus === 'confirmed' && $weightRange !== null && $weightRange !== '') {
+                $rangeEnum = WeightRange::tryFrom($weightRange);
+                if ($rangeEnum === null) {
+                    throw ValidationException::withMessages([
+                        'weight_range' => ['Invalid parcel weight bracket selected.'],
+                    ]);
+                }
+
+                $maxWeightKg = app(PlatformSettingsService::class)->getFloat('delivery.max_weight_kg', 20.00);
+                if ($suborder->fulfillment_type === 'courier_delivery' && $rangeEnum->exceedsCourierLimit($maxWeightKg)) {
+                    throw ValidationException::withMessages([
+                        'weight_range' => [app()->getLocale() === 'ar'
+                            ? "نطاق الوزن المختار يتجاوز الحد الأقصى للتوصيل ({$maxWeightKg} كجم). يجب تقسيم الشحنة أو تحويلها للاستلام من الفرع."
+                            : "Selected parcel weight exceeds the {$maxWeightKg} kg courier limit. Please split the shipment or arrange store pickup."],
+                    ]);
+                }
+
+                $weightUpdate = [
+                    'weight_range' => $rangeEnum->value,
+                    'estimated_weight_kg' => $rangeEnum->estimatedKg(),
+                ];
+            }
+
             // If transitioning to out_for_delivery / ready_for_pickup, generate delivery OTP if not already generated
-            if (in_array($newStatus, ['out_for_delivery', 'handed_to_courier', 'ready_for_pickup'], true) && empty($suborder->delivery_otp)) {
+            if (in_array($newStatus, ['out_for_delivery', 'handed_to_courier', 'ready_for_pickup'], true) && ! $suborder->hasDeliveryOtp()) {
                 $suborder->generateDeliveryOtp();
             }
 
-            $suborder->update([
+            $suborder->update(array_merge([
                 'status' => $newStatus,
-            ]);
+            ], $weightUpdate));
+
+            if ($newStatus === 'confirmed') {
+                app(NegotiationService::class)->lockForConfirmedSuborder($suborder);
+            }
 
             // Restore inventory if merchant/admin cancels an active suborder
             if ($newStatus === 'cancelled') {
@@ -287,12 +321,17 @@ class OrderFulfillmentService
             return (float) $merchantConfig->percentage_rate;
         }
 
-        // 3. Global platform rate
+        // 3. Global platform rate (PlatformCommissionConfig -> PlatformSettingsService -> 10.00% default)
         $globalConfig = PlatformCommissionConfig::where('scope_type', 'global')
             ->where('is_active', true)
+            ->latest('id')
             ->first();
 
-        return $globalConfig ? (float) $globalConfig->percentage_rate : 5.00;
+        if ($globalConfig) {
+            return (float) $globalConfig->percentage_rate;
+        }
+
+        return app(PlatformSettingsService::class)->getFloat('marketplace.commission_rate', 10.00);
     }
 
     /**
@@ -345,7 +384,15 @@ class OrderFulfillmentService
                 }
             }
 
-            return $refundRequest->fresh(['suborder', 'merchant']);
+            $freshRefund = $refundRequest->fresh(['suborder', 'merchant', 'customer', 'order']);
+
+            DB::afterCommit(function () use ($freshRefund): void {
+                if ($freshRefund?->customer) {
+                    $freshRefund->customer->notify(new RefundStatusUpdated($freshRefund, 'merchant_responded'));
+                }
+            });
+
+            return $freshRefund;
         });
     }
 
@@ -396,7 +443,15 @@ class OrderFulfillmentService
                 }
             }
 
-            return $refundRequest->fresh(['suborder', 'merchant', 'reviewer']);
+            $freshRefund = $refundRequest->fresh(['suborder', 'merchant', 'reviewer', 'customer', 'order']);
+
+            DB::afterCommit(function () use ($freshRefund): void {
+                if ($freshRefund?->customer) {
+                    $freshRefund->customer->notify(new RefundStatusUpdated($freshRefund, 'admin_decided'));
+                }
+            });
+
+            return $freshRefund;
         });
     }
 

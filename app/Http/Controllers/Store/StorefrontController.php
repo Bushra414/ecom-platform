@@ -21,6 +21,7 @@ use App\Modules\Stores\Enums\StoreVerificationStatus;
 use App\Modules\Stores\Models\Market;
 use App\Modules\Stores\Models\Store;
 use App\Modules\Stores\Services\ShoppingModeService;
+use App\Services\ProductImageResolver;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
@@ -191,6 +192,39 @@ class StorefrontController extends Controller
     }
 
     /**
+     * All Categories Directory Page.
+     */
+    public function categoriesIndex(): View
+    {
+        $categories = Schema::hasTable('categories')
+            ? Category::query()
+                ->whereNull('parent_id')
+                ->where('is_active', true)
+                ->with(['children' => fn ($q) => $q->where('is_active', true)->orderBy('sort_order')])
+                ->orderBy('sort_order')
+                ->get()
+                ->map(function (Category $root): array {
+                    return [
+                        'id' => $root->id,
+                        'slug' => $root->slug,
+                        'name_en' => $root->name_en ?: $root->name_ar,
+                        'name_ar' => $root->name_ar ?: $root->name_en,
+                        'image' => ProductImageResolver::resolveCategoryImage($root->image_key, $root->slug),
+                        'children' => $root->children->map(fn (Category $child): array => [
+                            'slug' => $child->slug,
+                            'name_en' => $child->name_en ?: $child->name_ar,
+                            'name_ar' => $child->name_ar ?: $child->name_en,
+                        ])->values()->all(),
+                    ];
+                })
+            : collect();
+
+        return view('store.categories.index', [
+            'categories' => $categories,
+        ]);
+    }
+
+    /**
      * Category Hub / Subcategories Showcase Page.
      */
     public function category(string $category): View
@@ -257,22 +291,6 @@ class StorefrontController extends Controller
                         ->latest('id')
                         ->take(10)
                         ->get();
-
-                    if ($categoryListings->count() < 4 && $catModel->parent_id) {
-                        $parentIds = app(CategoryHierarchyService::class)->getDescendantCategoryIds($catModel->parent_id, true);
-                        $existingIds = $categoryListings->pluck('id');
-                        $parentListings = Listing::query()
-                            ->where('status', ListingStatus::Active)
-                            ->where('visibility', ListingVisibility::Public)
-                            ->whereNotIn('id', $existingIds)
-                            ->whereHas('variant.product', fn ($pq) => $pq->whereIn('primary_category_id', $parentIds))
-                            ->with(['variant.product.brand', 'variant.product.primaryCategory', 'store.market', 'media'])
-                            ->latest('id')
-                            ->take(10 - $categoryListings->count())
-                            ->get();
-
-                        $categoryListings = $categoryListings->concat($parentListings);
-                    }
                 }
             }
         }

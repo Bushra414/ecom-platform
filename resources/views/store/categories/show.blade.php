@@ -14,7 +14,6 @@
     <!-- Breadcrumb -->
     @include('store.components.breadcrumb', [
         'items' => [
-            ['label' => __('Home'), 'url' => route($lp.'store.index')],
             ['label' => $catName, 'url' => '']
         ]
     ])
@@ -34,6 +33,15 @@
         @include('store.sections.fashion-gateway')
     @elseif ($category['slug'] === 'home-appliances')
         @include('store.sections.home-appliances-hub', ['categoryListings' => $categoryListings ?? collect()])
+    @elseif (!empty($category['subcategories']))
+        <div class="my-space-md grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+            @foreach ($category['subcategories'] as $sub)
+                <a href="{{ route($lp.'categories.subcategory', ['category' => $category['slug'], 'subcategory' => $sub['slug']]) }}"
+                   class="p-4 rounded-xl bg-surface-container-lowest border border-outline-variant hover:border-primary transition text-center flex flex-col items-center gap-2">
+                    <span class="font-semibold text-sm text-on-surface">{{ $isAr ? ($sub['name_ar'] ?? $sub['name']) : $sub['name'] }}</span>
+                </a>
+            @endforeach
+        </div>
     @endif
 
     <!-- Featured Deals in Category -->

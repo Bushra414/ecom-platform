@@ -4,6 +4,7 @@ namespace App\Modules\Catalog\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Catalog\Http\Requests\StoreProductReviewRequest;
+use App\Modules\Catalog\Http\Requests\UpdateProductReviewRequest;
 use App\Modules\Catalog\Http\Resources\ProductReviewResource;
 use App\Modules\Catalog\Models\Product;
 use App\Modules\Catalog\Models\ProductReview;
@@ -78,6 +79,25 @@ class ProductReviewController extends Controller
             'data' => new ProductReviewResource($review),
             'message' => 'Product review submitted successfully.',
         ], 201);
+    }
+
+    public function update(UpdateProductReviewRequest $request, string $review): JsonResponse
+    {
+        $record = ProductReview::query()
+            ->ownedBy($request->user())
+            ->where('public_id', $review)
+            ->firstOrFail();
+
+        $updated = $this->reviewService->updateReview(
+            $request->user(),
+            $record,
+            $request->safe()->only(['rating', 'title', 'comment'])
+        );
+
+        return response()->json([
+            'data' => new ProductReviewResource($updated),
+            'message' => 'Product review updated successfully.',
+        ]);
     }
 
     public function destroy(Request $request, string $review): JsonResponse

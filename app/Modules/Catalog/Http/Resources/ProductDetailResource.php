@@ -26,6 +26,8 @@ class ProductDetailResource extends JsonResource
         $lowestPriceOffer = $this->resource['lowest_offer'];
         $gallery = $this->resource['gallery'];
         $reviewSummary = $this->resource['review_summary'];
+        $specifications = $this->resource['specifications'] ?? [];
+        $relatedProducts = $this->resource['related_products'] ?? collect();
 
         $lowestId = $lowestPriceOffer?->id;
 
@@ -38,6 +40,7 @@ class ProductDetailResource extends JsonResource
             'colors' => $product->colors ?? [],
             'description_ar' => $product->description_ar,
             'description_en' => $product->description_en,
+            'specifications' => $specifications,
             'variants' => $product->variants->map(fn ($variant): array => [
                 'id' => $variant->public_id,
                 'gtin' => $variant->gtin,
@@ -70,14 +73,18 @@ class ProductDetailResource extends JsonResource
             'review_summary' => [
                 'average_rating' => $reviewSummary['average_rating'] ?? 0.0,
                 'total_reviews' => $reviewSummary['total_reviews'] ?? 0,
+                'distribution' => $reviewSummary['distribution'] ?? [],
                 'recent_reviews' => collect($reviewSummary['reviews']->items())->map(fn ($review): array => [
                     'id' => $review->public_id ?? (string) $review->id,
                     'author_name' => $review->user?->name ?? 'Customer',
                     'rating' => (float) $review->rating,
+                    'title' => $review->title,
                     'comment' => (string) ($review->comment ?? ''),
+                    'is_verified_purchase' => (bool) $review->is_verified_purchase,
                     'created_at' => $review->created_at?->toIso8601String(),
                 ])->values(),
             ],
+            'related_products' => ProductResource::collection($relatedProducts)->resolve($request),
         ];
     }
 }

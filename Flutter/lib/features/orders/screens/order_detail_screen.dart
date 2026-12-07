@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../core/constants/api_endpoints.dart';
 import '../../../core/localization/app_strings.dart';
@@ -87,6 +88,228 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
       });
     } finally {
       if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _writeItemReview(Map<String, dynamic> item, bool isAr) async {
+    final commentCtrl = TextEditingController();
+    final titleCtrl = TextEditingController();
+    int rating = 5;
+
+    final submitted = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => AlertDialog(
+          title: Text(isAr ? 'تقييم المنتج' : 'Review Purchased Item'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  isAr
+                      ? (item['product_name_ar'] ?? '').toString()
+                      : (item['product_name_en'] ?? '').toString(),
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: List.generate(
+                    5,
+                    (i) => IconButton(
+                      onPressed: () => setModalState(() => rating = i + 1),
+                      icon: Icon(
+                        i < rating
+                            ? Icons.star_rounded
+                            : Icons.star_outline_rounded,
+                        color: AppColors.accent,
+                      ),
+                    ),
+                  ),
+                ),
+                TextField(
+                  controller: titleCtrl,
+                  decoration: InputDecoration(
+                    labelText: isAr ? 'عنوان التقييم (اختياري)' : 'Title (optional)',
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: commentCtrl,
+                  maxLines: 3,
+                  decoration: InputDecoration(
+                    labelText: isAr ? 'رأيك في المنتج' : 'Your review comment',
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(isAr ? 'إلغاء' : 'Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(isAr ? 'إرسال التقييم' : 'Submit Review'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (submitted != true || !mounted) {
+      titleCtrl.dispose();
+      commentCtrl.dispose();
+      return;
+    }
+
+    try {
+      await ref.read(dioProvider).post(
+        ApiEndpoints.reviews,
+        data: {
+          'order_item_id': item['id'],
+          'rating': rating,
+          if (titleCtrl.text.trim().isNotEmpty) 'title': titleCtrl.text.trim(),
+          if (commentCtrl.text.trim().isNotEmpty)
+            'comment': commentCtrl.text.trim(),
+        },
+      );
+      await _load();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+              isAr ? 'تم إرسال تقييمك بنجاح.' : 'Thank you! Review submitted.'),
+        ),
+      );
+    } on DioException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.response?.data?['message']?.toString() ??
+              (isAr ? 'تعذر إرسال التقييم' : 'Could not submit review')),
+        ),
+      );
+    } finally {
+      titleCtrl.dispose();
+      commentCtrl.dispose();
+    }
+  }
+
+  Future<void> _messageStoreAboutOrder(
+      Map<String, dynamic> suborder, bool isAr) async {
+    final store = suborder['store'] as Map<String, dynamic>?;
+    final storeId = store?['id']?.toString();
+    if (storeId == null || storeId.isEmpty) return;
+
+    final currentSubtotal = (suborder['subtotal'] as num?)?.toDouble() ?? 0.0;
+    final priceCtrl = TextEditingController(
+      text: currentSubtotal > 0 ? currentSubtotal.toStringAsFixed(0) : '',
+    );
+    final noteCtrl = TextEditingController();
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(
+          isAr ? 'تفاوض على السعر / راسل المتجر' : 'Negotiate Price / Ask Store',
+        ),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                isAr
+                    ? 'إجمالي المنتجات الحالي: ${currentSubtotal.toStringAsFixed(0)} ج.م'
+                    : 'Current items subtotal: ${currentSubtotal.toStringAsFixed(0)} EGP',
+                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: priceCtrl,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(
+                  labelText: isAr
+                      ? 'الإجمالي المقترح للمنتجات (ج.م)'
+                      : 'Proposed Combined Total (EGP)',
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: noteCtrl,
+                maxLines: 2,
+                decoration: InputDecoration(
+                  labelText:
+                      isAr ? 'ملاحظة للتاجر (اختياري)' : 'Note to store (optional)',
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(isAr ? 'إلغاء' : 'Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(isAr ? 'إرسال الطلب' : 'Send Request'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) {
+      priceCtrl.dispose();
+      noteCtrl.dispose();
+      return;
+    }
+
+    try {
+      final proposedTotal = double.tryParse(priceCtrl.text.trim());
+      final note = noteCtrl.text.trim();
+      final res = await ref.read(dioProvider).post(
+        ApiEndpoints.negotiations,
+        data: {
+          'store_id': storeId,
+          'order_id': _order?['id'] ?? widget.orderId,
+          'suborder_id': suborder['id']?.toString(),
+          if (proposedTotal != null && proposedTotal > 0)
+            'proposed_total': proposedTotal,
+          if (note.isNotEmpty) 'message': note,
+        },
+      );
+      final negId = res.data?['data']?['id']?.toString();
+      if (!mounted) return;
+      if (negId != null && negId.isNotEmpty) {
+        await context.push('/negotiations/$negId');
+        await _load();
+      } else {
+        context.push('/negotiations');
+      }
+    } on DioException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            e.response?.data?['message']?.toString() ??
+                (isAr
+                    ? 'تعذر إرسال طلب التفاوض.'
+                    : 'Could not start negotiation.'),
+          ),
+        ),
+      );
+    } finally {
+      priceCtrl.dispose();
+      noteCtrl.dispose();
     }
   }
 
@@ -240,6 +463,14 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                               onCancel: () =>
                                   _cancelSuborder(sub['id'].toString(), isAr),
                               onRefund: () => _requestRefund(sub, isAr),
+                              onMessageStore: () =>
+                                  _messageStoreAboutOrder(sub, isAr),
+                              onViewNegotiation: (negId) async {
+                                await context.push('/negotiations/$negId');
+                                await _load();
+                              },
+                              onWriteReview: (item) =>
+                                  _writeItemReview(item, isAr),
                             ),
                           )),
                     ],
@@ -302,6 +533,36 @@ class _SummaryCard extends StatelessWidget {
               isAr ? 'رسوم الشحن' : 'Shipping',
               '${((order['shipping_fee'] as num?)?.toDouble() ?? 0).round()} ${strings.egpCurrency}',
             ),
+            if (order['delivery_distance_km'] != null)
+              _row(
+                isAr ? 'المسافة التقديرية' : 'Est. Delivery Distance',
+                '${(order['delivery_distance_km'] as num).toDouble().toStringAsFixed(1)} ${isAr ? 'كم' : 'km'}',
+              ),
+            if (((order['gross_delivery_cost'] as num?)?.toDouble() ?? 0) > 0)
+              _row(
+                isAr ? 'التكلفة الإجمالية للتوصيل' : 'Gross Delivery Cost',
+                '${(order['gross_delivery_cost'] as num).toDouble().round()} ${strings.egpCurrency}',
+              ),
+            if (((order['subsidy_amount'] as num?)?.toDouble() ??
+                    (order['platform_delivery_subsidy'] as num?)?.toDouble() ??
+                    0) >
+                0)
+              _row(
+                () {
+                  final base = isAr ? 'دعم شعبياتي للشحن' : 'Shaabyati Subsidy';
+                  final snap = order['delivery_pricing_breakdown'] as Map<String, dynamic>?;
+                  final tierName = isAr
+                      ? (snap?['subsidy_tier_name_ar'] ?? snap?['subsidy_tier_name_en'])?.toString()
+                      : snap?['subsidy_tier_name_en']?.toString();
+                  final pct = (order['subsidy_percentage'] as num?)?.toDouble() ??
+                      (snap?['subsidy_percentage'] as num?)?.toDouble();
+                  if (tierName != null && tierName.isNotEmpty && pct != null && pct > 0) {
+                    return '$base ($tierName · ${pct.round()}%)';
+                  }
+                  return base;
+                }(),
+                '-${((order['subsidy_amount'] as num?)?.toDouble() ?? (order['platform_delivery_subsidy'] as num).toDouble()).round()} ${strings.egpCurrency}',
+              ),
           ],
         ),
       ),
@@ -328,6 +589,9 @@ class _SuborderCard extends StatelessWidget {
   final bool isAr;
   final VoidCallback onCancel;
   final VoidCallback onRefund;
+  final VoidCallback onMessageStore;
+  final void Function(String negotiationId) onViewNegotiation;
+  final void Function(Map<String, dynamic> item) onWriteReview;
 
   const _SuborderCard({
     required this.suborder,
@@ -335,6 +599,9 @@ class _SuborderCard extends StatelessWidget {
     required this.isAr,
     required this.onCancel,
     required this.onRefund,
+    required this.onMessageStore,
+    required this.onViewNegotiation,
+    required this.onWriteReview,
   });
 
   @override
@@ -353,6 +620,7 @@ class _SuborderCard extends StatelessWidget {
     final otp = suborder['delivery_otp'] as String?;
     final otpVerifiedAt = suborder['delivery_otp_verified_at'] as String?;
     final pickupCode = suborder['pickup_code'] as String?;
+    final activeNeg = suborder['active_negotiation'] as Map<String, dynamic>?;
     final statusHistory = (suborder['status_history'] as List<dynamic>? ?? [])
         .whereType<Map<String, dynamic>>()
         .toList();
@@ -503,6 +771,21 @@ class _SuborderCard extends StatelessWidget {
                               style: const TextStyle(
                                 fontSize: 11,
                                 color: AppColors.textMutedLight,
+                              ),
+                            ),
+                          if (item['can_review'] == true)
+                            TextButton.icon(
+                              style: TextButton.styleFrom(
+                                padding: EdgeInsets.zero,
+                                minimumSize: const Size(0, 28),
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                              onPressed: () => onWriteReview(item),
+                              icon: const Icon(Icons.star_outline_rounded,
+                                  size: 16),
+                              label: Text(
+                                isAr ? 'قيّم المنتج' : 'Write Review',
+                                style: const TextStyle(fontSize: 11.5),
                               ),
                             ),
                         ],
@@ -718,16 +1001,82 @@ class _SuborderCard extends StatelessWidget {
                 ),
               ),
             ],
-            if (canCancel || canRefund) ...[
+            if (activeNeg != null) ...[
+              const SizedBox(height: 8),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: AppColors.accent.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                      color: AppColors.accent.withValues(alpha: 0.35)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.forum_outlined,
+                        size: 18, color: AppColors.accentHover),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${isAr ? 'طلب تعديل السعر:' : 'Price Request:'} ${activeNeg['status_label'] ?? activeNeg['status']}',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          if (activeNeg['accepted_total'] != null)
+                            Text(
+                              '${isAr ? 'السعر المعتمد:' : 'Agreed:'} ${(activeNeg['accepted_total'] as num).round()} ${strings.egpCurrency}',
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.success,
+                              ),
+                            )
+                          else if (activeNeg['proposed_total'] != null)
+                            Text(
+                              '${isAr ? 'المبلغ المقترح:' : 'Proposed:'} ${(activeNeg['proposed_total'] as num).round()} ${strings.egpCurrency}',
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.accentHover,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () =>
+                          onViewNegotiation(activeNeg['id'].toString()),
+                      child: Text(isAr ? 'فتح المحادثة' : 'Open Chat'),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            if (canCancel ||
+                canRefund ||
+                (suborder['status'] == 'pending' && activeNeg == null)) ...[
               const SizedBox(height: 10),
-              Row(
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
                 children: [
+                  if (suborder['status'] == 'pending' && activeNeg == null)
+                    OutlinedButton.icon(
+                      onPressed: onMessageStore,
+                      icon: const Icon(Icons.forum_outlined, size: 16),
+                      label: Text(isAr ? 'تفاوض على السعر' : 'Negotiate Price'),
+                    ),
                   if (canCancel)
                     OutlinedButton(
                       onPressed: onCancel,
                       child: Text(isAr ? 'إلغاء الشحنة' : 'Cancel'),
                     ),
-                  if (canCancel && canRefund) const SizedBox(width: 8),
                   if (canRefund)
                     OutlinedButton(
                       onPressed: onRefund,

@@ -8,6 +8,7 @@ import 'core/theme/app_theme.dart';
 import 'core/theme/theme_provider.dart';
 import 'features/addresses/screens/addresses_screen.dart';
 import 'features/auth/providers/auth_provider.dart';
+import 'features/auth/screens/forgot_password_screen.dart';
 import 'features/auth/screens/login_screen.dart';
 import 'features/auth/screens/register_screen.dart';
 import 'features/auth/screens/splash_screen.dart';
@@ -114,6 +115,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           redirectTo: state.uri.queryParameters['redirect'],
           reason: state.uri.queryParameters['reason'],
         ),
+      ),
+      GoRoute(
+        path: '/forgot-password',
+        builder: (context, state) => const ForgotPasswordScreen(),
       ),
       GoRoute(
         path: '/checkout',
@@ -227,6 +232,13 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/negotiations',
             builder: (context, state) => const NegotiationsScreen(),
+          ),
+          GoRoute(
+            path: '/negotiations/:id',
+            builder: (context, state) {
+              final id = state.pathParameters['id'] ?? '';
+              return NegotiationThreadScreen(negotiationId: id);
+            },
           ),
           GoRoute(
             path: '/orders/:id',

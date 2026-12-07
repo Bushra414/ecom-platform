@@ -21,6 +21,7 @@ class AppNotificationItem {
   final String? orderId;
   final String? orderNumber;
   final String? suborderId;
+  final String? negotiationId;
   final String? newStatus;
   final bool isRead;
   final DateTime? createdAt;
@@ -35,6 +36,7 @@ class AppNotificationItem {
     this.orderId,
     this.orderNumber,
     this.suborderId,
+    this.negotiationId,
     this.newStatus,
     this.isRead = false,
     this.createdAt,
@@ -52,6 +54,7 @@ class AppNotificationItem {
       orderId: json['order_id']?.toString(),
       orderNumber: json['order_number']?.toString(),
       suborderId: json['suborder_id']?.toString(),
+      negotiationId: json['negotiation_id']?.toString(),
       newStatus: json['new_status']?.toString(),
       isRead: json['is_read'] == true,
       createdAt: rawCreated != null ? DateTime.tryParse(rawCreated) : null,
@@ -68,6 +71,7 @@ class AppNotificationItem {
         orderId: orderId,
         orderNumber: orderNumber,
         suborderId: suborderId,
+        negotiationId: negotiationId,
         newStatus: newStatus,
         isRead: isRead ?? this.isRead,
         createdAt: createdAt,
@@ -339,7 +343,9 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                                   .read(notificationsListProvider.notifier)
                                   .markAsRead(n.id);
                             }
-                            if (n.orderId != null && n.orderId!.isNotEmpty) {
+                            if (n.negotiationId != null && n.negotiationId!.isNotEmpty) {
+                              context.push('/negotiations/${n.negotiationId}');
+                            } else if (n.orderId != null && n.orderId!.isNotEmpty) {
                               context.push('/orders/${n.orderId}');
                             }
                           },

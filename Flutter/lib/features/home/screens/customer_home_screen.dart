@@ -288,23 +288,13 @@ class CustomerHomeScreen extends ConsumerWidget {
           added ? strings.addedToFavorites : strings.removedFromFavorites,
         );
       },
-      onAddToCartTap: () {
-        ref.read(cartProvider.notifier).addItem(
-              CartLineItem(
-                listingId: item.listingId,
-                productSlug: item.slug,
-                nameAr: item.nameAr,
-                nameEn: item.nameEn,
-                storeId: item.storeName ?? 'shaabyati-store',
-                storeName: item.storeName ??
-                    (isAr ? 'متجر شعبياتي' : 'Shaabyati Store'),
-                district: item.districtName,
-                unitPrice: item.price,
-                quantity: 1,
-                maxStock: item.stock,
-              ),
+      onAddToCartTap: () async {
+        final err = await ref.read(cartProvider.notifier).addProductSummary(
+              item,
+              isAr: isAr,
             );
-        _showSnack(context, strings.addedToCart);
+        if (!context.mounted) return;
+        _showSnack(context, err ?? strings.addedToCart);
       },
     );
   }

@@ -20,6 +20,7 @@ return new class extends Migration
             $table->string('seller_sku')->nullable();
             $table->decimal('price', 18, 4);
             $table->decimal('compare_at_price', 18, 4)->nullable();
+            $table->decimal('cost_price', 12, 4)->nullable();
             $table->char('currency', 3)->default('EGP');
             $table->string('condition', 32)->default('new'); // new|used|refurbished
             $table->string('status', 32)->default('draft'); // draft|pending_review|active|paused|rejected|archived
