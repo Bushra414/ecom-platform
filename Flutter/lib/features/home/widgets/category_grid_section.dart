@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/localization/app_strings.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/shaabyati_tokens.dart';
+import '../../../core/widgets/shaabyati_pressable.dart';
 import '../../categories/widgets/category_image_view.dart';
 import '../models/home_models.dart';
 import 'section_header.dart';
@@ -28,7 +29,7 @@ class CategoryGridSection extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final visible = categories.take(7).toList();
     final scaledFont = MediaQuery.textScalerOf(context).scale(11.0);
-    final tileExtent = 104.0 + (scaledFont - 11.0).clamp(0.0, 20.0) * 2.6;
+    final tileExtent = 116.0 + (scaledFont - 11.0).clamp(0.0, 20.0) * 2.6;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -120,37 +121,37 @@ class _CategoryTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.tokens;
     final bgColor = isViewAll
-        ? AppColors.accent.withValues(alpha: 0.14)
-        : (isDark ? AppColors.cardDark : AppColors.surfaceLight);
+        ? tokens.brandAccent.withValues(alpha: 0.1)
+        : tokens.surfaceElevated;
     final borderColor = isViewAll
-        ? AppColors.accent.withValues(alpha: 0.35)
-        : (isDark ? AppColors.borderDark : AppColors.borderLight);
-    final iconColor = isViewAll
-        ? (isDark ? AppColors.accent : AppColors.accentTextLight)
-        : (isDark ? AppColors.accent : AppColors.primary);
-    final textColor = isDark ? AppColors.textDark : AppColors.primary;
+        ? tokens.brandAccent.withValues(alpha: 0.55)
+        : tokens.borderSubtle;
+    final iconColor = isViewAll ? tokens.brandAccentText : tokens.textPrimary;
+    final textColor = isViewAll ? tokens.brandAccentText : tokens.textPrimary;
 
-    return Semantics(
-      button: true,
-      label: label,
-      excludeSemantics: true,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
+    return ShaabyatiPressable(
+      semanticLabel: label,
+      excludeChildSemantics: true,
+      borderRadius: BorderRadius.circular(tokens.radiusLg),
+      onPressed: onTap,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: 56,
-            height: 56,
+            width: 66,
+            height: 66,
             padding: imageUrl != null && !isViewAll
-                ? const EdgeInsets.all(6)
+                ? const EdgeInsets.all(8)
                 : EdgeInsets.zero,
             decoration: BoxDecoration(
               color: bgColor,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: borderColor, width: 1),
+              borderRadius: BorderRadius.circular(tokens.radiusLg),
+              border: Border.all(
+                color: borderColor,
+                width: isViewAll ? 1.2 : 1,
+              ),
             ),
             child: isViewAll
                 ? Icon(icon, size: 26, color: iconColor)
@@ -177,7 +178,6 @@ class _CategoryTile extends StatelessWidget {
             ),
           ),
         ],
-      ),
       ),
     );
   }

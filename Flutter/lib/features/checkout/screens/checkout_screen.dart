@@ -7,6 +7,8 @@ import '../../../core/localization/app_strings.dart';
 import '../../../core/localization/locale_provider.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/shaabyati_tokens.dart';
+import '../../../core/widgets/shaabyati_pressable.dart';
 import '../../addresses/screens/addresses_screen.dart';
 import '../../addresses/screens/map_location_picker_screen.dart';
 import '../../auth/providers/auth_provider.dart';
@@ -31,6 +33,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   String _paymentMethod = 'cash_on_delivery';
   bool _submitting = false;
   bool _quoting = false;
+  bool _quoteError = false;
 
   double? _quotedSubtotal;
   double? _quotedShippingFee;
@@ -106,7 +109,10 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     final cart = ref.read(cartProvider);
     if (cart.groupedByStore.isEmpty) return;
 
-    setState(() => _quoting = true);
+    setState(() {
+      _quoting = true;
+      _quoteError = false;
+    });
     try {
       final dio = ref.read(dioProvider);
       final fulfillments = _buildFulfillments(cart);
@@ -171,7 +177,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           ..addAll(storeShipping);
       });
     } catch (_) {
-      // Keep local fallback estimate if offline or unauthenticated
+      if (mounted) {
+        setState(() => _quoteError = true);
+      }
     } finally {
       if (mounted) setState(() => _quoting = false);
     }
@@ -228,65 +236,135 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       await showDialog<void>(
         context: context,
         barrierDismissible: false,
-        builder: (ctx) => AlertDialog(
-          title: Row(
-            children: [
-              const Icon(Icons.check_circle_rounded, color: Colors.green),
-              const SizedBox(width: 8),
-              Expanded(child: Text(strings.orderPlacedSuccess)),
-            ],
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (orderNumber.isNotEmpty)
-                Text(
-                  '${strings.isAr ? 'رقم الطلب:' : 'Order #:'} $orderNumber',
-                  style: const TextStyle(fontWeight: FontWeight.w800),
-                ),
-              if (suborders.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                ...suborders.map((sub) {
-                  final store = sub['store'] as Map<String, dynamic>?;
-                  final storeName = strings.isAr
-                      ? (store?['name_ar'] as String? ?? '')
-                      : (store?['name_en'] as String? ?? '');
-                  final pickup = sub['pickup_code'] as String?;
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: Text(
-                      pickup != null && pickup.isNotEmpty
-                          ? '$storeName · ${strings.isAr ? 'كود الاستلام:' : 'Pickup:'} $pickup'
-                          : '$storeName · ${sub['status_label'] ?? sub['status'] ?? ''}',
-                      style: const TextStyle(fontSize: 12.5),
-                    ),
-                  );
-                }),
-              ],
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(ctx);
-                context.go('/home');
-                ref.read(activeNavIndexProvider.notifier).state = 3;
-              },
-              child: Text(strings.isAr ? 'طلباتي' : 'My Orders'),
+        builder: (ctx) {
+          final tokens = ctx.tokens;
+          final reduceMotion = MediaQuery.disableAnimationsOf(ctx);
+          return AlertDialog(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(tokens.radiusXl),
             ),
-            if (orderId.isNotEmpty)
-              ElevatedButton(
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween<double>(begin: reduceMotion ? 1.0 : 0.72, end: 1.0),
+                    duration: reduceMotion ? Duration.zero : tokens.durationStandard,
+                    curve: Curves.easeOutBack,
+                    builder: (_, scale, child) =>
+                        Transform.scale(scale: scale, child: child),
+                    child: Container(
+                      width: 64,
+                      height: 64,
+                      decoration: BoxDecoration(
+                        color: tokens.statusSuccess.withValues(alpha: 0.14),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: tokens.brandAccent.withValues(alpha: 0.55),
+                          width: 2,
+                        ),
+                      ),
+                      child: Icon(
+                        Icons.check_rounded,
+                        color: tokens.statusSuccess,
+                        size: 34,
+                      ),
+                    ),
+                  ),
+                ),
+                SizedBox(height: tokens.space16),
+                Text(
+                  strings.orderPlacedSuccess,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                    color: tokens.textPrimary,
+                  ),
+                ),
+                if (orderNumber.isNotEmpty) ...[
+                  SizedBox(height: tokens.space8),
+                  Center(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: tokens.brandAccentSoft,
+                        borderRadius: BorderRadius.circular(tokens.radiusSm),
+                      ),
+                      child: Text(
+                        '${strings.isAr ? 'رقم الطلب:' : 'Order #:'} $orderNumber',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          color: tokens.brandAccentText,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+                if (suborders.isNotEmpty) ...[
+                  SizedBox(height: tokens.space12),
+                  Container(
+                    padding: EdgeInsets.all(tokens.space12),
+                    decoration: BoxDecoration(
+                      color: tokens.surfaceSubtle,
+                      borderRadius: BorderRadius.circular(tokens.radiusMd),
+                      border: Border.all(color: tokens.borderSubtle),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: suborders.map((sub) {
+                        final store = sub['store'] as Map<String, dynamic>?;
+                        final storeName = strings.isAr
+                            ? (store?['name_ar'] as String? ?? '')
+                            : (store?['name_en'] as String? ?? '');
+                        final pickup = sub['pickup_code'] as String?;
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 4),
+                          child: Text(
+                            pickup != null && pickup.isNotEmpty
+                                ? '$storeName · ${strings.isAr ? 'كود الاستلام:' : 'Pickup:'} $pickup'
+                                : '$storeName · ${sub['status_label'] ?? sub['status'] ?? ''}',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: tokens.textPrimary,
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            actions: [
+              TextButton(
+                key: const ValueKey<String>('checkout-my-orders-btn'),
                 onPressed: () {
                   Navigator.pop(ctx);
-                  ref.read(activeNavIndexProvider.notifier).state = 3;
                   context.go('/home');
-                  context.push('/orders/$orderId');
+                  ref.read(activeNavIndexProvider.notifier).state = 3;
                 },
-                child: Text(strings.isAr ? 'تتبع الطلب' : 'Track Order'),
+                child: Text(strings.isAr ? 'طلباتي' : 'My Orders'),
               ),
-          ],
-        ),
+              if (orderId.isNotEmpty)
+                ElevatedButton(
+                  key: const ValueKey<String>('checkout-track-order-btn'),
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    ref.read(activeNavIndexProvider.notifier).state = 3;
+                    context.go('/home');
+                    context.push('/orders/$orderId');
+                  },
+                  child: Text(strings.isAr ? 'تتبع الطلب' : 'Track Order'),
+                ),
+            ],
+          );
+        },
       );
     } on DioException catch (e) {
       if (!mounted) return;
@@ -376,7 +454,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                   addr.id == currentId
                       ? Icons.radio_button_checked_rounded
                       : Icons.radio_button_off_rounded,
-                  color: AppColors.accentHover,
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? AppColors.accent
+                      : AppColors.accentTextLight,
                 ),
                 title: Text('${addr.label} · ${addr.recipientName}'),
                 subtitle: Text('${addr.street}, ${addr.city}'),
@@ -429,9 +509,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       }
     }
 
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardColor = isDark ? AppColors.cardDark : AppColors.cardLight;
-    final borderColor = isDark ? AppColors.borderDark : AppColors.borderLight;
+    final tokens = context.tokens;
+    final cardColor = tokens.surfaceElevated;
+    final borderColor = tokens.borderSubtle;
 
     final storeGroups = cart.groupedByStore.entries.toList();
     final deliveryCount = storeGroups
@@ -445,69 +525,129 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         _allowedPaymentMethods.contains('cash_in_store') || _allStorePickup(cart);
 
     return Scaffold(
-      appBar: AppBar(title: Text(strings.checkoutTitle)),
+      backgroundColor: tokens.surfaceCanvas,
+      appBar: AppBar(
+        backgroundColor: tokens.surfaceCanvas,
+        title: Text(strings.checkoutTitle),
+      ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(tokens.space16),
         children: [
           // 1. Delivery Address
-          Material(
-            color: cardColor,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-              side: BorderSide(color: borderColor),
+          Container(
+            padding: EdgeInsets.all(tokens.space16),
+            decoration: BoxDecoration(
+              color: cardColor,
+              borderRadius: BorderRadius.circular(tokens.radiusLg),
+              border: Border.all(color: borderColor),
             ),
-            clipBehavior: Clip.antiAlias,
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.location_on_rounded,
-                  color: AppColors.accentHover),
-              title: Text(strings.deliveryAddressLabel,
-                  style: const TextStyle(fontWeight: FontWeight.w800)),
-              subtitle: Text(
-                selectedAddress != null
-                    ? '${selectedAddress.label} · ${selectedAddress.street}, ${selectedAddress.city}'
-                    : (_requiresShippingAddress
-                        ? (isAr
-                            ? 'لا يوجد عنوان توصيل محفوظ'
-                            : 'No saved delivery address')
-                        : (isAr
-                            ? 'غير مطلوب للاستلام من المتجر'
-                            : 'Not required for store pickup')),
-              ),
-              trailing: TextButton(
-                onPressed: () async {
-                  if (addresses.isNotEmpty) {
-                    _showAddressPicker(addresses, selectedAddress?.id, isAr);
-                  } else {
-                    final created =
-                        await Navigator.push<Map<String, dynamic>?>(
-                      context,
-                      MaterialPageRoute<Map<String, dynamic>?>(
-                        builder: (_) => const MapLocationPickerScreen(),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: tokens.brandAccentSoft,
+                    borderRadius: BorderRadius.circular(tokens.radiusMd),
+                    border: Border.all(
+                      color: tokens.brandAccent.withValues(alpha: 0.25),
+                    ),
+                  ),
+                  child: Icon(
+                    Icons.location_on_rounded,
+                    size: 20,
+                    color: tokens.brandAccentText,
+                  ),
+                ),
+                SizedBox(width: tokens.space12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        strings.deliveryAddressLabel,
+                        style: TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w800,
+                          color: tokens.textPrimary,
+                        ),
                       ),
-                    );
-                    if (created != null && mounted) {
-                      ref.invalidate(addressesListProvider);
-                      final newId = (created['id'] as num?)?.toInt();
-                      if (newId != null) {
-                        setState(() => _selectedAddressId = newId);
-                        _refreshQuote(addressIdOverride: newId);
-                      }
-                    }
-                  }
-                },
-                child: Text(
-                  addresses.isNotEmpty
+                      const SizedBox(height: 4),
+                      Text(
+                        selectedAddress != null
+                            ? '${selectedAddress.label} · ${selectedAddress.street}, ${selectedAddress.city}'
+                            : (_requiresShippingAddress
+                                ? (isAr
+                                    ? 'لا يوجد عنوان توصيل محفوظ'
+                                    : 'No saved delivery address')
+                                : (isAr
+                                    ? 'غير مطلوب للاستلام من المتجر'
+                                    : 'Not required for store pickup')),
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: tokens.textMuted,
+                          height: 1.35,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                ShaabyatiPressable(
+                  key: const ValueKey<String>('checkout-change-address-btn'),
+                  semanticLabel: addresses.isNotEmpty
                       ? (isAr ? 'تغيير' : 'Change')
                       : strings.addNewAddress,
+                  excludeChildSemantics: true,
+                  borderRadius: BorderRadius.circular(tokens.radiusSm),
+                  onPressed: () async {
+                    if (addresses.isNotEmpty) {
+                      _showAddressPicker(addresses, selectedAddress?.id, isAr);
+                    } else {
+                      final created =
+                          await Navigator.push<Map<String, dynamic>?>(
+                        context,
+                        MaterialPageRoute<Map<String, dynamic>?>(
+                          builder: (_) => const MapLocationPickerScreen(),
+                        ),
+                      );
+                      if (created != null && mounted) {
+                        ref.invalidate(addressesListProvider);
+                        final newId = (created['id'] as num?)?.toInt();
+                        if (newId != null) {
+                          setState(() => _selectedAddressId = newId);
+                          _refreshQuote(addressIdOverride: newId);
+                        }
+                      }
+                    }
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: tokens.surfaceSubtle,
+                      borderRadius: BorderRadius.circular(tokens.radiusSm),
+                      border: Border.all(color: borderColor),
+                    ),
+                    child: Text(
+                      addresses.isNotEmpty
+                          ? (isAr ? 'تغيير' : 'Change')
+                          : strings.addNewAddress,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: tokens.brandAccentText,
+                      ),
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ),
           ),
-          ),
-          const SizedBox(height: 14),
+          SizedBox(height: tokens.space12),
 
           // 2. Per-Merchant Fulfillment
           ...storeGroups.map((entry) {
@@ -515,62 +655,200 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             final storeName = entry.value.first.storeName;
             final mode = _fulfillmentByStore[storeId] ?? _courierDelivery;
             final storeShip = _quotedStoreShipping[storeId];
+            final isDelivery = mode == _courierDelivery;
             return Container(
-              margin: const EdgeInsets.only(bottom: 12),
-              padding: const EdgeInsets.all(14),
+              margin: EdgeInsets.only(bottom: tokens.space12),
+              padding: EdgeInsets.all(tokens.space16),
               decoration: BoxDecoration(
                 color: cardColor,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(tokens.radiusLg),
                 border: Border.all(color: borderColor),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Expanded(
-                        child: Text(storeName,
-                            style: const TextStyle(
-                                fontSize: 14.5, fontWeight: FontWeight.w800)),
+                      Container(
+                        width: 32,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          color: tokens.surfaceSubtle,
+                          borderRadius: BorderRadius.circular(tokens.radiusSm),
+                          border: Border.all(color: borderColor),
+                        ),
+                        child: Icon(
+                          Icons.storefront_outlined,
+                          size: 17,
+                          color: tokens.textMuted,
+                        ),
                       ),
-                      if (storeShip != null)
-                        Text(
-                          storeShip == 0
-                              ? (isAr ? 'مجاني' : 'FREE')
-                              : _formatEgp(storeShip, strings),
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.accentHover,
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          storeName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w800,
+                            color: tokens.textPrimary,
                           ),
                         ),
+                      ),
+                      if (storeShip != null) ...[
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: tokens.brandAccentSoft,
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color:
+                                  tokens.brandAccent.withValues(alpha: 0.35),
+                            ),
+                          ),
+                          child: Text(
+                            storeShip == 0
+                                ? (isAr ? 'مجاني' : 'FREE')
+                                : _formatEgp(storeShip, strings),
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w800,
+                              color: tokens.brandAccentText,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
-                  const SizedBox(height: 8),
+                  SizedBox(height: tokens.space12),
                   Row(
                     children: [
-                      ChoiceChip(
-                        label: Text(strings.deliveryOption),
-                        selected: mode == _courierDelivery,
-                        onSelected: (_) {
-                          setState(() {
-                            _fulfillmentByStore[storeId] = _courierDelivery;
-                            if (_paymentMethod == 'cash_in_store') {
-                              _paymentMethod = 'cash_on_delivery';
-                            }
-                          });
-                          _refreshQuote();
-                        },
+                      Expanded(
+                        child: ShaabyatiPressable(
+                          selected: isDelivery,
+                          semanticLabel: strings.deliveryOption,
+                          excludeChildSemantics: true,
+                          borderRadius: BorderRadius.circular(tokens.radiusMd),
+                          onPressed: () {
+                            setState(() {
+                              _fulfillmentByStore[storeId] = _courierDelivery;
+                              if (_paymentMethod == 'cash_in_store') {
+                                _paymentMethod = 'cash_on_delivery';
+                              }
+                            });
+                            _refreshQuote();
+                          },
+                          child: Container(
+                            height: 44,
+                            padding:
+                                const EdgeInsets.symmetric(horizontal: 10),
+                            decoration: BoxDecoration(
+                              color: isDelivery
+                                  ? tokens.statusSuccess
+                                  : tokens.surfaceSubtle,
+                              borderRadius:
+                                  BorderRadius.circular(tokens.radiusMd),
+                              border: Border.all(
+                                color: isDelivery
+                                    ? tokens.statusSuccess
+                                    : borderColor,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                if (isDelivery) ...[
+                                  Icon(
+                                    Icons.check_rounded,
+                                    size: 16,
+                                    color: tokens.brandPrimary,
+                                  ),
+                                  const SizedBox(width: 6),
+                                ],
+                                Flexible(
+                                  child: Text(
+                                    strings.deliveryOption,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: isDelivery
+                                          ? tokens.brandPrimary
+                                          : tokens.textPrimary,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
                       ),
-                      const SizedBox(width: 8),
-                      ChoiceChip(
-                        label: Text(strings.pickupOption),
-                        selected: mode == _storePickup,
-                        onSelected: (_) {
-                          setState(() => _fulfillmentByStore[storeId] = _storePickup);
-                          _refreshQuote();
-                        },
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: ShaabyatiPressable(
+                          selected: !isDelivery,
+                          semanticLabel: strings.pickupOption,
+                          excludeChildSemantics: true,
+                          borderRadius: BorderRadius.circular(tokens.radiusMd),
+                          onPressed: () {
+                            setState(() =>
+                                _fulfillmentByStore[storeId] = _storePickup);
+                            _refreshQuote();
+                          },
+                          child: Container(
+                            height: 44,
+                            padding:
+                                const EdgeInsets.symmetric(horizontal: 10),
+                            decoration: BoxDecoration(
+                              color: !isDelivery
+                                  ? tokens.statusSuccess
+                                  : tokens.surfaceSubtle,
+                              borderRadius:
+                                  BorderRadius.circular(tokens.radiusMd),
+                              border: Border.all(
+                                color: !isDelivery
+                                    ? tokens.statusSuccess
+                                    : borderColor,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                if (!isDelivery) ...[
+                                  Icon(
+                                    Icons.check_rounded,
+                                    size: 16,
+                                    color: tokens.brandPrimary,
+                                  ),
+                                  const SizedBox(width: 6),
+                                ],
+                                Flexible(
+                                  child: Text(
+                                    strings.pickupOption,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: !isDelivery
+                                          ? tokens.brandPrimary
+                                          : tokens.textPrimary,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
                       ),
                     ],
                   ),
@@ -579,59 +857,68 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             );
           }),
 
-          // 3. Payment Method
-          Material(
-            color: cardColor,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-              side: BorderSide(color: borderColor),
+          // 3. Payment Method & Notes
+          Container(
+            padding: EdgeInsets.all(tokens.space16),
+            decoration: BoxDecoration(
+              color: cardColor,
+              borderRadius: BorderRadius.circular(tokens.radiusLg),
+              border: Border.all(color: borderColor),
             ),
-            clipBehavior: Clip.antiAlias,
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(strings.paymentMethodLabel,
-                    style: const TextStyle(
-                        fontSize: 14.5, fontWeight: FontWeight.w800)),
-                RadioGroup<String>(
-                  groupValue: _paymentMethod,
-                  onChanged: (v) {
-                    if (v != null) setState(() => _paymentMethod = v);
-                  },
-                  child: Column(
-                    children: [
-                      RadioListTile<String>(
-                        value: 'cash_on_delivery',
-                        title: Text(strings.cashOnDelivery),
-                      ),
-                      RadioListTile<String>(
-                        value: 'cash_in_store',
-                        enabled: allowCashInStore,
-                        title: Text(strings.cashInStore),
-                        subtitle: allowCashInStore
-                            ? null
-                            : Text(
-                                isAr
-                                    ? 'متاح فقط عند اختيار الاستلام من المحل لجميع الشحنات'
-                                    : 'Available when all shipments use Store Pickup',
-                                style: const TextStyle(fontSize: 11),
-                              ),
-                      ),
-                    ],
+                Text(
+                  strings.paymentMethodLabel,
+                  style: TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w800,
+                    color: tokens.textPrimary,
                   ),
                 ),
+                SizedBox(height: tokens.space12),
+                _PaymentOptionTile(
+                  title: strings.cashOnDelivery,
+                  selected: _paymentMethod == 'cash_on_delivery',
+                  enabled: true,
+                  onTap: () =>
+                      setState(() => _paymentMethod = 'cash_on_delivery'),
+                ),
                 const SizedBox(height: 8),
+                _PaymentOptionTile(
+                  title: strings.cashInStore,
+                  subtitle: allowCashInStore
+                      ? null
+                      : (isAr
+                          ? 'متاح فقط عند اختيار الاستلام من المحل لجميع الشحنات'
+                          : 'Available when all shipments use Store Pickup'),
+                  selected: _paymentMethod == 'cash_in_store',
+                  enabled: allowCashInStore,
+                  onTap: allowCashInStore
+                      ? () => setState(() => _paymentMethod = 'cash_in_store')
+                      : null,
+                ),
+                SizedBox(height: tokens.space12),
                 TextField(
                   controller: _notesController,
                   maxLines: 2,
                   decoration: InputDecoration(
-                    labelText: isAr
+                    hintText: isAr
                         ? 'ملاحظات التوصيل أو المتجر (اختياري)'
                         : 'Delivery or Store Notes (Optional)',
+                    hintStyle: TextStyle(
+                      fontSize: 13,
+                      color: tokens.textMuted,
+                    ),
+                    filled: true,
+                    fillColor: tokens.surfaceSubtle,
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(tokens.radiusMd),
+                      borderSide: BorderSide(color: borderColor),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(tokens.radiusMd),
+                      borderSide: BorderSide(color: borderColor),
                     ),
                     isDense: true,
                   ),
@@ -639,15 +926,14 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
               ],
             ),
           ),
-          ),
-          const SizedBox(height: 14),
+          SizedBox(height: tokens.space12),
 
           // 4. Order Summary
           Container(
-            padding: const EdgeInsets.all(14),
+            padding: EdgeInsets.all(tokens.space16),
             decoration: BoxDecoration(
               color: cardColor,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(tokens.radiusLg),
               border: Border.all(color: borderColor),
             ),
             child: Column(
@@ -655,15 +941,29 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(strings.subtotalLabel),
-                    Text(_formatEgp(subtotal, strings)),
+                    Text(
+                      strings.subtotalLabel,
+                      style: TextStyle(fontSize: 13, color: tokens.textMuted),
+                    ),
+                    Text(
+                      _formatEgp(subtotal, strings),
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        color: tokens.textPrimary,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 6),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(strings.shippingFeeLabel),
+                    Text(
+                      strings.shippingFeeLabel,
+                      style: TextStyle(fontSize: 13, color: tokens.textMuted),
+                    ),
                     _quoting
                         ? const SizedBox(
                             width: 14,
@@ -674,6 +974,14 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                             shippingFee == 0
                                 ? (isAr ? 'مجاني' : 'FREE')
                                 : _formatEgp(shippingFee, strings),
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              color: tokens.textPrimary,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
                           ),
                   ],
                 ),
@@ -683,16 +991,18 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        isAr
-                            ? 'المسافة التقديرية (${(_quotedRatePerKm ?? 11).round()} ج.م/كم)'
-                            : 'Est. straight-line distance (${(_quotedRatePerKm ?? 11).round()} EGP/km)',
-                        style: const TextStyle(
-                            fontSize: 12, color: AppColors.textMutedLight),
+                        _quotedDistanceKm != null
+                            ? (isAr
+                                ? 'المسافة التقديرية (${(_quotedRatePerKm ?? 11).round()} ج.م/كم)'
+                                : 'Est. straight-line distance (${(_quotedRatePerKm ?? 11).round()} EGP/km)')
+                            : '',
+                        style: TextStyle(
+                            fontSize: 12, color: context.tokens.textMuted),
                       ),
                       Text(
                         '${_quotedDistanceKm!.toStringAsFixed(1)} ${isAr ? 'كم' : 'km'}',
-                        style: const TextStyle(
-                            fontSize: 12, color: AppColors.textMutedLight),
+                        style: TextStyle(
+                            fontSize: 12, color: context.tokens.textMuted),
                       ),
                     ],
                   ),
@@ -704,13 +1014,13 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                     children: [
                       Text(
                         isAr ? 'التكلفة الإجمالية للتوصيل' : 'Gross Delivery Cost',
-                        style: const TextStyle(
-                            fontSize: 12, color: AppColors.textMutedLight),
+                        style: TextStyle(
+                            fontSize: 12, color: context.tokens.textMuted),
                       ),
                       Text(
                         _formatEgp(_quotedGrossCost!, strings),
-                        style: const TextStyle(
-                            fontSize: 12, color: AppColors.textMutedLight),
+                        style: TextStyle(
+                            fontSize: 12, color: context.tokens.textMuted),
                       ),
                     ],
                   ),
@@ -761,8 +1071,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                         style: TextStyle(
                           fontSize: 12,
                           color: _weightEligible
-                              ? AppColors.textMutedLight
-                              : AppColors.error,
+                              ? context.tokens.textMuted
+                              : context.tokens.statusError,
                         ),
                       ),
                       Text(
@@ -771,8 +1081,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
                           color: _weightEligible
-                              ? AppColors.textMutedLight
-                              : AppColors.error,
+                              ? context.tokens.textMuted
+                              : context.tokens.statusError,
                         ),
                       ),
                     ],
@@ -798,6 +1108,28 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                     ),
                   ),
                 ],
+                if (_quoteError) ...[
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          isAr
+                              ? 'تم استخدام تقدير مبدئي للشحن (تعذر تحديث السعر).'
+                              : 'Using estimated shipping (live quote unavailable).',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: context.tokens.brandAccentText,
+                          ),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: _quoting ? null : () => _refreshQuote(),
+                        child: Text(isAr ? 'تحديث' : 'Retry'),
+                      ),
+                    ],
+                  ),
+                ],
                 const Divider(height: 18),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -807,10 +1139,11 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                             fontSize: 15, fontWeight: FontWeight.w800)),
                     Text(
                       _formatEgp(totalAmount, strings),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
-                        color: AppColors.accentHover,
+                        color: context.tokens.brandAccentText,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                   ],
@@ -824,22 +1157,109 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: ElevatedButton(
+            key: const ValueKey<String>('checkout-place-order-btn'),
             onPressed: (_submitting || !_weightEligible)
                 ? null
                 : () => _placeOrder(strings, selectedAddress),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              foregroundColor: Colors.white,
+              backgroundColor: tokens.brandAccent,
+              foregroundColor: tokens.brandPrimary,
               minimumSize: const Size.fromHeight(50),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(tokens.radiusMd),
+              ),
             ),
             child: _submitting
-                ? const SizedBox(
+                ? SizedBox(
                     width: 20,
                     height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.2,
+                      color: tokens.brandPrimary,
+                    ),
                   )
-                : Text(strings.placeOrderCta),
+                : Text(
+                    strings.placeOrderCta,
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PaymentOptionTile extends StatelessWidget {
+  final String title;
+  final String? subtitle;
+  final bool selected;
+  final bool enabled;
+  final VoidCallback? onTap;
+
+  const _PaymentOptionTile({
+    required this.title,
+    this.subtitle,
+    required this.selected,
+    required this.enabled,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    return ShaabyatiPressable(
+      enabled: enabled,
+      selected: selected,
+      semanticLabel: title,
+      excludeChildSemantics: true,
+      borderRadius: BorderRadius.circular(tokens.radiusMd),
+      onPressed: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: tokens.surfaceSubtle,
+          borderRadius: BorderRadius.circular(tokens.radiusMd),
+          border: Border.all(
+            color: selected ? tokens.brandAccent : tokens.borderSubtle,
+            width: selected ? 1.3 : 1,
+          ),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              selected
+                  ? Icons.radio_button_checked_rounded
+                  : Icons.radio_button_off_rounded,
+              size: 20,
+              color: selected ? tokens.brandAccentText : tokens.textMuted,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: enabled ? tokens.textPrimary : tokens.textMuted,
+                    ),
+                  ),
+                  if (subtitle != null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle!,
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: tokens.textMuted,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );

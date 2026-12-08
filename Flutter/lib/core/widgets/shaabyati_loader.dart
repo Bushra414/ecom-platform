@@ -39,9 +39,16 @@ class _ShaabyatiLoaderState extends State<ShaabyatiLoader>
   Widget build(BuildContext context) {
     final s = widget.size;
     final dotSize = 12.0 * s;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    if (reduceMotion && _controller.isAnimating) {
+      _controller.stop();
+    } else if (!reduceMotion && !_controller.isAnimating) {
+      _controller.repeat();
+    }
+    final isAr = Localizations.maybeLocaleOf(context)?.languageCode == 'ar';
 
     return Semantics(
-      label: 'Loading',
+      label: isAr ? 'جاري التحميل' : 'Loading',
       child: RotationTransition(
         turns: _controller,
         child: SizedBox(

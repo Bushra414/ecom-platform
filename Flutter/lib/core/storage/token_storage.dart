@@ -8,6 +8,7 @@ class TokenStorage {
   static const String _themeKey = 'app_theme_mode';
   static const String _dealNotificationsKey = 'deal_notifications_enabled';
   static const String _apiUrlOverrideKey = 'debug_api_url_override';
+  static const String _recentSearchesKey = 'recent_searches_list';
 
   final FlutterSecureStorage _secureStorage;
   final SharedPreferences prefs;
@@ -75,5 +76,25 @@ class TokenStorage {
     final val = prefs.getString(_apiUrlOverrideKey);
     if (val == null || val.trim().isEmpty) return null;
     return val.trim();
+  }
+
+  List<String> getRecentSearches() {
+    return prefs.getStringList(_recentSearchesKey) ?? const [];
+  }
+
+  Future<void> addRecentSearch(String query) async {
+    final clean = query.trim();
+    if (clean.length < 2) return;
+    final current = List<String>.from(getRecentSearches())
+      ..removeWhere((e) => e.toLowerCase() == clean.toLowerCase())
+      ..insert(0, clean);
+    if (current.length > 6) {
+      current.removeRange(6, current.length);
+    }
+    await prefs.setStringList(_recentSearchesKey, current);
+  }
+
+  Future<void> clearRecentSearches() async {
+    await prefs.remove(_recentSearchesKey);
   }
 }

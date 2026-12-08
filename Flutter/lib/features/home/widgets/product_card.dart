@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/localization/app_strings.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/shaabyati_tokens.dart';
+import '../../../core/widgets/shaabyati_pressable.dart';
 import '../../../core/widgets/smart_network_image.dart';
 import '../models/home_models.dart';
 
@@ -40,35 +41,38 @@ class ProductCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.tokens;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardColor = isDark ? AppColors.cardDark : AppColors.cardLight;
-    final borderColor = isDark ? AppColors.borderDark : AppColors.borderLight;
-    final titleColor = isDark ? AppColors.textDark : AppColors.primary;
-    final mutedColor = isDark ? AppColors.textMutedDark : AppColors.textMutedLight;
-    final imgBgColor = isDark ? AppColors.surfaceDark : AppColors.neutralSubtle;
+    final cardColor = tokens.surfaceElevated;
+    final borderColor = tokens.borderSubtle;
+    final titleColor = tokens.textPrimary;
+    final mutedColor = tokens.textMuted;
+    final imgBgColor = tokens.surfaceSubtle;
 
     final isOutOfStock = product.stock <= 0;
     final isLimited = product.stock > 0 && product.stock <= 5;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: borderColor, width: 1),
-        boxShadow: isDark
-            ? null
-            : [
-                BoxShadow(
-                  color: AppColors.primary.withValues(alpha: 0.05),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+    return ShaabyatiPressable(
+      key: ValueKey<String>('product-card-${product.slug}'),
+      borderRadius: BorderRadius.circular(tokens.radiusLg),
+      pressScale: 0.985,
+      onPressed: onTap,
+      child: Container(
+        decoration: BoxDecoration(
+          color: cardColor,
+          borderRadius: BorderRadius.circular(tokens.radiusLg),
+          border: Border.all(color: borderColor, width: 1),
+          boxShadow: isDark
+              ? null
+              : [
+                  BoxShadow(
+                    color: tokens.brandPrimary.withValues(alpha: 0.05),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+        ),
+        clipBehavior: Clip.antiAlias,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -112,7 +116,7 @@ class ProductCard extends StatelessWidget {
                             vertical: 3,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.error,
+                            color: tokens.statusError,
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
@@ -128,35 +132,32 @@ class ProductCard extends StatelessWidget {
                     PositionedDirectional(
                       top: 0,
                       end: 0,
-                      child: Semantics(
-                        button: true,
+                      child: ShaabyatiPressable(
+                        key: ValueKey<String>('product-wishlist-${product.productId}'),
                         toggled: isFavorite,
-                        label: isAr
+                        semanticLabel: isAr
                             ? (isFavorite ? 'إزالة من المفضلة' : 'إضافة إلى المفضلة')
                             : (isFavorite ? 'Remove from wishlist' : 'Add to wishlist'),
-                        excludeSemantics: true,
+                        excludeChildSemantics: true,
+                        minTouchTarget: true,
+                        borderRadius: BorderRadius.circular(tokens.radiusXl),
+                        onPressed: onFavoriteTap,
                         child: SizedBox(
                           width: 48,
                           height: 48,
-                          child: InkWell(
-                            onTap: onFavoriteTap,
-                            customBorder: const CircleBorder(),
-                            child: Center(
-                              child: Container(
-                                padding: const EdgeInsets.all(6),
-                                decoration: BoxDecoration(
-                                  color: isDark
-                                      ? AppColors.surfaceDark.withValues(alpha: 0.88)
-                                      : Colors.white.withValues(alpha: 0.92),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: Icon(
-                                  isFavorite
-                                      ? Icons.favorite_rounded
-                                      : Icons.favorite_border_rounded,
-                                  size: 18,
-                                  color: isFavorite ? AppColors.error : mutedColor,
-                                ),
+                          child: Center(
+                            child: Container(
+                              padding: const EdgeInsets.all(6),
+                              decoration: BoxDecoration(
+                                color: tokens.surfaceElevated.withValues(alpha: 0.9),
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                isFavorite
+                                    ? Icons.favorite_rounded
+                                    : Icons.favorite_border_rounded,
+                                size: 18,
+                                color: isFavorite ? tokens.statusError : mutedColor,
                               ),
                             ),
                           ),
@@ -198,10 +199,10 @@ class ProductCard extends StatelessWidget {
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             color: isOutOfStock
-                                ? AppColors.error
+                                ? tokens.statusError
                                 : (isLimited
-                                    ? AppColors.accent
-                                    : AppColors.success),
+                                    ? tokens.brandAccent
+                                    : tokens.statusSuccess),
                           ),
                         ),
                         const SizedBox(width: 4),
@@ -215,10 +216,10 @@ class ProductCard extends StatelessWidget {
                             fontSize: 9.5,
                             fontWeight: FontWeight.w600,
                             color: isOutOfStock
-                                ? AppColors.error
+                                ? tokens.statusError
                                 : (isLimited
-                                    ? (isDark ? AppColors.accent : AppColors.accentTextLight)
-                                    : AppColors.success),
+                                    ? tokens.brandAccentText
+                                    : tokens.statusSuccess),
                           ),
                         ),
                       ],
@@ -257,10 +258,10 @@ class ProductCard extends StatelessWidget {
                         padding: const EdgeInsets.only(bottom: 4),
                         child: Text(
                           strings.offersCountLabel(product.offerCount!),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 10.5,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.info,
+                            color: tokens.statusInfo,
                           ),
                         ),
                       ),
@@ -281,7 +282,7 @@ class ProductCard extends StatelessWidget {
                                 style: TextStyle(
                                   fontSize: 14.5,
                                   fontWeight: FontWeight.w800,
-                                  color: isDark ? AppColors.accent : AppColors.accentTextLight,
+                                  color: tokens.brandAccentText,
                                   fontFeatures: const [FontFeature.tabularFigures()],
                                 ),
                               ),
@@ -301,34 +302,33 @@ class ProductCard extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 2),
-                        Semantics(
-                          button: true,
+                        ShaabyatiPressable(
+                          key: ValueKey<String>('product-add-cart-${product.productId}'),
                           enabled: !isOutOfStock,
-                          label: strings.addToCart,
-                          excludeSemantics: true,
+                          semanticLabel: strings.addToCart,
+                          excludeChildSemantics: true,
+                          minTouchTarget: true,
+                          borderRadius: BorderRadius.circular(tokens.radiusMd),
+                          onPressed: isOutOfStock ? null : onAddToCartTap,
                           child: SizedBox(
                             width: 48,
                             height: 48,
-                            child: InkWell(
-                              onTap: isOutOfStock ? null : onAddToCartTap,
-                              borderRadius: BorderRadius.circular(12),
-                              child: Center(
-                                child: Container(
-                                  width: 36,
-                                  height: 36,
-                                  decoration: BoxDecoration(
-                                    color: isOutOfStock
-                                        ? mutedColor.withValues(alpha: 0.2)
-                                        : (isDark ? AppColors.accent : AppColors.primary),
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  child: Icon(
-                                    Icons.add_shopping_cart_rounded,
-                                    size: 18,
-                                    color: isOutOfStock
-                                        ? mutedColor
-                                        : (isDark ? AppColors.primary : AppColors.accent),
-                                  ),
+                            child: Center(
+                              child: Container(
+                                width: 36,
+                                height: 36,
+                                decoration: BoxDecoration(
+                                  color: isOutOfStock
+                                      ? mutedColor.withValues(alpha: 0.2)
+                                      : (isDark ? tokens.brandAccent : tokens.brandPrimary),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Icon(
+                                  Icons.add_shopping_cart_rounded,
+                                  size: 18,
+                                  color: isOutOfStock
+                                      ? mutedColor
+                                      : (isDark ? tokens.brandPrimary : tokens.brandAccent),
                                 ),
                               ),
                             ),

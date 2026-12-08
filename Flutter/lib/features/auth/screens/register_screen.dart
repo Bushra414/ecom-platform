@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
@@ -29,6 +30,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _phoneController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
+  final _nameFocus = FocusNode();
+  final _emailFocus = FocusNode();
+  final _phoneFocus = FocusNode();
+  final _passwordFocus = FocusNode();
+  final _confirmFocus = FocusNode();
   bool _obscurePassword = true;
   bool _obscureConfirm = true;
   bool _inAppOrders = true;
@@ -54,6 +60,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
   @override
   void dispose() {
+    _nameFocus.dispose();
+    _emailFocus.dispose();
+    _phoneFocus.dispose();
+    _passwordFocus.dispose();
+    _confirmFocus.dispose();
     _nameController.dispose();
     _emailController.dispose();
     _phoneController.dispose();
@@ -113,6 +124,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         );
 
     if (success && mounted) {
+      TextInput.finishAutofillContext(shouldSave: true);
       ref.read(authFormDraftProvider.notifier).state = const AuthFormDraft();
       await ref.read(cartProvider.notifier).syncLocalItemsToServer();
       if (!mounted) return;
@@ -139,6 +151,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         title: Text(strings.registerTitle),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
+          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
           onPressed: isLoading ? null : _navigateToSignIn,
         ),
         actions: [
@@ -156,7 +169,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               constraints: const BoxConstraints(maxWidth: 440),
               child: Form(
                 key: _formKey,
-                child: Column(
+                child: AutofillGroup(
+                  child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Center(
@@ -253,6 +267,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     // Full Name
                     TextFormField(
                       controller: _nameController,
+                      focusNode: _nameFocus,
+                      textInputAction: TextInputAction.next,
+                      autofillHints: const [AutofillHints.name],
+                      onFieldSubmitted: (_) => _emailFocus.requestFocus(),
                       onChanged: (_) => ref.read(authProvider.notifier).clearErrors(),
                       decoration: InputDecoration(
                         labelText: strings.fullNameLabel,
@@ -271,8 +289,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     // Email
                     TextFormField(
                       controller: _emailController,
+                      focusNode: _emailFocus,
                       keyboardType: TextInputType.emailAddress,
+                      textInputAction: TextInputAction.next,
+                      autofillHints: const [AutofillHints.email],
                       textDirection: TextDirection.ltr,
+                      onFieldSubmitted: (_) => _phoneFocus.requestFocus(),
                       onChanged: (_) => ref.read(authProvider.notifier).clearErrors(),
                       decoration: InputDecoration(
                         labelText: '${strings.emailLabel} ${strings.optionalIfOtherProvided}',
@@ -297,8 +319,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     // Phone
                     TextFormField(
                       controller: _phoneController,
+                      focusNode: _phoneFocus,
                       keyboardType: TextInputType.phone,
+                      textInputAction: TextInputAction.next,
+                      autofillHints: const [AutofillHints.telephoneNumber],
                       textDirection: TextDirection.ltr,
+                      onFieldSubmitted: (_) => _passwordFocus.requestFocus(),
                       onChanged: (_) => ref.read(authProvider.notifier).clearErrors(),
                       decoration: InputDecoration(
                         labelText: '${strings.phoneLabel} ${strings.optionalIfPhoneProvided}',
@@ -320,14 +346,21 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     // Password
                     TextFormField(
                       controller: _passwordController,
+                      focusNode: _passwordFocus,
                       obscureText: _obscurePassword,
+                      textInputAction: TextInputAction.next,
+                      autofillHints: const [AutofillHints.newPassword],
                       textDirection: TextDirection.ltr,
+                      onFieldSubmitted: (_) => _confirmFocus.requestFocus(),
                       onChanged: (_) => ref.read(authProvider.notifier).clearErrors(),
                       decoration: InputDecoration(
                         labelText: strings.passwordLabel,
                         prefixIcon: const Icon(Icons.lock_outline),
                         errorText: authState.fieldErrors['password'],
                         suffixIcon: IconButton(
+                          tooltip: strings.isAr
+                              ? (_obscurePassword ? 'إظهار كلمة المرور' : 'إخفاء كلمة المرور')
+                              : (_obscurePassword ? 'Show password' : 'Hide password'),
                           icon: Icon(
                             _obscurePassword
                                 ? Icons.visibility_off_outlined
@@ -352,7 +385,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     // Confirm Password
                     TextFormField(
                       controller: _confirmPasswordController,
+                      focusNode: _confirmFocus,
                       obscureText: _obscureConfirm,
+                      textInputAction: TextInputAction.done,
+                      autofillHints: const [AutofillHints.newPassword],
                       textDirection: TextDirection.ltr,
                       onChanged: (_) => ref.read(authProvider.notifier).clearErrors(),
                       onFieldSubmitted: (_) => _submit(),
@@ -361,6 +397,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                         prefixIcon: const Icon(Icons.lock_reset_outlined),
                         errorText: authState.fieldErrors['password_confirmation'],
                         suffixIcon: IconButton(
+                          tooltip: strings.isAr
+                              ? (_obscureConfirm ? 'إظهار كلمة المرور' : 'إخفاء كلمة المرور')
+                              : (_obscureConfirm ? 'Show password' : 'Hide password'),
                           icon: Icon(
                             _obscureConfirm
                                 ? Icons.visibility_off_outlined
@@ -471,6 +510,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       ],
                     ),
                   ],
+                  ),
                 ),
               ),
             ),

@@ -5,7 +5,9 @@ import '../../../core/localization/app_strings.dart';
 import '../../../core/localization/locale_provider.dart';
 import '../../../core/notifications/push_notification_service.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/shaabyati_tokens.dart';
 import '../../../core/theme/theme_provider.dart';
+import '../../../core/widgets/shaabyati_pressable.dart';
 import '../../auth/models/user_model.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../home/providers/home_provider.dart';
@@ -63,22 +65,23 @@ class AccountScreen extends ConsumerWidget {
     final strings = AppStrings(isAr);
     final themeMode = ref.watch(themeModeProvider);
     final alertsEnabled = ref.watch(dealNotificationsEnabledProvider);
+    final selectedLocationLabel =
+        ref.watch(selectedLocationProvider).displayLabel(isAr).trim();
 
+    final tokens = context.tokens;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor =
-        isDark ? AppColors.backgroundDark : const Color(0xFFF3F5F8);
-    final cardColor = isDark ? AppColors.cardDark : AppColors.cardLight;
-    final borderColor = isDark ? AppColors.borderDark : AppColors.borderLight;
-    final titleColor = isDark ? AppColors.textDark : AppColors.primary;
-    final mutedColor =
-        isDark ? AppColors.textMutedDark : AppColors.textMutedLight;
+    final bgColor = tokens.surfaceCanvas;
+    final cardColor = tokens.surfaceElevated;
+    final borderColor = tokens.borderSubtle;
+    final titleColor = tokens.textPrimary;
+    final mutedColor = tokens.textMuted;
 
     final user = authState.user;
     final isAuthenticated = authState.isAuthenticated && user != null;
 
-    return Scaffold(
-      backgroundColor: bgColor,
-      body: SafeArea(
+    return Material(
+      color: bgColor,
+      child: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
           children: [
@@ -175,6 +178,9 @@ class AccountScreen extends ConsumerWidget {
                   _AccountMenuRow(
                     icon: Icons.location_on_outlined,
                     title: strings.addresses,
+                    subtitle: selectedLocationLabel.isNotEmpty
+                        ? selectedLocationLabel
+                        : null,
                     titleColor: titleColor,
                     mutedColor: mutedColor,
                     onTap: () => context.push('/addresses'),
@@ -414,8 +420,9 @@ class _ProfileHeaderCard extends StatelessWidget {
               width: 52,
               height: 52,
               decoration: BoxDecoration(
-                color: isDark ? AppColors.surfaceDark : AppColors.neutralSubtle,
+                color: context.tokens.surfaceSubtle,
                 shape: BoxShape.circle,
+                border: Border.all(color: borderColor),
               ),
               alignment: Alignment.center,
               child: Text(
@@ -459,12 +466,19 @@ class _ProfileHeaderCard extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 10),
-            InkWell(
-              onTap: onEdit,
+            ShaabyatiPressable(
+              key: const ValueKey<String>('account-edit-profile-btn'),
+              semanticLabel:
+                  Localizations.maybeLocaleOf(context)?.languageCode == 'ar'
+                      ? 'تعديل الملف الشخصي'
+                      : 'Edit Profile',
+              excludeChildSemantics: true,
+              minTouchTarget: true,
               borderRadius: BorderRadius.circular(24),
+              onPressed: onEdit,
               child: SizedBox(
-                width: 44,
-                height: 44,
+                width: 48,
+                height: 48,
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
@@ -476,14 +490,14 @@ class _ProfileHeaderCard extends StatelessWidget {
                         strokeWidth: 2.2,
                         backgroundColor: borderColor,
                         valueColor: AlwaysStoppedAnimation<Color>(
-                          isDark ? AppColors.accent : AppColors.primary,
+                          context.tokens.brandAccentText,
                         ),
                       ),
                     ),
                     Icon(
                       Icons.edit_outlined,
                       size: 18,
-                      color: titleColor,
+                      color: context.tokens.brandAccentText,
                     ),
                   ],
                 ),
@@ -616,8 +630,10 @@ class _QuickActionCard extends StatelessWidget {
       cardColor: cardColor,
       borderColor: borderColor,
       isDark: isDark,
-      child: InkWell(
-        onTap: onTap,
+      child: ShaabyatiPressable(
+        borderRadius: BorderRadius.circular(16),
+        pressScale: 0.985,
+        onPressed: onTap,
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Column(
@@ -684,108 +700,112 @@ class _ComparePromoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.tokens;
     return _SectionCard(
       cardColor: cardColor,
       borderColor: borderColor,
       isDark: isDark,
       child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
+        padding: EdgeInsets.all(tokens.space16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    strings.promoCompareTitle,
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                      color: titleColor,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  _PromoBullet(
-                    text: strings.promoCompareBullet1,
-                    mutedColor: mutedColor,
-                  ),
-                  const SizedBox(height: 6),
-                  _PromoBullet(
-                    text: strings.promoCompareBullet2,
-                    mutedColor: mutedColor,
-                  ),
-                  const SizedBox(height: 14),
-                  ElevatedButton(
-                    onPressed: onBrowseMarkets,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor:
-                          isDark ? AppColors.accent : AppColors.primary,
-                      foregroundColor:
-                          isDark ? AppColors.primary : Colors.white,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 18,
-                        vertical: 11,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      elevation: 0,
-                    ),
-                    child: Text(
-                      strings.browseMarketsCta,
-                      style: const TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ],
+            Text(
+              strings.promoCompareTitle,
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+                color: titleColor,
               ),
             ),
-            const SizedBox(width: 12),
-            Container(
-              width: 84,
-              height: 92,
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [AppColors.primary, AppColors.secondary],
+            const SizedBox(height: 10),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _PromoBullet(
+                        text: strings.promoCompareBullet1,
+                        mutedColor: mutedColor,
+                      ),
+                      const SizedBox(height: 8),
+                      _PromoBullet(
+                        text: strings.promoCompareBullet2,
+                        mutedColor: mutedColor,
+                      ),
+                    ],
+                  ),
                 ),
-                borderRadius: BorderRadius.circular(14),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.primary.withValues(alpha: 0.18),
-                    blurRadius: 12,
-                    offset: const Offset(0, 6),
+                const SizedBox(width: 12),
+                Container(
+                  width: 84,
+                  height: 92,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [AppColors.primary, AppColors.secondary],
+                    ),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: borderColor),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.primary.withValues(alpha: 0.18),
+                        blurRadius: 12,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
                   ),
-                ],
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: AppColors.accent.withValues(alpha: 0.18),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.storefront_rounded,
+                          color: AppColors.accent,
+                          size: 26,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      const Text(
+                        'شعبياتي',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            ElevatedButton(
+              key: const ValueKey<String>('account-browse-markets-btn'),
+              onPressed: onBrowseMarkets,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: tokens.brandAccent,
+                foregroundColor: tokens.brandPrimary,
+                minimumSize: const Size.fromHeight(48),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(tokens.radiusMd),
+                ),
+                elevation: 0,
               ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: AppColors.accent.withValues(alpha: 0.18),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.storefront_rounded,
-                      color: AppColors.accent,
-                      size: 26,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  const Text(
-                    'شعبياتي',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ],
+              child: Text(
+                strings.browseMarketsCta,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
           ],
@@ -875,6 +895,7 @@ class _AccountMenuRow extends StatelessWidget {
   final IconData icon;
   final Color? iconColor;
   final String title;
+  final String? subtitle;
   final Color titleColor;
   final Color mutedColor;
   final Widget? trailing;
@@ -884,6 +905,7 @@ class _AccountMenuRow extends StatelessWidget {
     required this.icon,
     this.iconColor,
     required this.title,
+    this.subtitle,
     required this.titleColor,
     required this.mutedColor,
     this.trailing,
@@ -903,13 +925,31 @@ class _AccountMenuRow extends StatelessWidget {
               Icon(icon, size: 22, color: iconColor ?? mutedColor),
               const SizedBox(width: 14),
               Expanded(
-                child: Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w500,
-                    color: titleColor,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w500,
+                        color: titleColor,
+                      ),
+                    ),
+                    if (subtitle != null && subtitle!.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: mutedColor,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
               trailing ??

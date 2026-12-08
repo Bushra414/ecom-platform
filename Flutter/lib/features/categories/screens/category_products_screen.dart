@@ -615,6 +615,7 @@ class _ProductsSkeletonGrid extends StatelessWidget {
         isDark ? AppColors.surfaceDark : Colors.grey.shade100;
 
     return Shimmer.fromColors(
+      enabled: !MediaQuery.disableAnimationsOf(context),
       baseColor: baseColor,
       highlightColor: highlightColor,
       child: GridView.builder(

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../core/localization/app_strings.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/shaabyati_tokens.dart';
+import '../../../core/widgets/shaabyati_pressable.dart';
 import '../../../core/widgets/smart_network_image.dart';
 import '../models/home_models.dart';
 import 'section_header.dart';
@@ -25,8 +27,6 @@ class CommercialDistrictsSection extends StatelessWidget {
   Widget build(BuildContext context) {
     if (districts.isEmpty) return const SizedBox.shrink();
 
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -36,15 +36,19 @@ class CommercialDistrictsSection extends StatelessWidget {
           actionLabel: strings.viewAll,
           onActionTap: onViewAllTap,
           leadingIcon: Container(
-            padding: const EdgeInsets.all(6),
+            width: 36,
+            height: 36,
             decoration: BoxDecoration(
-              color: AppColors.accent.withValues(alpha: 0.16),
-              borderRadius: BorderRadius.circular(8),
+              color: context.tokens.brandAccentSoft,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: context.tokens.brandAccent.withValues(alpha: 0.3),
+              ),
             ),
             child: Icon(
-              Icons.storefront_rounded,
+              Icons.storefront_outlined,
               size: 18,
-              color: isDark ? AppColors.accent : AppColors.accentTextLight,
+              color: context.tokens.brandAccentText,
             ),
           ),
         ),
@@ -105,18 +109,20 @@ class _DistrictCard extends StatelessWidget {
             ? ', ${strings.storesCountLabel(district.storesCount!)}'
             : '';
 
-    return Semantics(
-      button: true,
-      label: '$districtName, $cityName$storesPart',
-      excludeSemantics: true,
+    return ShaabyatiPressable(
+      semanticLabel: '$districtName, $cityName$storesPart',
+      excludeChildSemantics: true,
+      borderRadius: BorderRadius.circular(16),
+      pressScale: 0.985,
+      onPressed: onTap,
       child: SizedBox(
         width: 264,
-        child: Material(
-        color: palette[0],
-        borderRadius: BorderRadius.circular(16),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
+        child: Container(
+          decoration: BoxDecoration(
+            color: palette[0],
+            borderRadius: BorderRadius.circular(16),
+          ),
+          clipBehavior: Clip.antiAlias,
           child: Stack(
             fit: StackFit.expand,
             children: [
@@ -162,8 +168,8 @@ class _DistrictCard extends StatelessWidget {
                               vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color: Colors.black.withValues(alpha: 0.35),
-                              borderRadius: BorderRadius.circular(8),
+                              color: Colors.black.withValues(alpha: 0.45),
+                              borderRadius: BorderRadius.circular(999),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
@@ -200,7 +206,7 @@ class _DistrictCard extends StatelessWidget {
                             ),
                             decoration: BoxDecoration(
                               color: AppColors.accent,
-                              borderRadius: BorderRadius.circular(8),
+                              borderRadius: BorderRadius.circular(999),
                             ),
                             child: Text(
                               strings.storesCountLabel(district.storesCount!),
@@ -285,7 +291,6 @@ class _DistrictCard extends StatelessWidget {
               ),
             ],
           ),
-        ),
         ),
       ),
     );

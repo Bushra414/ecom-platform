@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
@@ -30,6 +31,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _identifierController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _identifierFocus = FocusNode();
+  final _passwordFocus = FocusNode();
   bool _obscurePassword = true;
 
   @override
@@ -43,6 +46,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   @override
   void dispose() {
+    _identifierFocus.dispose();
+    _passwordFocus.dispose();
     _identifierController.dispose();
     _passwordController.dispose();
     super.dispose();
@@ -73,7 +78,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   Future<void> _submit() async {
     ref.read(authProvider.notifier).clearErrors();
-    if (!_formKey.currentState!.validate()) return;
+    final invalid = _formKey.currentState!.validateGranularly();
+    if (invalid.isNotEmpty) {
+      if (_identifierController.text.trim().isEmpty) {
+        _identifierFocus.requestFocus();
+      } else {
+        _passwordFocus.requestFocus();
+      }
+      return;
+    }
 
     final success = await ref.read(authProvider.notifier).login(
           _identifierController.text,
@@ -81,6 +94,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         );
 
     if (success && mounted) {
+      TextInput.finishAutofillContext(shouldSave: true);
       ref.read(authFormDraftProvider.notifier).state = const AuthFormDraft();
       await ref.read(cartProvider.notifier).syncLocalItemsToServer();
       if (!mounted) return;
@@ -135,6 +149,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         ],
       ),
     );
+    controller.dispose();
   }
 
   @override
@@ -155,7 +170,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               constraints: const BoxConstraints(maxWidth: 440),
               child: Form(
                 key: _formKey,
-                child: Column(
+                child: AutofillGroup(
+                  child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     // Top Utility Bar
@@ -233,7 +249,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                             fontWeight: FontWeight.bold,
-                            color: AppColors.accent,
+                            color: isDark ? AppColors.accent : AppColors.accentTextLight,
                           ),
                     ),
                     const SizedBox(height: 6),
@@ -333,8 +349,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     // Identifier (Email or Phone)
                     TextFormField(
                       controller: _identifierController,
+                      focusNode: _identifierFocus,
                       keyboardType: TextInputType.emailAddress,
+                      textInputAction: TextInputAction.next,
+                      autofillHints: const [AutofillHints.username],
                       textDirection: TextDirection.ltr,
+                      onFieldSubmitted: (_) => _passwordFocus.requestFocus(),
                       onChanged: (val) {
                         ref.read(authProvider.notifier).clearErrors();
                         ref.read(authFormDraftProvider.notifier).state =
@@ -361,12 +381,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     // Password
                     TextFormField(
                       controller: _passwordController,
+                      focusNode: _passwordFocus,
                       obscureText: _obscurePassword,
+                      textInputAction: TextInputAction.done,
+                      autofillHints: const [AutofillHints.password],
                       textDirection: TextDirection.ltr,
-                      onChanged: (val) {
+                      onChanged: (_) {
                         ref.read(authProvider.notifier).clearErrors();
-                        ref.read(authFormDraftProvider.notifier).state =
-                            ref.read(authFormDraftProvider).copyWith(identifier: val);
                       },
                       onFieldSubmitted: (_) => _submit(),
                       decoration: InputDecoration(
@@ -374,6 +395,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         prefixIcon: const Icon(Icons.lock_outline),
                         errorText: authState.fieldErrors['password'],
                         suffixIcon: IconButton(
+                          tooltip: strings.isAr
+                              ? (_obscurePassword ? 'إظهار كلمة المرور' : 'إخفاء كلمة المرور')
+                              : (_obscurePassword ? 'Show password' : 'Hide password'),
                           icon: Icon(
                             _obscurePassword
                                 ? Icons.visibility_off_outlined
@@ -467,6 +491,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       label: Text(strings.continueAsGuest),
                     ),
                   ],
+                  ),
                 ),
               ),
             ),

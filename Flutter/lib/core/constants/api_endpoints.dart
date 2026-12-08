@@ -42,6 +42,7 @@ class ApiEndpoints {
   static const String notifications = '/customer/notifications';
   static String notificationRead(String id) => '/customer/notifications/$id/read';
   static const String notificationsReadAll = '/customer/notifications/read-all';
+  static const String notificationsClear = '/customer/notifications';
 
   // Customer Conversations & Negotiations
   static const String negotiations = '/customer/negotiations';

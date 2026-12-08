@@ -80,6 +80,24 @@ class CustomerNotificationController extends Controller
     }
 
     /**
+     * Delete all notifications for the authenticated customer.
+     */
+    public function clearAll(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $user->notifications()->delete();
+
+        return response()->json([
+            'data' => [
+                'cleared' => true,
+            ],
+            'meta' => [
+                'unread_count' => 0,
+            ],
+        ]);
+    }
+
+    /**
      * Transform a database notification into a mobile-friendly payload.
      *
      * @return array<string, mixed>

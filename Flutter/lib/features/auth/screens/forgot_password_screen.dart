@@ -153,6 +153,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
         ),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded),
+          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
           onPressed: _isLoading
               ? null
               : () {
@@ -308,6 +309,9 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                               isAr ? 'كلمة المرور الجديدة' : 'New Password',
                           prefixIcon: const Icon(Icons.lock_outline_rounded),
                           suffixIcon: IconButton(
+                            tooltip: isAr
+                                ? (_obscurePassword ? 'إظهار كلمة المرور' : 'إخفاء كلمة المرور')
+                                : (_obscurePassword ? 'Show password' : 'Hide password'),
                             icon: Icon(
                               _obscurePassword
                                   ? Icons.visibility_off_outlined

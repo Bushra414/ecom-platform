@@ -160,6 +160,16 @@ class OrderStatusNotificationTest extends TestCase
         $this->getJson('/api/v1/customer/notifications')
             ->assertOk()
             ->assertJsonPath('meta.unread_count', 0);
+
+        $this->deleteJson('/api/v1/customer/notifications')
+            ->assertOk()
+            ->assertJsonPath('data.cleared', true)
+            ->assertJsonPath('meta.unread_count', 0);
+
+        $this->getJson('/api/v1/customer/notifications')
+            ->assertOk()
+            ->assertJsonCount(0, 'data')
+            ->assertJsonPath('meta.unread_count', 0);
     }
 
     public function test_notification_fake_receives_suborder_status_updated(): void

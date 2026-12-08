@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shimmer/shimmer.dart';
+
 import '../../../core/localization/app_strings.dart';
 import '../../../core/localization/locale_provider.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/shaabyati_tokens.dart';
+import '../../../core/widgets/shaabyati_pressable.dart';
+import '../../../core/widgets/shaabyati_toast.dart';
 import '../../cart/providers/cart_provider.dart';
 import '../../home/models/home_models.dart';
 import '../../home/providers/home_provider.dart';
@@ -82,74 +85,100 @@ class _MainCategoryScreenState extends ConsumerState<MainCategoryScreen> {
     final isAr = locale.languageCode == 'ar';
     final strings = AppStrings(isAr);
     final treeAsync = ref.watch(categoryTreeProvider);
-
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor =
-        isDark ? AppColors.backgroundDark : AppColors.backgroundLight;
-    final surfaceColor = isDark ? AppColors.cardDark : Colors.white;
-    final subtleColor =
-        isDark ? AppColors.surfaceDark : AppColors.neutralSubtle;
-    final borderColor = isDark ? AppColors.borderDark : AppColors.borderLight;
-    final titleColor = isDark ? AppColors.textDark : AppColors.primary;
-    final mutedColor =
-        isDark ? AppColors.textMutedDark : AppColors.textMutedLight;
+    final tokens = context.tokens;
 
     return Scaffold(
-      backgroundColor: bgColor,
+      backgroundColor: tokens.surfaceCanvas,
       body: SafeArea(
         bottom: false,
         child: Column(
           children: [
-            // Top Search Bar with Back Navigation
+            // Top Circular Back Button + Pill Search Bar
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-              child: Material(
-                color: surfaceColor,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  side: BorderSide(color: borderColor),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  onTap: () => context.push('/search'),
-                  child: SizedBox(
-                    height: 48,
-                    child: Row(
-                      children: [
-                        IconButton(
-                          onPressed: () {
-                            if (context.canPop()) {
-                              context.pop();
-                            } else {
-                              context.go('/home');
-                            }
-                          },
-                          icon: BackButtonIcon(),
-                          color: titleColor,
-                        ),
-                        Expanded(
-                          child: Text(
-                            strings.searchPlaceholder,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              color: mutedColor,
-                            ),
-                          ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsetsDirectional.only(end: 14),
-                          child: Icon(
-                            Icons.search_rounded,
-                            size: 21,
-                            color: mutedColor,
-                          ),
-                        ),
-                      ],
+              padding: EdgeInsets.fromLTRB(
+                tokens.space16,
+                tokens.space12,
+                tokens.space16,
+                tokens.space8,
+              ),
+              child: Row(
+                children: [
+                  ShaabyatiPressable(
+                    key: const ValueKey<String>('subcategory-back-btn'),
+                    semanticLabel: isAr ? 'رجوع' : 'Back',
+                    borderRadius: BorderRadius.circular(999),
+                    minTouchTarget: false,
+                    onPressed: () {
+                      if (context.canPop()) {
+                        context.pop();
+                      } else {
+                        context.go('/home');
+                      }
+                    },
+                    child: Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: tokens.surfaceElevated,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: tokens.borderSubtle),
+                      ),
+                      child: Icon(
+                        isAr
+                            ? Icons.chevron_right_rounded
+                            : Icons.chevron_left_rounded,
+                        size: 24,
+                        color: tokens.textPrimary,
+                      ),
                     ),
                   ),
-                ),
+                  SizedBox(width: tokens.space12),
+                  Expanded(
+                    child: ShaabyatiPressable(
+                      key: const ValueKey<String>('subcategory-search-pill'),
+                      semanticLabel: strings.searchPlaceholder,
+                      borderRadius: BorderRadius.circular(999),
+                      minTouchTarget: false,
+                      onPressed: () => context.push('/search'),
+                      child: Container(
+                        height: 44,
+                        padding: const EdgeInsetsDirectional.fromSTEB(
+                          16,
+                          0,
+                          14,
+                          0,
+                        ),
+                        decoration: BoxDecoration(
+                          color: tokens.surfaceElevated,
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(color: tokens.borderSubtle),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                strings.searchPlaceholder,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  color: tokens.textMuted,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                            SizedBox(width: tokens.space8),
+                            Icon(
+                              Icons.search_rounded,
+                              size: 20,
+                              color: tokens.textMuted,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
 
@@ -165,15 +194,9 @@ class _MainCategoryScreenState extends ConsumerState<MainCategoryScreen> {
                       node: widget.initialNode!,
                       isAr: isAr,
                       strings: strings,
-                      isDark: isDark,
-                      surfaceColor: surfaceColor,
-                      subtleColor: subtleColor,
-                      borderColor: borderColor,
-                      titleColor: titleColor,
-                      mutedColor: mutedColor,
                     );
                   }
-                  return _SubcategorySkeletonGrid(isDark: isDark);
+                  return const _SubcategorySkeletonGrid();
                 },
                 error: (_, _) => HomeEmptyState(
                   strings: strings,
@@ -194,12 +217,6 @@ class _MainCategoryScreenState extends ConsumerState<MainCategoryScreen> {
                     node: node,
                     isAr: isAr,
                     strings: strings,
-                    isDark: isDark,
-                    surfaceColor: surfaceColor,
-                    subtleColor: subtleColor,
-                    borderColor: borderColor,
-                    titleColor: titleColor,
-                    mutedColor: mutedColor,
                   );
                 },
               ),
@@ -216,21 +233,16 @@ class _MainCategoryScreenState extends ConsumerState<MainCategoryScreen> {
     required CategoryNode node,
     required bool isAr,
     required AppStrings strings,
-    required bool isDark,
-    required Color surfaceColor,
-    required Color subtleColor,
-    required Color borderColor,
-    required Color titleColor,
-    required Color mutedColor,
   }) {
+    final tokens = context.tokens;
     final subcategories = node.children;
     final categoryTitle = _localizedName(node, isAr);
 
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
-        final crossAxisCount = width < 360 ? 3 : (width >= 600 ? 5 : 4);
-        final childAspectRatio = width < 360 ? 0.78 : 0.76;
+        final crossAxisCount = width >= 600 ? 4 : 3;
+        final childAspectRatio = width < 360 ? 0.74 : 0.78;
 
         return CustomScrollView(
           slivers: [
@@ -241,60 +253,76 @@ class _MainCategoryScreenState extends ConsumerState<MainCategoryScreen> {
                   height: 44,
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: tokens.space16,
                       vertical: 4,
                     ),
                     itemCount: rootCategories.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 8),
+                    separatorBuilder: (_, _) => SizedBox(width: tokens.space8),
                     itemBuilder: (_, idx) {
                       final root = rootCategories[idx];
                       final isSelected = root.id == node.id;
-                      return ChoiceChip(
-                        label: Text(
-                          _localizedName(root, isAr),
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight:
-                                isSelected ? FontWeight.w800 : FontWeight.w600,
-                            color: isSelected
-                                ? (isDark ? AppColors.primary : Colors.white)
-                                : titleColor,
-                          ),
-                        ),
-                        selected: isSelected,
-                        selectedColor:
-                            isDark ? AppColors.accent : AppColors.primary,
-                        backgroundColor: subtleColor,
-                        side: BorderSide.none,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        onSelected: (_) {
+                      return ShaabyatiPressable(
+                        onPressed: () {
                           setState(() {
                             _activeCategoryId = root.id;
                             _activeCategorySlug = root.slug;
                           });
                         },
+                        borderRadius: BorderRadius.circular(999),
+                        minTouchTarget: false,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 7,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? tokens.brandAccentSoft
+                                : tokens.surfaceElevated,
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color: isSelected
+                                  ? tokens.brandAccent.withValues(alpha: 0.45)
+                                  : tokens.borderSubtle,
+                            ),
+                          ),
+                          child: Center(
+                            child: Text(
+                              _localizedName(root, isAr),
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: isSelected
+                                    ? FontWeight.w700
+                                    : FontWeight.w600,
+                                color: isSelected
+                                    ? tokens.brandAccentText
+                                    : tokens.textPrimary,
+                              ),
+                            ),
+                          ),
+                        ),
                       );
                     },
                   ),
                 ),
               ),
 
-            // Shaabyati Hero Category Banner
+            // Elevated Hero Category Card
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                padding: EdgeInsets.fromLTRB(
+                  tokens.space16,
+                  tokens.space12,
+                  tokens.space16,
+                  tokens.space8,
+                ),
                 child: Container(
-                  padding: const EdgeInsets.all(18),
+                  padding: EdgeInsets.all(tokens.space16),
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [AppColors.primary, AppColors.secondary],
-                      begin: AlignmentDirectional.topStart,
-                      end: AlignmentDirectional.bottomEnd,
-                    ),
-                    borderRadius: BorderRadius.circular(18),
+                    color: tokens.surfaceElevated,
+                    borderRadius: BorderRadius.circular(tokens.radiusLg),
+                    border: Border.all(color: tokens.borderSubtle),
                   ),
                   child: Row(
                     children: [
@@ -306,47 +334,69 @@ class _MainCategoryScreenState extends ConsumerState<MainCategoryScreen> {
                               categoryTitle,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 18,
+                              style: TextStyle(
+                                color: tokens.textPrimary,
+                                fontSize: 19,
                                 fontWeight: FontWeight.w800,
                                 height: 1.2,
                               ),
                             ),
-                            const SizedBox(height: 6),
-                            Text(
-                              strings.subcategoriesCountLabel(
-                                subcategories.length,
-                              ),
-                              style: const TextStyle(
-                                color: AppColors.accent,
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w700,
-                              ),
+                            const SizedBox(height: 8),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 6,
+                                  height: 6,
+                                  decoration: BoxDecoration(
+                                    color: tokens.brandAccent,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(
+                                    strings.subcategoriesCountLabel(
+                                      subcategories.length,
+                                    ),
+                                    style: TextStyle(
+                                      color: tokens.brandAccentText,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                             if (node.isAssignable) ...[
                               const SizedBox(height: 12),
-                              ElevatedButton(
+                              ShaabyatiPressable(
                                 onPressed: () => context.push(
                                   '/categories/${node.slug}/all?id=${node.id}',
                                   extra: node,
                                 ),
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppColors.accent,
-                                  foregroundColor: AppColors.primary,
-                                  minimumSize: const Size(110, 36),
+                                borderRadius: BorderRadius.circular(999),
+                                minTouchTarget: false,
+                                child: Container(
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 14,
+                                    vertical: 7,
                                   ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(20),
+                                  decoration: BoxDecoration(
+                                    color: tokens.brandAccentSoft,
+                                    borderRadius: BorderRadius.circular(999),
+                                    border: Border.all(
+                                      color: tokens.brandAccent
+                                          .withValues(alpha: 0.35),
+                                    ),
                                   ),
-                                ),
-                                child: Text(
-                                  strings.allInCategory,
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w800,
+                                  child: Text(
+                                    strings.allInCategory,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                      color: tokens.brandAccentText,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -354,22 +404,23 @@ class _MainCategoryScreenState extends ConsumerState<MainCategoryScreen> {
                           ],
                         ),
                       ),
-                      const SizedBox(width: 12),
+                      SizedBox(width: tokens.space12),
                       Container(
-                        width: 76,
-                        height: 76,
-                        padding: const EdgeInsets.all(10),
+                        width: 72,
+                        height: 72,
+                        padding: const EdgeInsets.all(6),
                         decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(16),
+                          color: tokens.surfaceSubtle,
+                          borderRadius: BorderRadius.circular(tokens.radiusMd),
+                          border: Border.all(color: tokens.borderSubtle),
                         ),
                         child: CategoryImageView(
                           imageUrl:
                               node.imageUrl ?? widget.initialHomeItem?.imageUrl,
                           fallbackIcon: resolveCategoryIcon(node.iconKey),
-                          size: 56,
-                          iconSize: 32,
-                          iconColor: AppColors.primary,
+                          size: 60,
+                          iconSize: 30,
+                          iconColor: tokens.brandAccentText,
                           borderRadius: BorderRadius.circular(10),
                         ),
                       ),
@@ -384,35 +435,30 @@ class _MainCategoryScreenState extends ConsumerState<MainCategoryScreen> {
                 hasScrollBody: false,
                 child: Center(
                   child: Padding(
-                    padding: const EdgeInsets.all(32),
+                    padding: EdgeInsets.all(tokens.space32),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(
                           resolveCategoryIcon(node.iconKey),
                           size: 48,
-                          color: mutedColor,
+                          color: tokens.textMuted,
                         ),
-                        const SizedBox(height: 12),
+                        SizedBox(height: tokens.space12),
                         Text(
                           strings.noSubcategoriesTitle,
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
-                            color: titleColor,
+                            color: tokens.textPrimary,
                           ),
                         ),
-                        const SizedBox(height: 16),
+                        SizedBox(height: tokens.space16),
                         ElevatedButton(
                           onPressed: () => context.push(
                             '/categories/${node.slug}/all?id=${node.id}',
                             extra: node,
-                          ),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primary,
-                            foregroundColor: Colors.white,
-                            minimumSize: const Size(180, 44),
                           ),
                           child: Text(strings.browseProducts),
                         ),
@@ -422,9 +468,14 @@ class _MainCategoryScreenState extends ConsumerState<MainCategoryScreen> {
                 ),
               )
             else ...[
-              // Clean Isolated-Image Subcategory Grid
+              // 3-Column Subcategory Visual Grid
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+                padding: EdgeInsets.fromLTRB(
+                  tokens.space16,
+                  tokens.space12,
+                  tokens.space16,
+                  tokens.space12,
+                ),
                 sliver: SliverGrid(
                   delegate: SliverChildBuilderDelegate(
                     (context, index) {
@@ -432,9 +483,6 @@ class _MainCategoryScreenState extends ConsumerState<MainCategoryScreen> {
                       return _SubcategoryVisualTile(
                         subcategory: sub,
                         label: _localizedName(sub, isAr),
-                        subtleColor: subtleColor,
-                        titleColor: titleColor,
-                        isDark: isDark,
                         onTap: () => _openSubcategory(node, sub),
                       );
                     },
@@ -443,13 +491,13 @@ class _MainCategoryScreenState extends ConsumerState<MainCategoryScreen> {
                   gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: crossAxisCount,
                     mainAxisSpacing: 14,
-                    crossAxisSpacing: 10,
+                    crossAxisSpacing: 12,
                     childAspectRatio: childAspectRatio,
                   ),
                 ),
               ),
 
-              // Best Selling Products per Subcategory (scoped by each subcategory ID)
+              // Best Selling Products per Subcategory
               SliverList(
                 delegate: SliverChildBuilderDelegate(
                   (context, index) {
@@ -460,15 +508,13 @@ class _MainCategoryScreenState extends ConsumerState<MainCategoryScreen> {
                       subcategoryName: _localizedName(sub, isAr),
                       isAr: isAr,
                       strings: strings,
-                      isDark: isDark,
-                      titleColor: titleColor,
                       onViewAll: () => _openSubcategory(node, sub),
                     );
                   },
                   childCount: subcategories.length,
                 ),
               ),
-              const SliverToBoxAdapter(child: SizedBox(height: 24)),
+              SliverToBoxAdapter(child: SizedBox(height: tokens.space24)),
             ],
           ],
         );
@@ -483,8 +529,6 @@ class _SubcategoryBestSellingSection extends ConsumerWidget {
   final String subcategoryName;
   final bool isAr;
   final AppStrings strings;
-  final bool isDark;
-  final Color titleColor;
   final VoidCallback onViewAll;
 
   const _SubcategoryBestSellingSection({
@@ -493,25 +537,21 @@ class _SubcategoryBestSellingSection extends ConsumerWidget {
     required this.subcategoryName,
     required this.isAr,
     required this.strings,
-    required this.isDark,
-    required this.titleColor,
     required this.onViewAll,
   });
 
-  void _showSnack(BuildContext context, String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          behavior: SnackBarBehavior.floating,
-          duration: const Duration(seconds: 2),
-        ),
-      );
+  void _showToast(BuildContext context, String message) {
+    ShaabyatiToast.show(
+      context,
+      message: message,
+      duration: const Duration(seconds: 2),
+    );
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final tokens = context.tokens;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final query = CategoryProductsQuery(
       categoryId: subcategory.id,
       categorySlug: subcategory.slug,
@@ -522,11 +562,18 @@ class _SubcategoryBestSellingSection extends ConsumerWidget {
 
     return productsAsync.when(
       loading: () => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+        padding: EdgeInsets.fromLTRB(
+          tokens.space16,
+          tokens.space12,
+          tokens.space16,
+          tokens.space8,
+        ),
         child: Shimmer.fromColors(
-          baseColor: isDark ? AppColors.cardDark : const Color(0xFFE2E8F0),
+          enabled: !MediaQuery.disableAnimationsOf(context),
+          baseColor:
+              isDark ? tokens.surfaceElevated : const Color(0xFFE2E8F0),
           highlightColor:
-              isDark ? AppColors.surfaceDark : const Color(0xFFF8FAFC),
+              isDark ? tokens.surfaceSubtle : const Color(0xFFF8FAFC),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -549,7 +596,7 @@ class _SubcategoryBestSellingSection extends ConsumerWidget {
                         margin: EdgeInsetsDirectional.only(end: i == 0 ? 12 : 0),
                         decoration: BoxDecoration(
                           color: Colors.white,
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: BorderRadius.circular(tokens.radiusLg),
                         ),
                       ),
                     ),
@@ -562,16 +609,16 @@ class _SubcategoryBestSellingSection extends ConsumerWidget {
       ),
       error: (_, _) => const SizedBox.shrink(),
       data: (pageData) {
-        final items = pageData.items.take(8).toList();
+        final items = pageData.items.take(4).toList();
         if (items.isEmpty) return const SizedBox.shrink();
 
         return Padding(
-          padding: const EdgeInsets.only(top: 16),
+          padding: EdgeInsets.only(top: tokens.space16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: EdgeInsets.symmetric(horizontal: tokens.space16),
                 child: Row(
                   children: [
                     Expanded(
@@ -582,81 +629,83 @@ class _SubcategoryBestSellingSection extends ConsumerWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 15,
+                          fontSize: 16,
                           fontWeight: FontWeight.w800,
-                          color: titleColor,
+                          color: tokens.textPrimary,
                         ),
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    TextButton(
+                    SizedBox(width: tokens.space8),
+                    ShaabyatiPressable(
                       onPressed: onViewAll,
-                      style: TextButton.styleFrom(
-                        backgroundColor: isDark
-                            ? AppColors.accent.withValues(alpha: 0.16)
-                            : AppColors.accentSoft,
-                        foregroundColor: isDark
-                            ? AppColors.accent
-                            : AppColors.primary,
+                      borderRadius: BorderRadius.circular(999),
+                      minTouchTarget: false,
+                      child: Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 12,
                           vertical: 6,
                         ),
-                        minimumSize: const Size(44, 32),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
+                        decoration: BoxDecoration(
+                          color: tokens.brandAccentSoft,
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                            color: tokens.brandAccent.withValues(alpha: 0.35),
+                          ),
                         ),
-                      ),
-                      child: Text(
-                        strings.allInCategory,
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w800,
+                        child: Text(
+                          strings.viewAll,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: tokens.brandAccentText,
+                          ),
                         ),
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 10),
-              SizedBox(
-                height: 274,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
+              SizedBox(height: tokens.space12),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: tokens.space16),
+                child: GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
                   itemCount: items.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 12),
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    mainAxisSpacing: 12,
+                    crossAxisSpacing: 12,
+                    childAspectRatio: 0.62,
+                  ),
                   itemBuilder: (context, index) {
                     final item = items[index];
-                    return SizedBox(
-                      width: 170,
-                      child: ProductCard(
-                        product: item,
-                        strings: strings,
-                        isAr: isAr,
-                        isFavorite: wishlistIds.contains(item.productId),
-                        onTap: () => context.push(
-                          '/products/${item.slug}',
-                          extra: item,
-                        ),
-                        onFavoriteTap: () {
-                          final added = ref
-                              .read(wishlistIdsProvider.notifier)
-                              .toggle(item.productId);
-                          _showSnack(
-                            context,
-                            added
-                                ? strings.addedToFavorites
-                                : strings.removedFromFavorites,
-                          );
-                        },
-                        onAddToCartTap: () {
-                          ref
-                              .read(cartProvider.notifier)
-                              .addProductSummary(item, isAr: isAr);
-                          _showSnack(context, strings.addedToCart);
-                        },
+                    return ProductCard(
+                      product: item,
+                      strings: strings,
+                      isAr: isAr,
+                      isFavorite: wishlistIds.contains(item.productId),
+                      onTap: () => context.push(
+                        '/products/${item.slug}',
+                        extra: item,
                       ),
+                      onFavoriteTap: () {
+                        final added = ref
+                            .read(wishlistIdsProvider.notifier)
+                            .toggle(item.productId);
+                        _showToast(
+                          context,
+                          added
+                              ? strings.addedToFavorites
+                              : strings.removedFromFavorites,
+                        );
+                      },
+                      onAddToCartTap: () {
+                        ref
+                            .read(cartProvider.notifier)
+                            .addProductSummary(item, isAr: isAr);
+                        _showToast(context, strings.addedToCart);
+                      },
                     );
                   },
                 ),
@@ -672,46 +721,45 @@ class _SubcategoryBestSellingSection extends ConsumerWidget {
 class _SubcategoryVisualTile extends StatelessWidget {
   final CategoryNode subcategory;
   final String label;
-  final Color subtleColor;
-  final Color titleColor;
-  final bool isDark;
   final VoidCallback onTap;
 
   const _SubcategoryVisualTile({
     required this.subcategory,
     required this.label,
-    required this.subtleColor,
-    required this.titleColor,
-    required this.isDark,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
+    final tokens = context.tokens;
+
+    return ShaabyatiPressable(
+      onPressed: onTap,
+      borderRadius: BorderRadius.circular(tokens.radiusMd),
+      minTouchTarget: false,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.start,
         children: [
-          Container(
-            width: 64,
-            height: 64,
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: subtleColor,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: CategoryImageView(
-              imageUrl: subcategory.imageUrl,
-              fallbackIcon: resolveCategoryIcon(subcategory.iconKey),
-              size: 48,
-              iconSize: 26,
-              iconColor: isDark ? AppColors.accent : AppColors.primary,
-              borderRadius: BorderRadius.circular(10),
+          AspectRatio(
+            aspectRatio: 1,
+            child: Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: tokens.surfaceElevated,
+                borderRadius: BorderRadius.circular(tokens.radiusMd),
+                border: Border.all(color: tokens.borderSubtle),
+              ),
+              child: CategoryImageView(
+                imageUrl: subcategory.imageUrl,
+                fallbackIcon: resolveCategoryIcon(subcategory.iconKey),
+                size: 72,
+                iconSize: 30,
+                iconColor: tokens.brandAccentText,
+                borderRadius: BorderRadius.circular(10),
+              ),
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           Expanded(
             child: Text(
               label,
@@ -719,10 +767,10 @@ class _SubcategoryVisualTile extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 11.5,
+                fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: titleColor,
-                height: 1.2,
+                color: tokens.textPrimary,
+                height: 1.25,
               ),
             ),
           ),
@@ -733,44 +781,45 @@ class _SubcategoryVisualTile extends StatelessWidget {
 }
 
 class _SubcategorySkeletonGrid extends StatelessWidget {
-  final bool isDark;
-
-  const _SubcategorySkeletonGrid({required this.isDark});
+  const _SubcategorySkeletonGrid();
 
   @override
   Widget build(BuildContext context) {
-    final baseColor = isDark ? AppColors.cardDark : const Color(0xFFE2E8F0);
+    final tokens = context.tokens;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final baseColor = isDark ? tokens.surfaceElevated : const Color(0xFFE2E8F0);
     final highlightColor =
-        isDark ? AppColors.surfaceDark : const Color(0xFFF8FAFC);
+        isDark ? tokens.surfaceSubtle : const Color(0xFFF8FAFC);
 
     return Shimmer.fromColors(
+      enabled: !MediaQuery.disableAnimationsOf(context),
       baseColor: baseColor,
       highlightColor: highlightColor,
       child: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(tokens.space16),
         children: [
           Container(
-            height: 110,
+            height: 104,
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(tokens.radiusLg),
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 18),
           GridView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            itemCount: 8,
+            itemCount: 6,
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 4,
+              crossAxisCount: 3,
               mainAxisSpacing: 14,
-              crossAxisSpacing: 10,
-              childAspectRatio: 0.76,
+              crossAxisSpacing: 12,
+              childAspectRatio: 0.78,
             ),
             itemBuilder: (_, _) => Container(
               decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(tokens.radiusMd),
               ),
             ),
           ),

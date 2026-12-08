@@ -13,6 +13,7 @@ class HomeSkeleton extends StatelessWidget {
         isDark ? AppColors.borderDark : const Color(0xFFF8FAFC);
 
     return Shimmer.fromColors(
+      enabled: !MediaQuery.disableAnimationsOf(context),
       baseColor: baseColor,
       highlightColor: highlightColor,
       child: SingleChildScrollView(

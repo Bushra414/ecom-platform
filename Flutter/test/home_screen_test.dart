@@ -14,7 +14,6 @@ import 'package:shaabyati_customer/features/addresses/screens/addresses_screen.d
 import 'package:shaabyati_customer/features/home/models/home_models.dart';
 import 'package:shaabyati_customer/features/home/providers/home_provider.dart';
 import 'package:shaabyati_customer/features/home/screens/main_shell_screen.dart';
-import 'package:shaabyati_customer/features/home/widgets/shaabyati_bottom_nav.dart';
 import 'package:shaabyati_customer/features/search/screens/search_screen.dart';
 
 void main() {
@@ -174,19 +173,14 @@ void main() {
     expect(find.text('Search products, brands, stores...'), findsOneWidget);
     expect(find.text('Explore Commercial Districts'), findsOneWidget);
 
-    // Open Addresses Screen via Location Header
-    await tester.tap(find.text('Abdel Aziz Street, Cairo').first);
+    // Expand inline Search in HomeHeader and submit to open SearchScreen
+    await tester.tap(find.byKey(const ValueKey<String>('home-header-search-pill')));
     await tester.pumpAndSettle();
-    expect(find.byType(AddressesScreen), findsOneWidget);
-    expect(find.byType(ShaabyatiBottomNav), findsOneWidget);
-
-    // Return to Home
-    Navigator.of(tester.element(find.byType(AddressesScreen))).pop();
-    await tester.pumpAndSettle();
-    expect(find.text('Abdel Aziz Street, Cairo'), findsOneWidget);
-
-    // Open Search Screen
-    await tester.tap(find.text('Search products, brands, stores...'));
+    expect(
+      find.byKey(const ValueKey<String>('home-header-search-field')),
+      findsOneWidget,
+    );
+    await tester.testTextInput.receiveAction(TextInputAction.search);
     await tester.pumpAndSettle();
     expect(find.text('Trending Now'), findsOneWidget);
     Navigator.of(tester.element(find.text('Trending Now'))).pop();

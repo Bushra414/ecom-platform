@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/shaabyati_tokens.dart';
 
 class SectionHeader extends StatelessWidget {
   final String title;
@@ -19,9 +19,9 @@ class SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final titleColor = isDark ? AppColors.textDark : AppColors.primary;
-    final subtitleColor = isDark ? AppColors.textMutedDark : AppColors.textMutedLight;
+    final tokens = context.tokens;
+    final titleColor = tokens.textPrimary;
+    final subtitleColor = tokens.textMuted;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
@@ -65,8 +65,8 @@ class SectionHeader extends StatelessWidget {
               onPressed: onActionTap,
               style: TextButton.styleFrom(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                minimumSize: const Size(44, 36),
-                foregroundColor: AppColors.accentHover,
+                minimumSize: const Size(48, 44),
+                foregroundColor: tokens.brandAccentText,
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,

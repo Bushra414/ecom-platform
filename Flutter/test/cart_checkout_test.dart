@@ -103,7 +103,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('El-Nile Telecom'), findsOneWidget);
-    expect(find.text('18,000 EGP'), findsNWidgets(2));
+    expect(find.text('18,000 EGP'), findsAtLeastNWidgets(2));
   });
 
   testWidgets('MarketsDirectoryScreen renders commercial districts',

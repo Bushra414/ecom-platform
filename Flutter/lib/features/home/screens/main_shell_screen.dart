@@ -73,10 +73,19 @@ class MainShellScreen extends ConsumerWidget {
       AccountScreen(),
     ];
 
-    return Scaffold(
-      body: IndexedStack(
-        index: currentIndex,
-        children: pages,
+    return PopScope(
+      canPop: currentIndex == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && currentIndex != 0) {
+          ref.read(activeNavIndexProvider.notifier).state = 0;
+        }
+      },
+      child: Material(
+        type: MaterialType.transparency,
+        child: IndexedStack(
+          index: currentIndex,
+          children: pages,
+        ),
       ),
     );
   }

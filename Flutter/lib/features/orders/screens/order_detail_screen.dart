@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
@@ -9,7 +10,10 @@ import '../../../core/localization/app_strings.dart';
 import '../../../core/localization/locale_provider.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/shaabyati_tokens.dart';
 import '../../../core/widgets/shaabyati_loader.dart';
+import '../../../core/widgets/shaabyati_pressable.dart';
+import '../../../core/widgets/shaabyati_toast.dart';
 import '../../../core/widgets/smart_network_image.dart';
 import 'orders_screen.dart';
 
@@ -433,26 +437,78 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
   Widget build(BuildContext context) {
     final isAr = ref.watch(localeProvider).languageCode == 'ar';
     final strings = AppStrings(isAr);
+    final tokens = context.tokens;
+    final orderNumber = _order?['order_number']?.toString() ?? widget.orderId;
 
     return Scaffold(
+      backgroundColor: tokens.surfaceCanvas,
       appBar: AppBar(
+        backgroundColor: tokens.surfaceCanvas,
         title: Text(
           _order != null
-              ? '#${_order!['order_number'] ?? widget.orderId}'
+              ? '#$orderNumber'
               : (isAr ? 'تفاصيل الطلب' : 'Order Details'),
+          style: const TextStyle(
+            fontWeight: FontWeight.w800,
+            fontFeatures: [FontFeature.tabularFigures()],
+          ),
         ),
+        actions: [
+          if (_order != null)
+            IconButton(
+              key: const ValueKey<String>('order-copy-number-btn'),
+              tooltip: isAr ? 'نسخ رقم الطلب' : 'Copy order number',
+              icon: Icon(
+                Icons.copy_rounded,
+                size: 20,
+                color: tokens.textMuted,
+              ),
+              onPressed: () async {
+                await Clipboard.setData(ClipboardData(text: '#$orderNumber'));
+                if (!context.mounted) return;
+                ShaabyatiToast.show(
+                  context,
+                  message: isAr
+                      ? 'تم نسخ رقم الطلب #$orderNumber'
+                      : 'Copied #$orderNumber',
+                );
+              },
+            ),
+        ],
       ),
       body: _loading
           ? const Center(child: ShaabyatiLoader())
           : _error != null || _order == null
-              ? Center(child: Text(_error ?? 'Order not found'))
+              ? Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(tokens.space24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          _error ??
+                              (isAr ? 'الطلب غير موجود' : 'Order not found'),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: tokens.textMuted),
+                        ),
+                        SizedBox(height: tokens.space12),
+                        OutlinedButton.icon(
+                          key: const ValueKey<String>('order-detail-retry-btn'),
+                          onPressed: _load,
+                          icon: const Icon(Icons.refresh_rounded, size: 18),
+                          label: Text(strings.retry),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(
-                    padding: const EdgeInsets.all(16),
+                    padding: EdgeInsets.all(tokens.space16),
                     children: [
                       _SummaryCard(order: _order!, strings: strings, isAr: isAr),
-                      const SizedBox(height: 16),
+                      SizedBox(height: tokens.space16),
                       ...((_order!['suborders'] as List<dynamic>? ?? [])
                           .whereType<Map<String, dynamic>>()
                           .map(
@@ -480,6 +536,84 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
   }
 }
 
+String _formatEgpAmount(double value) {
+  final str = value.round().toString();
+  final buffer = StringBuffer();
+  for (int i = 0; i < str.length; i++) {
+    final posFromEnd = str.length - i;
+    buffer.write(str[i]);
+    if (posFromEnd > 1 && posFromEnd % 3 == 1) {
+      buffer.write(',');
+    }
+  }
+  return buffer.toString();
+}
+
+Color _statusToneColor(String status, ShaabyatiTokens tokens) {
+  final s = status.toLowerCase();
+  if (s.contains('cancel') || s.contains('fail') || s.contains('reject')) {
+    return tokens.statusError;
+  }
+  if (s.contains('deliver') ||
+      s.contains('complet') ||
+      s.contains('confirm') ||
+      s.contains('paid')) {
+    return tokens.statusSuccess;
+  }
+  if (s.contains('disput') || s.contains('refund')) {
+    return tokens.statusInfo;
+  }
+  return tokens.brandAccentText;
+}
+
+class _StatusPill extends StatelessWidget {
+  final String label;
+  final String rawStatus;
+  final bool showDot;
+
+  const _StatusPill({
+    required this.label,
+    required this.rawStatus,
+    this.showDot = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    final tone = _statusToneColor(rawStatus, tokens);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: tone.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: tone.withValues(alpha: 0.45)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (showDot) ...[
+            Container(
+              width: 6,
+              height: 6,
+              decoration: BoxDecoration(color: tone, shape: BoxShape.circle),
+            ),
+            const SizedBox(width: 6),
+          ],
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              color: tone,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _SummaryCard extends StatelessWidget {
   final Map<String, dynamic> order;
   final AppStrings strings;
@@ -491,92 +625,181 @@ class _SummaryCard extends StatelessWidget {
     required this.isAr,
   });
 
+  String _formatPaymentMethod(String? raw, bool isAr) {
+    switch (raw) {
+      case 'cash_on_delivery':
+        return isAr ? 'الدفع عند الاستلام (COD)' : 'Cash on Delivery (COD)';
+      case 'cash_in_store':
+        return isAr ? 'الدفع عند الاستلام من المتجر' : 'Cash in Store';
+      default:
+        return (raw ?? '-').replaceAll('_', ' ');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  order['status_label'] as String? ??
-                      order['status'] as String? ??
-                      '',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.accentHover,
-                  ),
+    final tokens = context.tokens;
+    final rawStatus = order['status'] as String? ?? '';
+    final statusLabel =
+        order['status_label'] as String? ?? rawStatus;
+    final total = (order['total_amount'] as num?)?.toDouble() ?? 0;
+    final subtotal = (order['subtotal'] as num?)?.toDouble() ?? 0;
+    final shipping = (order['shipping_fee'] as num?)?.toDouble() ?? 0;
+
+    return Container(
+      padding: EdgeInsets.all(tokens.space16),
+      decoration: BoxDecoration(
+        color: tokens.surfaceElevated,
+        borderRadius: BorderRadius.circular(tokens.radiusLg),
+        border: Border.all(color: tokens.borderSubtle),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Flexible(
+                child: _StatusPill(
+                  label: statusLabel,
+                  rawStatus: rawStatus,
+                  showDot: true,
                 ),
-                Text(
-                  '${((order['total_amount'] as num?)?.toDouble() ?? 0).round()} ${strings.egpCurrency}',
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w900,
-                  ),
+              ),
+              const SizedBox(width: 8),
+              RichText(
+                text: TextSpan(
+                  children: [
+                    TextSpan(
+                      text: _formatEgpAmount(total),
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                        color: tokens.textPrimary,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    TextSpan(
+                      text: ' ${strings.egpCurrency}',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: tokens.textMuted,
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-            const Divider(height: 20),
-            _row(
-              isAr ? 'طريقة الدفع' : 'Payment Method',
-              order['payment_method']?.toString() ?? '-',
-            ),
-            _row(
-              isAr ? 'المجموع الفرعي' : 'Subtotal',
-              '${((order['subtotal'] as num?)?.toDouble() ?? 0).round()} ${strings.egpCurrency}',
-            ),
-            _row(
-              isAr ? 'رسوم الشحن' : 'Shipping',
-              '${((order['shipping_fee'] as num?)?.toDouble() ?? 0).round()} ${strings.egpCurrency}',
-            ),
-            if (order['delivery_distance_km'] != null)
-              _row(
-                isAr ? 'المسافة التقديرية' : 'Est. Delivery Distance',
-                '${(order['delivery_distance_km'] as num).toDouble().toStringAsFixed(1)} ${isAr ? 'كم' : 'km'}',
               ),
-            if (((order['gross_delivery_cost'] as num?)?.toDouble() ?? 0) > 0)
-              _row(
-                isAr ? 'التكلفة الإجمالية للتوصيل' : 'Gross Delivery Cost',
-                '${(order['gross_delivery_cost'] as num).toDouble().round()} ${strings.egpCurrency}',
-              ),
-            if (((order['subsidy_amount'] as num?)?.toDouble() ??
-                    (order['platform_delivery_subsidy'] as num?)?.toDouble() ??
-                    0) >
-                0)
-              _row(
-                () {
-                  final base = isAr ? 'دعم شعبياتي للشحن' : 'Shaabyati Subsidy';
-                  final snap = order['delivery_pricing_breakdown'] as Map<String, dynamic>?;
-                  final tierName = isAr
-                      ? (snap?['subsidy_tier_name_ar'] ?? snap?['subsidy_tier_name_en'])?.toString()
-                      : snap?['subsidy_tier_name_en']?.toString();
-                  final pct = (order['subsidy_percentage'] as num?)?.toDouble() ??
-                      (snap?['subsidy_percentage'] as num?)?.toDouble();
-                  if (tierName != null && tierName.isNotEmpty && pct != null && pct > 0) {
-                    return '$base ($tierName · ${pct.round()}%)';
-                  }
-                  return base;
-                }(),
-                '-${((order['subsidy_amount'] as num?)?.toDouble() ?? (order['platform_delivery_subsidy'] as num).toDouble()).round()} ${strings.egpCurrency}',
-              ),
-          ],
-        ),
+            ],
+          ),
+          SizedBox(height: tokens.space16),
+          _row(
+            tokens,
+            isAr ? 'طريقة الدفع' : 'Payment Method',
+            _formatPaymentMethod(order['payment_method']?.toString(), isAr),
+            leadingIcon: Icons.account_balance_wallet_outlined,
+          ),
+          _row(
+            tokens,
+            isAr ? 'المجموع الفرعي' : 'Subtotal',
+            '${_formatEgpAmount(subtotal)} ${strings.egpCurrency}',
+          ),
+          _row(
+            tokens,
+            isAr ? 'رسوم الشحن' : 'Shipping',
+            '${_formatEgpAmount(shipping)} ${strings.egpCurrency}',
+          ),
+          if (order['delivery_distance_km'] != null)
+            _row(
+              tokens,
+              isAr ? 'المسافة التقديرية' : 'Est. Delivery Distance',
+              '${(order['delivery_distance_km'] as num).toDouble().toStringAsFixed(1)} ${isAr ? 'كم' : 'km'}',
+            ),
+          if (((order['gross_delivery_cost'] as num?)?.toDouble() ?? 0) > 0)
+            _row(
+              tokens,
+              isAr ? 'التكلفة الإجمالية للتوصيل' : 'Gross Delivery Cost',
+              '${_formatEgpAmount((order['gross_delivery_cost'] as num).toDouble())} ${strings.egpCurrency}',
+            ),
+          if (((order['subsidy_amount'] as num?)?.toDouble() ??
+                  (order['platform_delivery_subsidy'] as num?)?.toDouble() ??
+                  0) >
+              0)
+            _row(
+              tokens,
+              () {
+                final base = isAr ? 'دعم شعبياتي للشحن' : 'Shaabyati Subsidy';
+                final snap =
+                    order['delivery_pricing_breakdown'] as Map<String, dynamic>?;
+                final tierName = isAr
+                    ? (snap?['subsidy_tier_name_ar'] ??
+                            snap?['subsidy_tier_name_en'])
+                        ?.toString()
+                    : snap?['subsidy_tier_name_en']?.toString();
+                final pct = (order['subsidy_percentage'] as num?)?.toDouble() ??
+                    (snap?['subsidy_percentage'] as num?)?.toDouble();
+                if (tierName != null &&
+                    tierName.isNotEmpty &&
+                    pct != null &&
+                    pct > 0) {
+                  return '$base ($tierName · ${pct.round()}%)';
+                }
+                return base;
+              }(),
+              '-${_formatEgpAmount(((order['subsidy_amount'] as num?)?.toDouble() ?? (order['platform_delivery_subsidy'] as num).toDouble()))} ${strings.egpCurrency}',
+              valueColor: tokens.statusSuccess,
+            ),
+        ],
       ),
     );
   }
 
-  Widget _row(String k, String v) {
+  Widget _row(
+    ShaabyatiTokens tokens,
+    String k,
+    String v, {
+    IconData? leadingIcon,
+    Color? valueColor,
+  }) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(k, style: const TextStyle(color: AppColors.textMutedLight)),
-          Text(v, style: const TextStyle(fontWeight: FontWeight.w600)),
+          Flexible(
+            child: Text(
+              k,
+              style: TextStyle(fontSize: 13, color: tokens.textMuted),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Flexible(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (leadingIcon != null) ...[
+                  Icon(
+                    leadingIcon,
+                    size: 15,
+                    color: tokens.brandAccentText,
+                  ),
+                  const SizedBox(width: 6),
+                ],
+                Flexible(
+                  child: Text(
+                    v,
+                    textAlign: TextAlign.end,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: valueColor ?? tokens.textPrimary,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -606,6 +829,7 @@ class _SuborderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.tokens;
     final store = suborder['store'] as Map<String, dynamic>?;
     final storeName = isAr
         ? (store?['name_ar'] as String? ?? 'متجر')
@@ -627,51 +851,74 @@ class _SuborderCard extends StatelessWidget {
     final refundRequests = (suborder['refund_requests'] as List<dynamic>? ?? [])
         .whereType<Map<String, dynamic>>()
         .toList();
+    final rawStatus = suborder['status'] as String? ?? '';
+    final statusLabel = suborder['status_label'] as String? ?? rawStatus;
+    final fulfillmentType = suborder['fulfillment_type'] as String? ?? '';
+    final isPickup = fulfillmentType == 'store_pickup' ||
+        (pickupCode != null && pickupCode.isNotEmpty);
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
+    return Container(
+      margin: EdgeInsets.only(bottom: tokens.space12),
+      padding: EdgeInsets.all(tokens.space16),
+      decoration: BoxDecoration(
+        color: tokens.surfaceElevated,
+        borderRadius: BorderRadius.circular(tokens.radiusLg),
+        border: Border.all(color: tokens.borderSubtle),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: tokens.brandAccentSoft,
+                  borderRadius: BorderRadius.circular(tokens.radiusMd),
+                  border: Border.all(
+                    color: tokens.brandAccent.withValues(alpha: 0.25),
+                  ),
+                ),
+                child: Icon(
+                  Icons.storefront_outlined,
+                  size: 20,
+                  color: tokens.brandAccentText,
+                ),
+              ),
+              SizedBox(width: tokens.space12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      storeName,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 15,
+                        color: tokens.textPrimary,
+                      ),
+                    ),
+                    if (suborder['suborder_number'] != null)
                       Text(
-                        storeName,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 15,
+                        '#${suborder['suborder_number']}',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: tokens.textMuted,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
-                      if (suborder['suborder_number'] != null)
-                        Text(
-                          '#${suborder['suborder_number']}',
-                          style: const TextStyle(
-                            fontSize: 11,
-                            color: AppColors.textMutedLight,
-                          ),
-                        ),
-                    ],
-                  ),
+                  ],
                 ),
-                Text(
-                  suborder['status_label'] as String? ??
-                      suborder['status'] as String? ??
-                      '',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.accentHover,
-                  ),
-                ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 8),
+              _StatusPill(
+                label: statusLabel,
+                rawStatus: rawStatus,
+              ),
+            ],
+          ),
             if (otp != null && otp.isNotEmpty) ...[
               const SizedBox(height: 6),
               Row(
@@ -717,7 +964,7 @@ class _SuborderCard extends StatelessWidget {
                 ),
               ),
             ],
-            const Divider(height: 18),
+            Divider(height: 24, color: tokens.borderSubtle),
             ...items.map((item) {
               final rawColor = item['selected_color'];
               String? colorLabel;
@@ -731,53 +978,60 @@ class _SuborderCard extends StatelessWidget {
                 colorLabel = rawColor.trim();
               }
               final imageUrl = item['image_url'] as String?;
+              final itemTotal = (item['total_price'] as num?)?.toDouble() ?? 0;
 
               return Padding(
-                padding: const EdgeInsets.symmetric(vertical: 5),
+                padding: const EdgeInsets.symmetric(vertical: 6),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(tokens.radiusMd),
                       child: SizedBox(
-                        width: 44,
-                        height: 44,
+                        width: 56,
+                        height: 56,
                         child: SmartNetworkImage(
                           imageUrl: imageUrl,
                           fit: BoxFit.cover,
                           fallback: Container(
-                            color: Colors.grey.withValues(alpha: 0.12),
-                            child: const Icon(
+                            color: tokens.surfaceSubtle,
+                            child: Icon(
                               Icons.inventory_2_outlined,
-                              size: 20,
-                              color: AppColors.textMutedLight,
+                              size: 22,
+                              color: tokens.textMuted,
                             ),
                           ),
                         ),
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    SizedBox(width: tokens.space12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            '${item['quantity']}x ${isAr ? (item['product_name_ar'] ?? '') : (item['product_name_en'] ?? '')}',
-                            style: const TextStyle(fontWeight: FontWeight.w600),
+                            '${item['quantity']}× ${isAr ? (item['product_name_ar'] ?? '') : (item['product_name_en'] ?? '')}',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 13.5,
+                              color: tokens.textPrimary,
+                            ),
                           ),
                           if (colorLabel != null && colorLabel.isNotEmpty)
                             Text(
                               isAr ? 'اللون: $colorLabel' : 'Color: $colorLabel',
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: AppColors.textMutedLight,
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: tokens.textMuted,
                               ),
                             ),
                           if (item['can_review'] == true)
                             TextButton.icon(
                               style: TextButton.styleFrom(
                                 padding: EdgeInsets.zero,
-                                minimumSize: const Size(0, 28),
+                                minimumSize: const Size(0, 32),
                                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                               ),
                               onPressed: () => onWriteReview(item),
@@ -785,7 +1039,7 @@ class _SuborderCard extends StatelessWidget {
                                   size: 16),
                               label: Text(
                                 isAr ? 'قيّم المنتج' : 'Write Review',
-                                style: const TextStyle(fontSize: 11.5),
+                                style: const TextStyle(fontSize: 12),
                               ),
                             ),
                         ],
@@ -793,65 +1047,36 @@ class _SuborderCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 8),
                     Text(
-                      '${((item['total_price'] as num?)?.toDouble() ?? 0).round()} ${strings.egpCurrency}',
-                      style: const TextStyle(fontWeight: FontWeight.w600),
+                      '${_formatEgpAmount(itemTotal)} ${strings.egpCurrency}',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 14,
+                        color: tokens.textPrimary,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                     ),
                   ],
                 ),
               );
             }),
             if (statusHistory.isNotEmpty) ...[
-              const Divider(height: 18),
+              Divider(height: 24, color: tokens.borderSubtle),
               Text(
                 isAr ? 'تتبع الحالة' : 'Status Timeline',
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.7,
+                  color: tokens.textMuted,
                 ),
               ),
-              const SizedBox(height: 6),
-              ...statusHistory.map((h) {
-                final toStatus = (h['to_status'] as String? ?? '')
-                    .replaceAll('_', ' ');
-                final notes = h['notes'] as String?;
-                final createdAt = h['created_at'] as String?;
-                final dateLabel = (createdAt != null && createdAt.length >= 10)
-                    ? createdAt.substring(0, 10)
-                    : '';
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 4),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Padding(
-                        padding: EdgeInsets.only(top: 5),
-                        child: Icon(
-                          Icons.circle,
-                          size: 7,
-                          color: AppColors.accentHover,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          notes != null && notes.isNotEmpty
-                              ? '$toStatus — $notes'
-                              : toStatus,
-                          style: const TextStyle(fontSize: 12),
-                        ),
-                      ),
-                      if (dateLabel.isNotEmpty)
-                        Text(
-                          dateLabel,
-                          style: const TextStyle(
-                            fontSize: 11,
-                            color: AppColors.textMutedLight,
-                          ),
-                        ),
-                    ],
-                  ),
-                );
-              }),
+              SizedBox(height: tokens.space12),
+              _StatusTimeline(
+                statusHistory: statusHistory,
+                currentStatus: rawStatus,
+                isPickup: isPickup,
+                isAr: isAr,
+              ),
             ],
             if (refundRequests.isNotEmpty) ...[
               const Divider(height: 18),
@@ -1061,33 +1286,314 @@ class _SuborderCard extends StatelessWidget {
             if (canCancel ||
                 canRefund ||
                 (suborder['status'] == 'pending' && activeNeg == null)) ...[
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
+              SizedBox(height: tokens.space16),
+              Row(
                 children: [
                   if (suborder['status'] == 'pending' && activeNeg == null)
-                    OutlinedButton.icon(
-                      onPressed: onMessageStore,
-                      icon: const Icon(Icons.forum_outlined, size: 16),
-                      label: Text(isAr ? 'تفاوض على السعر' : 'Negotiate Price'),
+                    Expanded(
+                      child: ShaabyatiPressable(
+                        key: ValueKey<String>(
+                            'suborder-negotiate-${suborder['id']}'),
+                        minTouchTarget: true,
+                        borderRadius: BorderRadius.circular(tokens.radiusMd),
+                        onPressed: onMessageStore,
+                        child: Container(
+                          height: 48,
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          decoration: BoxDecoration(
+                            color: tokens.brandAccent.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(tokens.radiusMd),
+                            border: Border.all(
+                              color: tokens.brandAccent.withValues(alpha: 0.7),
+                              width: 1.2,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.chat_bubble_outline_rounded,
+                                size: 17,
+                                color: tokens.brandAccentText,
+                              ),
+                              const SizedBox(width: 8),
+                              Flexible(
+                                child: Text(
+                                  isAr ? 'تفاوض على السعر' : 'Negotiate Price',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: tokens.brandAccentText,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                     ),
+                  if (suborder['status'] == 'pending' &&
+                      activeNeg == null &&
+                      canCancel)
+                    SizedBox(width: tokens.space12),
                   if (canCancel)
-                    OutlinedButton(
+                    ShaabyatiPressable(
+                      key: ValueKey<String>('suborder-cancel-${suborder['id']}'),
+                      minTouchTarget: true,
+                      borderRadius: BorderRadius.circular(tokens.radiusMd),
                       onPressed: onCancel,
-                      child: Text(isAr ? 'إلغاء الشحنة' : 'Cancel'),
+                      child: Container(
+                        height: 48,
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        decoration: BoxDecoration(
+                          color: tokens.statusError.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(tokens.radiusMd),
+                          border: Border.all(
+                            color: tokens.statusError.withValues(alpha: 0.35),
+                          ),
+                        ),
+                        child: Center(
+                          child: Text(
+                            isAr ? 'إلغاء الشحنة' : 'Cancel',
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              color: tokens.statusError,
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
-                  if (canRefund)
-                    OutlinedButton(
-                      onPressed: onRefund,
-                      child: Text(isAr ? 'طلب إرجاع' : 'Request Refund'),
+                  if (canRefund) ...[
+                    if (canCancel ||
+                        (suborder['status'] == 'pending' && activeNeg == null))
+                      SizedBox(width: tokens.space12),
+                    Expanded(
+                      child: OutlinedButton(
+                        key: ValueKey<String>(
+                            'suborder-refund-${suborder['id']}'),
+                        onPressed: onRefund,
+                        child: Text(isAr ? 'طلب إرجاع' : 'Request Refund'),
+                      ),
                     ),
+                  ],
                 ],
               ),
             ],
           ],
         ),
-      ),
+    );
+  }
+}
+
+class _TimelineStep {
+  final String title;
+  final String? date;
+  final bool completed;
+  final bool active;
+
+  const _TimelineStep({
+    required this.title,
+    this.date,
+    this.completed = false,
+    this.active = false,
+  });
+}
+
+class _StatusTimeline extends StatelessWidget {
+  final List<Map<String, dynamic>> statusHistory;
+  final String currentStatus;
+  final bool isPickup;
+  final bool isAr;
+
+  const _StatusTimeline({
+    required this.statusHistory,
+    required this.currentStatus,
+    required this.isPickup,
+    required this.isAr,
+  });
+
+  List<_TimelineStep> _buildSteps() {
+    final steps = <_TimelineStep>[];
+    for (final h in statusHistory) {
+      final raw = (h['to_status'] as String? ?? '').replaceAll('_', ' ');
+      final notes = h['notes'] as String?;
+      final createdAt = h['created_at'] as String?;
+      final dateLabel = (createdAt != null && createdAt.length >= 10)
+          ? createdAt.substring(0, 10)
+          : null;
+      steps.add(
+        _TimelineStep(
+          title: notes != null && notes.isNotEmpty ? '$raw — $notes' : raw,
+          date: dateLabel,
+          completed: true,
+        ),
+      );
+    }
+
+    final s = currentStatus.toLowerCase();
+    if (s == 'pending') {
+      steps.add(
+        _TimelineStep(
+          title: isAr
+              ? 'في انتظار تأكيد التاجر'
+              : 'Awaiting Merchant Confirmation',
+          active: true,
+        ),
+      );
+      steps.add(
+        _TimelineStep(
+          title: isPickup
+              ? (isAr ? 'جاهز للاستلام من المتجر' : 'Ready for Store Pickup')
+              : (isAr
+                  ? 'استلام المندوب والشحن'
+                  : 'Courier Pickup & Dispatch'),
+        ),
+      );
+      steps.add(
+        _TimelineStep(
+          title: isAr ? 'تم التوصيل' : 'Delivered',
+        ),
+      );
+    } else if (s == 'confirmed' || s == 'preparing') {
+      steps.add(
+        _TimelineStep(
+          title: isPickup
+              ? (isAr ? 'جاهز للاستلام من المتجر' : 'Ready for Store Pickup')
+              : (isAr
+                  ? 'استلام المندوب والشحن'
+                  : 'Courier Pickup & Dispatch'),
+          active: true,
+        ),
+      );
+      steps.add(
+        _TimelineStep(title: isAr ? 'تم التوصيل' : 'Delivered'),
+      );
+    } else if (s == 'shipped' || s == 'out_for_delivery') {
+      steps.add(
+        _TimelineStep(
+          title: isAr ? 'تم التوصيل' : 'Delivered',
+          active: true,
+        ),
+      );
+    }
+    return steps;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    final steps = _buildSteps();
+
+    return Column(
+      children: List.generate(steps.length, (i) {
+        final step = steps[i];
+        final isLast = i == steps.length - 1;
+        final lineColor = step.completed
+            ? tokens.brandAccent
+            : tokens.borderSubtle;
+
+        return IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                width: 24,
+                child: Column(
+                  children: [
+                    if (step.completed)
+                      Container(
+                        width: 18,
+                        height: 18,
+                        decoration: BoxDecoration(
+                          color: tokens.brandAccent,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.check_rounded,
+                          size: 12,
+                          color: tokens.brandPrimary,
+                        ),
+                      )
+                    else if (step.active)
+                      Container(
+                        width: 18,
+                        height: 18,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: tokens.brandAccent,
+                            width: 2.5,
+                          ),
+                        ),
+                      )
+                    else
+                      Container(
+                        width: 18,
+                        height: 18,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: tokens.borderSubtle,
+                            width: 1.5,
+                          ),
+                        ),
+                      ),
+                    if (!isLast)
+                      Expanded(
+                        child: Container(
+                          width: 2,
+                          margin: const EdgeInsets.symmetric(vertical: 3),
+                          color: lineColor,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Padding(
+                  padding: EdgeInsets.only(bottom: isLast ? 0 : 14),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          step.title,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: (step.completed || step.active)
+                                ? FontWeight.w700
+                                : FontWeight.w500,
+                            color: step.active
+                                ? tokens.brandAccentText
+                                : (step.completed
+                                    ? tokens.textPrimary
+                                    : tokens.textMuted),
+                          ),
+                        ),
+                      ),
+                      if (step.date != null) ...[
+                        const SizedBox(width: 8),
+                        Text(
+                          step.date!,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: tokens.textMuted,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      }),
     );
   }
 }

@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/localization/app_strings.dart';
 import '../../../core/localization/locale_provider.dart';
+import '../../../core/theme/shaabyati_tokens.dart';
+import '../../../core/widgets/shaabyati_toast.dart';
 import '../../cart/providers/cart_provider.dart';
 import '../models/home_models.dart';
 import '../providers/home_provider.dart';
@@ -11,7 +13,6 @@ import '../widgets/commercial_districts_section.dart';
 import '../widgets/compare_offers_section.dart';
 import '../widgets/home_empty_state.dart';
 import '../widgets/home_header.dart';
-import '../widgets/home_search_bar.dart';
 import '../widgets/home_sheets.dart';
 import '../widgets/home_skeleton.dart';
 import '../widgets/nearby_stores_section.dart';
@@ -19,47 +20,90 @@ import '../widgets/product_card.dart';
 import '../widgets/promo_banner_carousel.dart';
 import '../widgets/section_header.dart';
 
-class CustomerHomeScreen extends ConsumerWidget {
+class CustomerHomeScreen extends ConsumerStatefulWidget {
   const CustomerHomeScreen({super.key});
 
-  void _showSnack(BuildContext context, String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          behavior: SnackBarBehavior.floating,
-          duration: const Duration(seconds: 2),
-        ),
-      );
+  @override
+  ConsumerState<CustomerHomeScreen> createState() => _CustomerHomeScreenState();
+}
+
+class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
+  final ScrollController _scrollController = ScrollController();
+  bool _isScrolled = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  void dispose() {
+    _scrollController
+      ..removeListener(_onScroll)
+      ..dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final bool scrolled = _scrollController.offset > 8.0;
+    if (scrolled != _isScrolled) {
+      setState(() => _isScrolled = scrolled);
+    }
+  }
+
+  void _showSnack(BuildContext context, String message) {
+    ShaabyatiToast.show(
+      context,
+      message: message,
+      duration: const Duration(seconds: 2),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final locale = ref.watch(localeProvider);
     final isAr = locale.languageCode == 'ar';
     final strings = AppStrings(isAr);
+    final tokens = context.tokens;
     final feedAsync = ref.watch(homeFeedProvider);
-    final selectedLocation = ref.watch(selectedLocationProvider);
     final unreadCount = ref.watch(unreadNotificationsCountProvider);
-    final cartCount = ref.watch(cartCountProvider);
     final wishlistIds = ref.watch(wishlistIdsProvider);
+    final bool disableAnimations = MediaQuery.disableAnimationsOf(context);
 
-    return SafeArea(
-      bottom: false,
+    return ColoredBox(
+      color: tokens.surfaceCanvas,
       child: Column(
         children: [
-          // A. Header and Location
-          HomeHeader(
-            strings: strings,
-            isAr: isAr,
-            selectedLocation: selectedLocation,
-            unreadNotifications: unreadCount,
-            cartCount: cartCount,
-            onLocationTap: () => context.push('/addresses'),
-            onNotificationTap: () => context.push('/notifications'),
-            onCartTap: () =>
-                ref.read(activeNavIndexProvider.notifier).state = 2,
+          AnimatedContainer(
+            duration: disableAnimations ? Duration.zero : tokens.durationStandard,
+            curve: Curves.easeOutCubic,
+            color: _isScrolled ? tokens.surfaceElevated : tokens.surfaceCanvas,
+            child: SafeArea(
+              bottom: false,
+              child: HomeHeader(
+                strings: strings,
+                isAr: isAr,
+                unreadNotifications: unreadCount,
+                isScrolled: _isScrolled,
+                onNotificationTap: () => context.push('/notifications'),
+                onSearchSubmitted: (query) {
+                  if (query.isEmpty) {
+                    context.push('/search');
+                  } else {
+                    context.push(
+                      Uri(
+                        path: '/search',
+                        queryParameters: {'q': query},
+                      ).toString(),
+                    );
+                  }
+                },
+                onBarcodeTap: () =>
+                    _showSnack(context, strings.barcodeScanNotice),
+              ),
+            ),
           ),
 
           // Scrollable Feed Body
@@ -81,15 +125,9 @@ class CustomerHomeScreen extends ConsumerWidget {
                 return RefreshIndicator(
                   onRefresh: () => ref.refresh(homeFeedProvider.future),
                   child: ListView(
-                    padding: const EdgeInsets.only(bottom: 28),
+                    controller: _scrollController,
+                    padding: const EdgeInsets.only(top: 6, bottom: 28),
                     children: [
-                      // B. Search Bar
-                      HomeSearchBar(
-                        strings: strings,
-                        onTap: () => context.push('/search'),
-                        onBarcodeTap: () =>
-                            _showSnack(context, strings.barcodeScanNotice),
-                      ),
 
                       // C. Promotional Banner / Hero Carousel
                       if (feed.banners.isNotEmpty) ...[
@@ -152,7 +190,7 @@ class CustomerHomeScreen extends ConsumerWidget {
                         SectionHeader(
                           title: strings.todaysBestDealsTitle,
                           actionLabel: strings.viewAll,
-                          onActionTap: () {},
+                          onActionTap: () => context.push('/search'),
                         ),
                         SizedBox(
                           height: 274,
@@ -186,7 +224,7 @@ class CustomerHomeScreen extends ConsumerWidget {
                         SectionHeader(
                           title: strings.popularProductsTitle,
                           actionLabel: strings.viewAll,
-                          onActionTap: () {},
+                          onActionTap: () => context.push('/search'),
                         ),
                         _ProductGrid(
                           products: feed.popularProducts,

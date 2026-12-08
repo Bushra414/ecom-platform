@@ -3,8 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/localization/app_strings.dart';
 import '../../../core/localization/locale_provider.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/shaabyati_tokens.dart';
 import '../../../core/widgets/shaabyati_loader.dart';
+import '../../../core/widgets/shaabyati_pressable.dart';
 import '../../home/widgets/home_empty_state.dart';
 import '../models/category_models.dart';
 import '../providers/category_provider.dart';
@@ -31,27 +32,29 @@ class CategoriesScreen extends ConsumerWidget {
         ref.watch(categorySearchQueryProvider).trim().toLowerCase();
     final selectedRootId = ref.watch(selectedRootCategoryIdProvider);
 
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor =
-        isDark ? AppColors.backgroundDark : AppColors.backgroundLight;
-    final surfaceColor = isDark ? AppColors.surfaceDark : Colors.white;
-    final cardColor = isDark ? AppColors.cardDark : AppColors.neutralSubtle;
-    final borderColor = isDark ? AppColors.borderDark : AppColors.borderLight;
-    final titleColor = isDark ? AppColors.textDark : AppColors.primary;
-    final mutedColor =
-        isDark ? AppColors.textMutedDark : AppColors.textMutedLight;
+    final tokens = context.tokens;
+    final bgColor = tokens.surfaceCanvas;
+    final surfaceColor = tokens.surfaceElevated;
+    final borderColor = tokens.borderSubtle;
+    final titleColor = tokens.textPrimary;
+    final mutedColor = tokens.textMuted;
 
-    return Scaffold(
-      backgroundColor: bgColor,
-      body: SafeArea(
+    return Material(
+      color: bgColor,
+      child: SafeArea(
         bottom: false,
         child: Column(
           children: [
             // Top Pill Search Bar
-            Container(
-              color: surfaceColor,
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                tokens.space16,
+                tokens.space12,
+                tokens.space16,
+                tokens.space8,
+              ),
               child: TextField(
+                key: const ValueKey<String>('categories-search-input'),
                 onChanged: (val) =>
                     ref.read(categorySearchQueryProvider.notifier).state = val,
                 decoration: InputDecoration(
@@ -63,19 +66,23 @@ class CategoriesScreen extends ConsumerWidget {
                     color: mutedColor,
                   ),
                   filled: true,
-                  fillColor: isDark ? AppColors.cardDark : Colors.white,
+                  fillColor: surfaceColor,
                   isDense: true,
                   contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 14,
+                    horizontal: 16,
                     vertical: 12,
                   ),
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(999),
                     borderSide: BorderSide(color: borderColor),
                   ),
                   enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(999),
                     borderSide: BorderSide(color: borderColor),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(999),
+                    borderSide: BorderSide(color: tokens.brandAccent, width: 1.5),
                   ),
                 ),
               ),
@@ -144,51 +151,42 @@ class CategoriesScreen extends ConsumerWidget {
                                 if (col > 0) const SizedBox(width: 10),
                                 Expanded(
                                   child: col < rowItems.length
-                                      ? _RootCategoryCard(
-                                          node: rowItems[col],
-                                          label: _localizedName(
-                                              rowItems[col], isAr),
-                                          isSelected: activeRoot != null &&
-                                              rowItems[col].id == activeRoot.id,
-                                          isDark: isDark,
-                                          cardColor: cardColor,
-                                          borderColor: borderColor,
-                                          titleColor: titleColor,
-                                          onTap: () {
-                                            final tappedId = rowItems[col].id;
-                                            ref
-                                                .read(
-                                                  selectedRootCategoryIdProvider
-                                                      .notifier,
-                                                )
-                                                .state = activeRoot?.id ==
-                                                    tappedId
-                                                ? null
-                                                : tappedId;
-                                          },
-                                        )
-                                      : const SizedBox.shrink(),
-                                ),
+                                        ? _RootCategoryCard(
+                                            node: rowItems[col],
+                                            label: _localizedName(
+                                                rowItems[col], isAr),
+                                            isSelected: activeRoot != null &&
+                                                rowItems[col].id ==
+                                                    activeRoot.id,
+                                            onTap: () {
+                                              final tappedId = rowItems[col].id;
+                                              ref
+                                                  .read(
+                                                    selectedRootCategoryIdProvider
+                                                        .notifier,
+                                                  )
+                                                  .state = activeRoot?.id ==
+                                                      tappedId
+                                                  ? null
+                                                  : tappedId;
+                                            },
+                                          )
+                                        : const SizedBox.shrink(),
+                                  ),
+                                ],
                               ],
-                            ],
-                          ),
-
-                          // Inline Expanded Subcategories + "View All" under the active row
-                          if (rowContainsActive) ...[
-                            const SizedBox(height: 12),
-                            _ExpandedSubcategoryList(
-                              root: activeRoot,
-                              isAr: isAr,
-                              strings: strings,
-                              isDark: isDark,
-                              surfaceColor: surfaceColor,
-                              cardColor: cardColor,
-                              borderColor: borderColor,
-                              titleColor: titleColor,
-                              mutedColor: mutedColor,
-                              localizedName: _localizedName,
                             ),
-                          ],
+
+                            // Inline Expanded Subcategories + "View All" under the active row
+                            if (rowContainsActive) ...[
+                              const SizedBox(height: 12),
+                              _ExpandedSubcategoryList(
+                                root: activeRoot,
+                                isAr: isAr,
+                                strings: strings,
+                                localizedName: _localizedName,
+                              ),
+                            ],
                           const SizedBox(height: 16),
                         ],
                       );
@@ -208,78 +206,86 @@ class _RootCategoryCard extends StatelessWidget {
   final CategoryNode node;
   final String label;
   final bool isSelected;
-  final bool isDark;
-  final Color cardColor;
-  final Color borderColor;
-  final Color titleColor;
   final VoidCallback onTap;
 
   const _RootCategoryCard({
     required this.node,
     required this.label,
     required this.isSelected,
-    required this.isDark,
-    required this.cardColor,
-    required this.borderColor,
-    required this.titleColor,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            AspectRatio(
-              aspectRatio: 0.92,
-              child: Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? (isDark
-                          ? AppColors.secondary
-                          : AppColors.accentSoft.withValues(alpha: 0.55))
-                      : cardColor,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: isSelected ? AppColors.accent : borderColor,
-                    width: isSelected ? 1.8 : 1,
-                  ),
+    final tokens = context.tokens;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+
+    return ShaabyatiPressable(
+      key: ValueKey<String>('category-root-${node.slug}'),
+      semanticLabel: label,
+      selected: isSelected,
+      excludeChildSemantics: true,
+      borderRadius: BorderRadius.circular(tokens.radiusLg),
+      onPressed: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AspectRatio(
+            aspectRatio: 1.0,
+            child: AnimatedContainer(
+              duration:
+                  reduceMotion ? Duration.zero : tokens.durationStandard,
+              decoration: BoxDecoration(
+                color: tokens.surfaceElevated,
+                borderRadius: BorderRadius.circular(tokens.radiusLg),
+                border: Border.all(
+                  color: isSelected ? tokens.brandAccent : tokens.borderSubtle,
+                  width: isSelected ? 1.6 : 1,
                 ),
-                child: Center(
-                  child: CategoryImageView(
-                    imageUrl: node.imageUrl,
-                    fallbackIcon: resolveCategoryIcon(node.iconKey),
-                    size: 62,
-                    iconSize: 34,
-                    iconColor: isSelected
-                        ? AppColors.accentHover
-                        : (isDark ? AppColors.accent : AppColors.primary),
-                    borderRadius: BorderRadius.circular(10),
+              ),
+              child: Center(
+                child: Container(
+                  width: 46,
+                  height: 46,
+                  padding: node.imageUrl != null
+                      ? const EdgeInsets.all(6)
+                      : EdgeInsets.zero,
+                  decoration: BoxDecoration(
+                    color: isSelected
+                        ? tokens.brandAccentSoft
+                        : tokens.surfaceSubtle,
+                    borderRadius: BorderRadius.circular(tokens.radiusMd),
+                  ),
+                  child: Center(
+                    child: CategoryImageView(
+                      imageUrl: node.imageUrl,
+                      fallbackIcon: resolveCategoryIcon(node.iconKey),
+                      size: 32,
+                      iconSize: 22,
+                      iconColor: isSelected
+                          ? tokens.brandAccentText
+                          : tokens.textPrimary,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
                   ),
                 ),
               ),
             ),
-            const SizedBox(height: 6),
-            Text(
-              label,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                color: isSelected
-                    ? (isDark ? AppColors.accent : AppColors.primary)
-                    : titleColor,
-                height: 1.2,
-              ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            label,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+              color: isSelected ? tokens.brandAccentText : tokens.textPrimary,
+              height: 1.2,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -289,45 +295,49 @@ class _ExpandedSubcategoryList extends StatelessWidget {
   final CategoryNode root;
   final bool isAr;
   final AppStrings strings;
-  final bool isDark;
-  final Color surfaceColor;
-  final Color cardColor;
-  final Color borderColor;
-  final Color titleColor;
-  final Color mutedColor;
   final String Function(CategoryNode, bool) localizedName;
 
   const _ExpandedSubcategoryList({
     required this.root,
     required this.isAr,
     required this.strings,
-    required this.isDark,
-    required this.surfaceColor,
-    required this.cardColor,
-    required this.borderColor,
-    required this.titleColor,
-    required this.mutedColor,
     required this.localizedName,
   });
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.tokens;
     final hasMoreThanFour = root.children.length > 4;
     final previewSubs =
         hasMoreThanFour ? root.children.take(3).toList() : root.children;
 
-    return Column(
-      children: [
-        for (final sub in previewSubs) ...[
-          Material(
-            color: surfaceColor,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-              side: BorderSide(color: borderColor),
+    return Container(
+      decoration: BoxDecoration(
+        color: tokens.surfaceElevated,
+        borderRadius: BorderRadius.circular(tokens.radiusLg),
+        border: Border.all(color: tokens.borderSubtle),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          Container(
+            height: 2,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  tokens.brandAccent.withValues(alpha: 0.75),
+                  tokens.brandAccent.withValues(alpha: 0.0),
+                ],
+              ),
             ),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
+          ),
+          for (var i = 0; i < previewSubs.length; i++) ...[
+            if (i > 0) Divider(height: 1, color: tokens.borderSubtle),
+            _SubcategoryRow(
+              sub: previewSubs[i],
+              label: localizedName(previewSubs[i], isAr),
               onTap: () {
+                final sub = previewSubs[i];
                 if (sub.children.isNotEmpty) {
                   context.push('/categories/${sub.slug}?id=${sub.id}',
                       extra: sub);
@@ -338,107 +348,131 @@ class _ExpandedSubcategoryList extends StatelessWidget {
                   );
                 }
               },
+            ),
+          ],
+
+          // View All row -> Navigates to MainCategoryScreen (only when > 4 subcategories)
+          if (hasMoreThanFour) ...[
+            if (previewSubs.isNotEmpty)
+              Divider(height: 1, color: tokens.borderSubtle),
+            ShaabyatiPressable(
+              key: ValueKey<String>('category-view-all-${root.slug}'),
+              semanticLabel: strings.allInCategory,
+              excludeChildSemantics: true,
+              onPressed: () => context.push(
+                '/categories/${root.slug}?id=${root.id}',
+                extra: root,
+              ),
               child: Padding(
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 child: Row(
                   children: [
                     Container(
-                      width: 44,
-                      height: 44,
-                      padding: const EdgeInsets.all(4),
+                      width: 36,
+                      height: 36,
                       decoration: BoxDecoration(
-                        color: cardColor,
+                        color: tokens.brandAccentSoft,
                         borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: tokens.brandAccent.withValues(alpha: 0.35),
+                        ),
                       ),
-                      child: CategoryImageView(
-                        imageUrl: sub.imageUrl,
-                        fallbackIcon: resolveCategoryIcon(sub.iconKey),
-                        size: 36,
-                        iconSize: 20,
-                        iconColor: AppColors.primary,
-                        borderRadius: BorderRadius.circular(6),
+                      child: Icon(
+                        Icons.menu_rounded,
+                        size: 19,
+                        color: tokens.brandAccentText,
                       ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        localizedName(sub, isAr),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                        strings.allInCategory,
                         style: TextStyle(
                           fontSize: 13.5,
-                          fontWeight: FontWeight.w700,
-                          color: titleColor,
+                          fontWeight: FontWeight.w800,
+                          color: tokens.brandAccentText,
                         ),
                       ),
                     ),
                     Icon(
                       Icons.chevron_right_rounded,
                       size: 20,
-                      color: mutedColor,
+                      color: tokens.brandAccentText,
                     ),
                   ],
                 ),
               ),
             ),
-          ),
-          const SizedBox(height: 8),
+          ],
         ],
+      ),
+    );
+  }
+}
 
-        // View All row -> Navigates to MainCategoryScreen (only when > 4 subcategories)
-        if (hasMoreThanFour)
-          Material(
-          color: isDark ? AppColors.cardDark : AppColors.neutralSubtle,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-            side: BorderSide(color: borderColor),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: () => context.push(
-              '/categories/${root.slug}?id=${root.id}',
-              extra: root,
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              child: Row(
-                children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Icon(
-                      Icons.menu_rounded,
-                      size: 22,
-                      color: isDark ? AppColors.accent : AppColors.primary,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      strings.allInCategory,
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w800,
-                        color: titleColor,
-                      ),
-                    ),
-                  ),
-                  Icon(
-                    Icons.chevron_right_rounded,
-                    size: 20,
-                    color: mutedColor,
-                  ),
-                ],
+class _SubcategoryRow extends StatelessWidget {
+  final CategoryNode sub;
+  final String label;
+  final VoidCallback onTap;
+
+  const _SubcategoryRow({
+    required this.sub,
+    required this.label,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+
+    return ShaabyatiPressable(
+      key: ValueKey<String>('category-sub-${sub.slug}'),
+      semanticLabel: label,
+      excludeChildSemantics: true,
+      onPressed: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: tokens.surfaceSubtle,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: CategoryImageView(
+                imageUrl: sub.imageUrl,
+                fallbackIcon: resolveCategoryIcon(sub.iconKey),
+                size: 28,
+                iconSize: 18,
+                iconColor: tokens.textPrimary,
+                borderRadius: BorderRadius.circular(6),
               ),
             ),
-          ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                  color: tokens.textPrimary,
+                ),
+              ),
+            ),
+            Icon(
+              Icons.chevron_right_rounded,
+              size: 20,
+              color: tokens.textMuted,
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }
@@ -498,7 +532,7 @@ class _SearchMatchesList extends StatelessWidget {
             fallbackIcon: resolveCategoryIcon(target.iconKey),
             size: 36,
             iconSize: 22,
-            iconColor: AppColors.accentHover,
+            iconColor: context.tokens.brandAccentText,
             borderRadius: BorderRadius.circular(8),
           ),
           title: Text(

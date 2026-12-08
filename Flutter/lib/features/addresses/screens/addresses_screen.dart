@@ -85,16 +85,12 @@ final addressesListProvider =
   final auth = ref.watch(authProvider);
   final isAr = ref.watch(localeProvider).languageCode == 'ar';
   if (!auth.isAuthenticated) return const [];
-  try {
-    final res = await ref.read(dioProvider).get(ApiEndpoints.addresses);
-    final raw = (res.data?['data'] as List<dynamic>?) ?? [];
-    return raw
-        .whereType<Map<String, dynamic>>()
-        .map((e) => CustomerAddressItem.fromJson(e, isAr: isAr))
-        .toList();
-  } catch (_) {
-    return const [];
-  }
+  final res = await ref.read(dioProvider).get(ApiEndpoints.addresses);
+  final raw = (res.data?['data'] as List<dynamic>?) ?? [];
+  return raw
+      .whereType<Map<String, dynamic>>()
+      .map((e) => CustomerAddressItem.fromJson(e, isAr: isAr))
+      .toList();
 });
 
 class AddressesScreen extends ConsumerStatefulWidget {
@@ -140,18 +136,24 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
     }
   }
 
-  Future<void> _setDefault(int id) async {
+  Future<void> _setDefault(int id, bool isAr) async {
     try {
       await ref.read(dioProvider).patch(ApiEndpoints.addressDefault(id));
       ref.invalidate(addressesListProvider);
-    } catch (_) {}
+    } catch (_) {
+      _showSnack(isAr
+          ? 'تعذر تعيين العنوان الافتراضي'
+          : 'Could not set default address');
+    }
   }
 
-  Future<void> _deleteAddress(int id) async {
+  Future<void> _deleteAddress(int id, bool isAr) async {
     try {
       await ref.read(dioProvider).delete(ApiEndpoints.address(id));
       ref.invalidate(addressesListProvider);
-    } catch (_) {}
+    } catch (_) {
+      _showSnack(isAr ? 'تعذر حذف العنوان' : 'Could not delete address');
+    }
   }
 
   Future<void> _copyAddress(CustomerAddressItem addr, bool isAr) async {
@@ -300,6 +302,7 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
                   ),
                   suffixIcon: _searchQuery.isNotEmpty
                       ? IconButton(
+                          tooltip: isAr ? 'مسح البحث' : 'Clear search',
                           icon: const Icon(Icons.close_rounded, size: 18),
                           onPressed: () {
                             _searchController.clear();
@@ -330,7 +333,30 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
             Expanded(
               child: addressesAsync.when(
                 loading: () => const Center(child: ShaabyatiLoader()),
-                error: (_, _) => Center(child: Text(strings.emptyFeedTitle)),
+                error: (_, _) => Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          isAr
+                              ? 'تعذر تحميل العناوين. يرجى المحاولة مرة أخرى.'
+                              : 'Could not load addresses. Please try again.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: mutedColor),
+                        ),
+                        const SizedBox(height: 12),
+                        OutlinedButton.icon(
+                          onPressed: () =>
+                              ref.invalidate(addressesListProvider),
+                          icon: const Icon(Icons.refresh_rounded, size: 18),
+                          label: Text(isAr ? 'إعادة المحاولة' : 'Retry'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
                 data: (list) {
                   final filtered = _searchQuery.isEmpty
                       ? list
@@ -495,12 +521,12 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
                                 mutedColor: mutedColor,
                                 onTap: () {
                                   if (!addr.isDefault) {
-                                    _setDefault(addr.id);
+                                    _setDefault(addr.id, isAr);
                                   }
                                 },
                                 onShareTap: () => _copyAddress(addr, isAr),
-                                onSetDefault: () => _setDefault(addr.id),
-                                onDelete: () => _deleteAddress(addr.id),
+                                onSetDefault: () => _setDefault(addr.id, isAr),
+                                onDelete: () => _deleteAddress(addr.id, isAr),
                               ),
                             ),
                           ),

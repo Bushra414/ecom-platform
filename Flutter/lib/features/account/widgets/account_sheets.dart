@@ -7,6 +7,7 @@ import '../../../core/localization/app_strings.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_response.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/shaabyati_toast.dart';
 import '../screens/edit_profile_screen.dart';
 import '../../auth/models/user_model.dart';
 import '../../auth/providers/auth_provider.dart';
@@ -122,13 +123,11 @@ class _EditProfileSheetState extends ConsumerState<_EditProfileSheet> {
       }
 
       if (!mounted) return;
-      Navigator.of(context).pop();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(widget.strings.profileUpdatedSuccess),
-          backgroundColor: AppColors.success,
-        ),
+      ShaabyatiToast.show(
+        context,
+        message: widget.strings.profileUpdatedSuccess,
       );
+      Navigator.of(context).pop();
     } on DioException catch (e) {
       final apiErr = ApiException.fromDioException(
         e,
@@ -326,13 +325,11 @@ class _ChangePasswordSheetState extends ConsumerState<_ChangePasswordSheet> {
       );
 
       if (!mounted) return;
-      Navigator.of(context).pop();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(widget.strings.passwordUpdatedSuccess),
-          backgroundColor: AppColors.success,
-        ),
+      ShaabyatiToast.show(
+        context,
+        message: widget.strings.passwordUpdatedSuccess,
       );
+      Navigator.of(context).pop();
     } on DioException catch (e) {
       final apiErr = ApiException.fromDioException(
         e,

@@ -1,7 +1,8 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../widgets/shaabyati_loader.dart';
 import 'app_colors.dart';
+import 'shaabyati_tokens.dart';
 
 class AppTheme {
   static ThemeData get darkTheme {
@@ -10,10 +11,15 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
+      splashFactory: NoSplash.splashFactory,
+      highlightColor: Colors.transparent,
+      splashColor: Colors.transparent,
+      hoverColor: Colors.transparent,
+      extensions: const <ThemeExtension<dynamic>>[ShaabyatiTokens.dark],
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
-          TargetPlatform.android: ShaabyatiPageTransitionsBuilder(),
-          TargetPlatform.iOS: ShaabyatiPageTransitionsBuilder(),
+          TargetPlatform.android: FadeUpwardsPageTransitionsBuilder(),
+          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
         },
       ),
       scaffoldBackgroundColor: AppColors.backgroundDark,
@@ -87,11 +93,13 @@ class AppTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
+          foregroundColor: AppColors.accentTextLight,
           minimumSize: const Size(48, 48),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.accentTextLight,
           minimumSize: const Size(48, 48),
         ),
       ),
@@ -111,10 +119,15 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
+      splashFactory: NoSplash.splashFactory,
+      highlightColor: Colors.transparent,
+      splashColor: Colors.transparent,
+      hoverColor: Colors.transparent,
+      extensions: const <ThemeExtension<dynamic>>[ShaabyatiTokens.light],
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
-          TargetPlatform.android: ShaabyatiPageTransitionsBuilder(),
-          TargetPlatform.iOS: ShaabyatiPageTransitionsBuilder(),
+          TargetPlatform.android: FadeUpwardsPageTransitionsBuilder(),
+          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
         },
       ),
       scaffoldBackgroundColor: AppColors.backgroundLight,
@@ -188,20 +201,66 @@ class AppTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
+          foregroundColor: AppColors.accentTextLight,
           minimumSize: const Size(48, 48),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.accentTextLight,
           minimumSize: const Size(48, 48),
         ),
       ),
       bottomNavigationBarTheme: const BottomNavigationBarThemeData(
         backgroundColor: AppColors.surfaceLight,
-        selectedItemColor: AppColors.accent,
+        selectedItemColor: AppColors.accentTextLight,
         unselectedItemColor: AppColors.textMutedLight,
         type: BottomNavigationBarType.fixed,
         elevation: 8,
+      ),
+    );
+  }
+
+  static ThemeData get highContrastLightTheme {
+    final base = lightTheme;
+    return base.copyWith(
+      extensions: const <ThemeExtension<dynamic>>[
+        ShaabyatiTokens.highContrastLight,
+      ],
+      colorScheme: base.colorScheme.copyWith(
+        primary: AppColors.primary,
+        onPrimary: Colors.white,
+        onSurface: Colors.black,
+      ),
+      cardTheme: CardThemeData(
+        color: Colors.white,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: Colors.black, width: 1.5),
+        ),
+      ),
+    );
+  }
+
+  static ThemeData get highContrastDarkTheme {
+    final base = darkTheme;
+    return base.copyWith(
+      extensions: const <ThemeExtension<dynamic>>[
+        ShaabyatiTokens.highContrastDark,
+      ],
+      scaffoldBackgroundColor: Colors.black,
+      colorScheme: base.colorScheme.copyWith(
+        surface: Colors.black,
+        onSurface: Colors.white,
+      ),
+      cardTheme: CardThemeData(
+        color: AppColors.surfaceDark,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: Colors.white, width: 1.5),
+        ),
       ),
     );
   }

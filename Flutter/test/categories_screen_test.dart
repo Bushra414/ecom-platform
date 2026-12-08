@@ -336,10 +336,23 @@ void main() {
     expect(find.text('Electronics & Smart Devices'), findsWidgets);
     expect(find.text('Mobiles'), findsOneWidget);
     expect(find.text('Headphones'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Best Selling Mobiles'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
     expect(find.text('Best Selling Mobiles'), findsOneWidget);
     expect(find.text('iPhone 15 Pro'), findsOneWidget);
     expect(recordedQueries.any((q) => q.categoryId == 3), isFalse);
     expect(recordedQueries.any((q) => q.categoryId == 31), isTrue);
+
+    await tester.scrollUntilVisible(
+      find.text('Mobiles'),
+      -200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
 
     // Tap Mobiles -> opens CategoryProductsScreen and queries ONLY subcategory id 31
     await tester.tap(find.text('Mobiles'));
@@ -350,7 +363,9 @@ void main() {
     expect(find.text('1 products'), findsOneWidget);
 
     // Back navigation restores MainCategoryScreen
-    await tester.tap(find.byType(BackButton));
+    await tester.tap(
+      find.byKey(const ValueKey<String>('subcategory-back-btn')),
+    );
     await tester.pumpAndSettle();
     expect(find.byType(MainCategoryScreen), findsOneWidget);
     expect(find.text('Mobiles'), findsOneWidget);

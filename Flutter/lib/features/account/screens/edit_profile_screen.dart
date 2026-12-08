@@ -8,6 +8,7 @@ import '../../../core/localization/locale_provider.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_response.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/shaabyati_toast.dart';
 import '../../auth/models/user_model.dart';
 import '../../auth/providers/auth_provider.dart';
 
@@ -287,13 +288,11 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       await ref.read(authProvider.notifier).updateUser(updatedUser);
 
       if (!mounted) return;
-      Navigator.of(context).pop();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(AppStrings(isAr).profileUpdatedSuccess),
-          behavior: SnackBarBehavior.floating,
-        ),
+      ShaabyatiToast.show(
+        context,
+        message: AppStrings(isAr).profileUpdatedSuccess,
       );
+      Navigator.of(context).pop();
     } on DioException catch (e) {
       final err = ApiException.fromDioException(e, isArabic: isAr);
       setState(() {

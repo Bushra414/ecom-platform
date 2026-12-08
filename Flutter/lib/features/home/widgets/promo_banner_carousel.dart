@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/shaabyati_tokens.dart';
+import '../../../core/widgets/shaabyati_pressable.dart';
 import '../models/home_models.dart';
 
 class PromoBannerCarousel extends StatefulWidget {
@@ -52,21 +54,20 @@ class _PromoBannerCarouselState extends State<PromoBannerCarousel> {
 
               return Padding(
                 padding: const EdgeInsetsDirectional.only(end: 10),
-                child: Semantics(
-                  button: true,
-                  label: '$title. $subtitle. $cta',
-                  excludeSemantics: true,
-                  child: InkWell(
-                    onTap: () => widget.onBannerTap(banner),
-                    borderRadius: BorderRadius.circular(16),
+                child: ShaabyatiPressable(
+                  semanticLabel: '$title. $subtitle. $cta',
+                  excludeChildSemantics: true,
+                  borderRadius: BorderRadius.circular(20),
+                  pressScale: 0.985,
+                  onPressed: () => widget.onBannerTap(banner),
                   child: Container(
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(20),
                       color: isAlternate
                           ? AppColors.secondary
                           : AppColors.primary,
                       border: Border.all(
-                        color: AppColors.primary.withValues(alpha: 0.12),
+                        color: context.tokens.borderSubtle.withValues(alpha: 0.5),
                       ),
                     ),
                     clipBehavior: Clip.antiAlias,
@@ -108,12 +109,12 @@ class _PromoBannerCarouselState extends State<PromoBannerCarousel> {
                                   .isNotEmpty)
                                 Container(
                                   padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 3,
+                                    horizontal: 10,
+                                    vertical: 4,
                                   ),
                                   decoration: BoxDecoration(
                                     color: AppColors.accent,
-                                    borderRadius: BorderRadius.circular(6),
+                                    borderRadius: BorderRadius.circular(999),
                                   ),
                                   child: Text(
                                     widget.isAr ? banner.tagAr : banner.tagEn,
@@ -178,13 +179,12 @@ class _PromoBannerCarouselState extends State<PromoBannerCarousel> {
                     ),
                   ),
                 ),
-                ),
               );
             },
           ),
         ),
         if (widget.banners.length > 1) ...[
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           Semantics(
             label: widget.isAr
                 ? 'شريحة ${_activeIndex + 1} من ${widget.banners.length}'
@@ -194,15 +194,18 @@ class _PromoBannerCarouselState extends State<PromoBannerCarousel> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: List.generate(widget.banners.length, (i) {
                 final isSelected = i == _activeIndex;
+                final reduceMotion = MediaQuery.disableAnimationsOf(context);
                 return AnimatedContainer(
-                  duration: const Duration(milliseconds: 220),
+                  duration: reduceMotion
+                      ? Duration.zero
+                      : context.tokens.durationStandard,
                   margin: const EdgeInsets.symmetric(horizontal: 3),
-                  width: isSelected ? 18 : 6,
+                  width: isSelected ? 20 : 6,
                   height: 6,
                   decoration: BoxDecoration(
                     color: isSelected
-                        ? AppColors.accent
-                        : AppColors.textMutedLight.withValues(alpha: 0.3),
+                        ? context.tokens.brandAccent
+                        : context.tokens.textMuted.withValues(alpha: 0.3),
                     borderRadius: BorderRadius.circular(3),
                   ),
                 );

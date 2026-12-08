@@ -84,6 +84,7 @@ Route::prefix('v1')->group(function (): void {
             Route::get('/notifications', [CustomerNotificationController::class, 'index'])->name('notifications.index');
             Route::patch('/notifications/{notification}/read', [CustomerNotificationController::class, 'markRead'])->name('notifications.read');
             Route::post('/notifications/read-all', [CustomerNotificationController::class, 'markAllRead'])->name('notifications.read-all');
+            Route::delete('/notifications', [CustomerNotificationController::class, 'clearAll'])->name('notifications.clear');
 
             Route::get('/negotiations', [CustomerNegotiationController::class, 'index'])->name('negotiations.index');
             Route::post('/negotiations', [CustomerNegotiationController::class, 'store'])->name('negotiations.store');
