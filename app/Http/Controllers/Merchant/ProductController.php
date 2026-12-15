@@ -1018,4 +1018,31 @@ class ProductController extends Controller
 
         return [$colors, $totalStock];
     }
+
+    /**
+     * Soft-delete a merchant product listing from the web workspace.
+     */
+    public function destroy(Request $request, Listing $listing): RedirectResponse
+    {
+        $merchant = $this->getMerchant($request);
+
+        if (! $merchant || $listing->merchant_id !== $merchant->id) {
+            abort(403, 'Unauthorized product access.');
+        }
+
+        DB::transaction(function () use ($listing): void {
+            $listing->update([
+                'status' => ListingStatus::Paused,
+                'visibility' => ListingVisibility::Hidden,
+            ]);
+            $listing->discounts()->detach();
+            $listing->delete();
+        });
+
+        $message = app()->getLocale() === 'ar'
+            ? 'تم حذف المنتج من المتجر بنجاح.'
+            : 'Product listing deleted successfully.';
+
+        return redirect()->back()->with('success', $message);
+    }
 }

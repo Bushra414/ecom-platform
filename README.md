@@ -6,8 +6,8 @@
 
 ## Current Project Status (Verified Dec 2026)
 
-- **Codebase State:** Commit `d564293` · Laravel 13 Backend + Flutter Customer Mobile App (`Flutter/`)
-- **Framework Stack:** Laravel `^13.17` (PHP `^8.3` / 8.4), MySQL 8 (prod) & SQLite `:memory:` (tests), Blade + Tailwind CSS `^4.0` + Vite `^8.0` + Alpine/Vanilla JS, Laravel Sanctum `^4.3`, Spatie Permission `^8.3`, Mcamara LaravelLocalization `^2.4`, Flutter (`flutter_riverpod`, `go_router`, `dio`, `firebase_messaging`)
+- **Codebase State:** Laravel 13 Backend + Flutter Customer App (`Flutter/`) + Flutter Merchant App (`FlutterMerchant/`)
+- **Framework Stack:** Laravel `^13.17` (PHP `^8.3` / 8.4), MySQL 8 (prod) & SQLite `:memory:` (tests), Blade + Tailwind CSS `^4.0` + Vite `^8.0` + Alpine/Vanilla JS, Laravel Sanctum `^4.3`, Laravel Reverb WebSockets, Spatie Permission `^8.3`, Mcamara LaravelLocalization `^2.4`, Flutter (`flutter_riverpod`, `go_router`, `dio`, `firebase_messaging`)
 - **Database Schema:** `18` consolidated migration files (`73` tables across Identity/OTP/Devices, Commercial Districts, Taxonomy/Attributes, Canonical Catalog, Multi-Store, Orders/Commission Ledger, Cart/Wishlist/Reviews, and Open Delivery Operations)
 - **Routing Surface:** `486` total registered routes (`418` web/portal routes across EN default & `/ar` mirrors + `68` REST API v1 endpoints)
 - **Automated Test Suite:** `425` PHPUnit tests (`420` passing, `4` failing, `1` skipped across `68` test files) + `6` Flutter widget test files (`16` widget tests)
@@ -21,7 +21,8 @@
 | **Merchant Workspace (`/merchant`)** | **Core Implemented** | Onboarding milestone wizard, Multi-Store branch switcher, Claim Canonical vs Create+Propose product CRUD, Copy-on-Write product edits, Duplicate Offer (`/duplicate`), bilingual Color Engine, Dynamic Category Attributes, Order fulfillment with **6-digit Delivery OTP**, Dispute response, and `MerchantFinancialLedger` (`5%` default commission). |
 | **Customer Portal & Storefront (`/`, `/customer`)** | **Implemented** | Live DB `/markets`, `/markets/{slug}`, `/stores/{slug}`, `/products/{slug}`, `/categories/*`, `/search` autocomplete, live `/cart` & `/checkout`, Google Maps addresses, Order tracking & disputes, Wishlist, Reviews, and streamlined Security/Profile settings. |
 | **Customer Mobile App (`Flutter/`)** | **Implemented** | `shaabyati_customer` bilingual AR/EN app with 5-tab `CustomerNavShell`, Markets/Stores/Categories/Search/Product Details, Cart & Checkout, Orders, Notifications Center (`/api/v1/customer/notifications`), and FCM order alerts (`SuborderStatusUpdated`). |
-| **REST API (`/api/v1`)** | **68 Endpoints Active** | Mobile home, markets, catalog search/suggestions, product details, customer cart/checkout/orders/addresses/wishlist/reviews/notifications, FCM device tokens, merchant onboarding/stores/listings, and admin moderation endpoints. |
+| **Merchant Mobile App (`FlutterMerchant/`)** | **Phases 1–7 Implemented** | `shaabyati_merchant` bilingual AR/EN app: Auth, Onboarding & KYC, Multi-Store + Google Maps, Canonical Catalog/Listings/Inventory/Promos, Orders & Fulfillment, Negotiations + Reverb WebSockets, Notifications + FCM, Read-only Finance/Ledger/Settlements, Refunds & Disputes, Analytics, Team (`owner` + `staff` via phone OTP), Account Settings & Support (`24/24` widget/model tests passing). |
+| **REST API (`/api/v1`)** | **135 Endpoints Active** | Mobile home, markets, catalog search/suggestions, product details, customer cart/checkout/orders/addresses/wishlist/reviews/notifications, FCM device tokens, merchant operations (`73` endpoints), and admin moderation endpoints. |
 
 For the full audited breakdown and exhaustive feature matrix, see **[docs/PRODUCT_REQUIREMENTS.md](docs/PRODUCT_REQUIREMENTS.md)** and **[docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md)**.
 

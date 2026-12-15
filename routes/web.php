@@ -9,6 +9,7 @@ use App\Http\Controllers\Store\ShoppingModeController;
 use App\Http\Controllers\Store\StorefrontController;
 use App\Modules\Identity\Http\Controllers\Web\AuthController;
 use App\Modules\Identity\Http\Controllers\Web\GoogleAuthController;
+use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Route;
 use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
 
@@ -146,3 +147,6 @@ Route::middleware(['guest', 'throttle:20,1'])->group(function (): void {
     Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])
         ->name('auth.google.callback');
 });
+
+// Web session broadcasting authentication for Laravel Reverb
+Broadcast::routes(['middleware' => ['web', 'auth']]);

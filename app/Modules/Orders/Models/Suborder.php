@@ -4,6 +4,7 @@ namespace App\Modules\Orders\Models;
 
 use App\Models\User;
 use App\Modules\Delivery\Models\DeliveryPriceEstimate;
+use App\Modules\Delivery\Models\Driver;
 use App\Modules\Merchants\Models\Merchant;
 use App\Modules\Negotiations\Models\Negotiation;
 use App\Modules\Stores\Models\Store;
@@ -95,6 +96,11 @@ class Suborder extends Model
     public function store(): BelongsTo
     {
         return $this->belongsTo(Store::class);
+    }
+
+    public function driver(): BelongsTo
+    {
+        return $this->belongsTo(Driver::class);
     }
 
     public function items(): HasMany

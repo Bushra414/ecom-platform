@@ -49,7 +49,9 @@ class ListingResource extends JsonResource
                 'terms_en' => $this->warranty->terms_en,
             ] : null),
             'media' => $this->whenLoaded('media', fn () => $this->media->map(fn ($m) => [
+                'id' => $m->id,
                 'key' => $m->object_key,
+                'url' => $m->url,
                 'sort_order' => $m->sort_order,
             ])),
             'created_at' => $this->created_at?->toIso8601String(),

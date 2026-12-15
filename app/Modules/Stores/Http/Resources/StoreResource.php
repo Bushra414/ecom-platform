@@ -19,12 +19,18 @@ class StoreResource extends JsonResource
         return [
             'id' => $this->public_id,
             'merchant_id' => $this->merchant?->public_id,
+            'store_type_id' => $this->store_type_id,
+            'governorate_id' => $this->governorate_id,
+            'city_id' => $this->city_id,
+            'district' => $this->district,
             'name_ar' => $this->name_ar,
             'name_en' => $this->name_en,
             'slug' => $this->slug,
             'description' => $this->description,
             'contact_phone' => $this->contact_phone,
             'status' => $this->status?->value,
+            'verification_status' => $this->verification_status?->value,
+            'rejection_reason' => $this->rejection_reason,
             'visibility' => $this->visibility?->value,
             'market' => $this->whenLoaded('market', fn () => new MarketResource($this->market)),
             'location' => $this->whenLoaded('location', fn () => $this->location ? [

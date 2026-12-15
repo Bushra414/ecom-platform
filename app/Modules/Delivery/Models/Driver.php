@@ -34,6 +34,11 @@ class Driver extends Model
         'verification_status',
         'account_status',
         'availability_status',
+        'current_lat',
+        'current_lng',
+        'location_accuracy_m',
+        'last_location_at',
+        'active_vehicle_id',
         'created_by_admin',
         'admin_notes',
         'rejection_reason',
@@ -47,6 +52,10 @@ class Driver extends Model
         'created_by_admin' => 'boolean',
         'license_expiry' => 'date',
         'verified_at' => 'datetime',
+        'last_location_at' => 'datetime',
+        'current_lat' => 'float',
+        'current_lng' => 'float',
+        'location_accuracy_m' => 'float',
     ];
 
     protected static function boot(): void
@@ -78,6 +87,11 @@ class Driver extends Model
     public function vehicles(): HasMany
     {
         return $this->hasMany(DriverVehicle::class);
+    }
+
+    public function activeVehicle(): BelongsTo
+    {
+        return $this->belongsTo(DriverVehicle::class, 'active_vehicle_id');
     }
 
     public function isVerified(): bool

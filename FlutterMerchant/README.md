@@ -1,17 +1,29 @@
-# shaabyati_merchant
+# shaabyati_merchant (`FlutterMerchant/`)
 
-Shaabyati Merchant Operations App
+Shaabyati Merchant Mobile Application built with Flutter, Riverpod, GoRouter, Dio, Laravel Reverb WebSockets, and Firebase Cloud Messaging.
 
-## Getting Started
+## Implemented Modules (Phases 1–7)
 
-This project is a starting point for a Flutter application.
+1. **Authentication & App Shell (Phase 1):** Sanctum login/registration, password recovery, bilingual Arabic (RTL) / English (LTR) support, and 5-tab navigation (`Home`, `Orders`, `Products`, `Finance`, `More`) with a persistent active business/store header switcher.
+2. **Onboarding & Multi-Store Management (Phase 2):** 4-stage merchant onboarding hub, KYC document uploads, store list/detail/edit, and Google Maps location picker with cascading Governorate → City → Commercial Market selection.
+3. **Catalog, Listings, Inventory & Promos (Phase 3):** Canonical product claiming, new product creation with dynamic category attributes and image upload, listing CRUD/publish/delete, audited stock adjustments and movement history, and promotional discount campaigns.
+4. **Orders & Fulfillment (Phase 4):** Business/store-scoped order inbox, parcel `WeightRange` selection on courier confirmation, status transitions, and store pickup OTP verification.
+5. **Negotiations, Chat & Notifications (Phase 5):** Customer negotiation inbox & chat with offer/counteroffer/accept/reject, live Laravel Reverb WebSocket updates, in-app notification center, and FCM push registration.
+6. **Finance, Settlements & Disputes (Phase 6):** Read-only server-verified Finance tab (`Overview`, `Ledger`, `Settlements`, `SettlementDetailScreen`) and Refunds & Disputes inbox/detail with merchant accept/contest responses and evidence photo upload (up to 3 images).
+7. **Analytics, Team, Account Settings & Support (Phase 7):** Business/store analytics (`Today`/`7D`/`30D`/`90D` KPIs, sales series, top/low-activity products, store comparison, category performance), Team & Staff management (`owner` + `staff` with equal operational access, verified via 6-digit phone OTP), Account/Notification Settings (`PATCH /me`), and bilingual Help & Support center.
 
-A few resources to get you started if this is your first Flutter project:
+## Local Development & Verification
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+```bash
+cd FlutterMerchant
+flutter pub get
+flutter analyze --no-pub
+flutter test --no-pub -j 1
+flutter build apk --debug --no-pub
+```
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+For USB Android testing against local Laravel (`8000`) and Reverb (`8080`):
+```bash
+adb reverse tcp:8000 tcp:8000
+adb reverse tcp:8080 tcp:8080
+```

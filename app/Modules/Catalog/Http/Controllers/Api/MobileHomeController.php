@@ -9,6 +9,7 @@ use App\Modules\Catalog\Models\Product;
 use App\Modules\Listings\Enums\ListingStatus;
 use App\Modules\Listings\Enums\ListingVisibility;
 use App\Modules\Listings\Models\Listing;
+use App\Modules\Marketing\Models\MerchantDiscount;
 use App\Modules\Stores\Enums\StoreStatus;
 use App\Modules\Stores\Enums\StoreVerificationStatus;
 use App\Modules\Stores\Models\Market;
@@ -89,8 +90,49 @@ class MobileHomeController extends Controller
             'image_url' => ProductImageResolver::resolveCategoryImage($cat->image_key, $cat->slug),
         ]);
 
-        // 3. Promotional Banners derived from DB markets and categories
+        // 3. Promotional Banners: active merchant promo campaigns first, then top market & category
         $banners = [];
+        $activePromos = MerchantDiscount::query()
+            ->active()
+            ->whereHas('store', function ($q): void {
+                $q->where('status', StoreStatus::Active)
+                    ->where('verification_status', StoreVerificationStatus::Verified);
+            })
+            ->whereHas('listings', function ($q): void {
+                $q->where('status', ListingStatus::Active)
+                    ->where('visibility', ListingVisibility::Public);
+            })
+            ->with(['store', 'listings.media'])
+            ->orderByDesc('discount_percentage')
+            ->take(3)
+            ->get();
+
+        foreach ($activePromos as $idx => $promo) {
+            $store = $promo->store;
+            if (! $store) {
+                continue;
+            }
+            $firstMedia = $promo->listings->flatMap(fn ($l) => $l->media)->first();
+            $pct = rtrim(rtrim(number_format((float) $promo->discount_percentage, 1), '0'), '.');
+            $banners[] = [
+                'id' => 100 + $idx,
+                'title_ar' => $promo->title ?: ('خصم '.$pct.'%'),
+                'title_en' => $promo->title ?: ($pct.'% OFF'),
+                'subtitle_ar' => ($store->name_ar ?: $store->name_en).' · خصم '.$pct.'%',
+                'subtitle_en' => ($store->name_en ?: $store->name_ar).' · '.$pct.'% OFF',
+                'image_url' => ProductImageResolver::resolveVariant(
+                    $firstMedia?->object_key ?? $store->logo_path,
+                    'card',
+                    $firstMedia?->variants
+                ),
+                'target_type' => 'store',
+                'target_slug' => $store->slug,
+                'tag_ar' => 'عرض '.$pct.'%',
+                'tag_en' => $pct.'% OFF',
+                'tag' => $isAr ? ('عرض '.$pct.'%') : ($pct.'% OFF'),
+            ];
+        }
+
         if ($topMarket = $marketModels->first()) {
             $banners[] = [
                 'id' => 1,
@@ -122,7 +164,7 @@ class MobileHomeController extends Controller
             ];
         }
 
-        // 4. Featured Product Listings with multi-store comparison data
+        // 4. Featured Product Listings (prioritize active promo discounts, then latest)
         $featuredQuery = Listing::query()
             ->where('status', ListingStatus::Active)
             ->where('visibility', ListingVisibility::Public)
@@ -137,6 +179,8 @@ class MobileHomeController extends Controller
                 'media',
                 'discounts',
             ])
+            ->withCount(['discounts as active_promo_count' => fn ($q) => $q->active()])
+            ->orderByDesc('active_promo_count')
             ->latest('id')
             ->take(10)
             ->get();

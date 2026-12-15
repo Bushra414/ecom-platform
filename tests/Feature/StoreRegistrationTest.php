@@ -6,11 +6,16 @@ use App\Models\User;
 use App\Modules\Merchants\Actions\CreateMerchant;
 use App\Modules\Merchants\Data\CreateMerchantData;
 use App\Modules\Merchants\Enums\BusinessType;
+use App\Modules\Merchants\Enums\VerificationStatus;
+use App\Modules\Stores\Enums\StoreStatus;
+use App\Modules\Stores\Enums\StoreVerificationStatus;
+use App\Modules\Stores\Enums\StoreVisibility;
 use App\Modules\Stores\Models\Market;
 use App\Modules\Stores\Models\Store;
 use Database\Seeders\GeographyAndMarketSeeder;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class StoreRegistrationTest extends TestCase
@@ -118,5 +123,51 @@ class StoreRegistrationTest extends TestCase
             'requested_market_name' => 'سوق روكسي للأجهزة',
             'status' => 'pending',
         ]);
+    }
+
+    public function test_merchant_can_fetch_taxonomy_bootstrap_and_toggle_verified_store_status(): void
+    {
+        $owner = User::factory()->create();
+        $otherUser = User::factory()->create();
+        $merchant = app(CreateMerchant::class)->execute($owner, new CreateMerchantData(
+            displayName: 'Cairo Tech',
+            legalName: 'Cairo Tech LLC',
+            businessType: BusinessType::Retail,
+        ));
+        $merchant->update(['verification_status' => VerificationStatus::Approved]);
+
+        $market = Market::where('status', 'active')->firstOrFail();
+        $store = $merchant->stores()->create([
+            'market_id' => $market->id,
+            'name_ar' => 'فرع العتبة',
+            'name_en' => 'Attaba Branch',
+            'status' => StoreStatus::Active,
+            'verification_status' => StoreVerificationStatus::Verified,
+            'visibility' => StoreVisibility::Public,
+        ]);
+
+        $ownerToken = $owner->createToken('test')->plainTextToken;
+        $otherToken = $otherUser->createToken('test')->plainTextToken;
+
+        $this->withHeader('Authorization', 'Bearer '.$ownerToken)
+            ->getJson('/api/v1/merchant/taxonomy/bootstrap')
+            ->assertOk()
+            ->assertJsonStructure(['data' => ['store_types', 'governorates', 'markets']]);
+
+        // Cross-merchant isolation check
+        Sanctum::actingAs($otherUser);
+        $this->postJson("/api/v1/merchant/stores/{$store->public_id}/deactivate")
+            ->assertForbidden();
+
+        // Owner deactivates store
+        Sanctum::actingAs($owner);
+        $this->postJson("/api/v1/merchant/stores/{$store->public_id}/deactivate")
+            ->assertOk()
+            ->assertJsonPath('data.status', 'inactive');
+
+        // Owner reactivates verified store
+        $this->postJson("/api/v1/merchant/stores/{$store->public_id}/activate")
+            ->assertOk()
+            ->assertJsonPath('data.status', 'active');
     }
 }

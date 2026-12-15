@@ -75,12 +75,19 @@ class StorefrontController extends Controller
             return $query;
         };
 
-        // 1. Featured Deals (Spotlight + compact deals)
+        // 1. Featured Deals (Active merchant promo discounts + compare_at_price deals)
         $featuredListings = $baseListingQuery()
-            ->with(['variant.product.brand', 'variant.product.primaryCategory', 'store.market', 'merchant', 'media'])
-            ->where('compare_at_price', '>', 0)
-            ->whereColumn('compare_at_price', '>', 'price')
-            ->orderByRaw('((compare_at_price - price) / compare_at_price) DESC')
+            ->with(['variant.product.brand', 'variant.product.primaryCategory', 'store.market', 'merchant', 'media', 'discounts'])
+            ->where(function ($query): void {
+                $query->whereHas('discounts', fn ($dq) => $dq->active())
+                    ->orWhere(function ($cq): void {
+                        $cq->where('compare_at_price', '>', 0)
+                            ->whereColumn('compare_at_price', '>', 'price');
+                    });
+            })
+            ->withCount(['discounts as active_promo_count' => fn ($dq) => $dq->active()])
+            ->orderByDesc('active_promo_count')
+            ->orderByRaw('CASE WHEN compare_at_price > price AND compare_at_price > 0 THEN ((compare_at_price - price) / compare_at_price) ELSE 0 END DESC')
             ->take(5)
             ->get();
 

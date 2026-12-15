@@ -73,6 +73,7 @@ class RolesAndPermissionsSeeder extends Seeder
 
             // Roles
             $customerRole = Role::firstOrCreate(['name' => 'customer', 'guard_name' => $guard]);
+            Role::firstOrCreate(['name' => 'driver', 'guard_name' => $guard]);
 
             $merchantRole = Role::firstOrCreate(['name' => 'merchant', 'guard_name' => $guard]);
             $merchantRole->syncPermissions([

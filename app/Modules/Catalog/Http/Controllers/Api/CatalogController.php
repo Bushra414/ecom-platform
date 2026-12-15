@@ -151,9 +151,22 @@ class CatalogController extends Controller
         }
 
         $product = $action->execute($merchant, $request->user(), $request->validated());
+        $product->loadMissing(['brand', 'primaryCategory', 'variants']);
 
         return response()->json([
-            'data' => new ProductResource($product),
+            'data' => array_merge(
+                (new ProductResource($product))->resolve($request),
+                [
+                    'variants' => $product->variants->map(fn ($variant): array => [
+                        'id' => $variant->id,
+                        'public_id' => $variant->public_id,
+                        'gtin' => $variant->gtin,
+                        'option_signature' => $variant->option_signature,
+                        'canonical_sku' => $variant->canonical_sku,
+                        'status' => $variant->status,
+                    ])->values()->all(),
+                ]
+            ),
             'message' => 'Product proposed successfully and submitted for catalog review.',
         ], 201);
     }

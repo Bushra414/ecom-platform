@@ -188,6 +188,14 @@
                                    class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#182a45] hover:bg-[#1e3557] text-white border border-[#1e3557] transition inline-block">
                                     {{ app()->getLocale() === 'ar' ? 'تعديل' : 'Edit' }}
                                 </a>
+                                <form method="POST" action="{{ route($lp.'merchant.products.destroy', $listing) }}" class="inline" onsubmit="return confirm('{{ app()->getLocale() === 'ar' ? 'هل أنت متأكد من حذف هذا المنتج؟' : 'Are you sure you want to delete this product?' }}');">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit"
+                                            class="px-3 py-1.5 rounded-lg text-xs font-bold bg-red-500/15 hover:bg-red-500/25 text-red-400 border border-red-500/30 transition inline-block">
+                                        {{ app()->getLocale() === 'ar' ? 'حذف' : 'Delete' }}
+                                    </button>
+                                </form>
                             </div>
                         </td>
                     </tr>

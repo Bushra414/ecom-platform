@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Modules\Negotiations\Models\Negotiation;
+use App\Notifications\Channels\FcmChannel;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Notification;
 
@@ -29,7 +30,26 @@ class NegotiationActivityNotification extends Notification
             ? (bool) $notifiable->getPreference('notifications.in_app_orders', true)
             : true;
 
-        return $wantsOrders ? ['database'] : [];
+        return $wantsOrders ? ['database', FcmChannel::class] : [];
+    }
+
+    /**
+     * @return array{title: string, body: string, data: array<string, string>}
+     */
+    public function toFcm(object $notifiable): array
+    {
+        $isAr = ($notifiable->locale ?? 'ar') === 'ar';
+
+        return [
+            'title' => $isAr ? $this->titleAr : $this->titleEn,
+            'body' => $isAr ? $this->bodyAr : $this->bodyEn,
+            'data' => [
+                'type' => 'negotiation_activity',
+                'negotiation_id' => (string) $this->negotiation->public_id,
+                'action' => $this->action,
+                'recipient_role' => $this->recipientRole,
+            ],
+        ];
     }
 
     /**

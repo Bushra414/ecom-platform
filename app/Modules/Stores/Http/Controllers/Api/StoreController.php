@@ -5,6 +5,7 @@ namespace App\Modules\Stores\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Modules\Listings\Enums\ListingStatus;
 use App\Modules\Listings\Enums\ListingVisibility;
+use App\Modules\Merchants\Enums\MerchantStatus;
 use App\Modules\Merchants\Models\Merchant;
 use App\Modules\Stores\Actions\CreateStore;
 use App\Modules\Stores\Actions\SaveStoreHours;
@@ -12,17 +13,24 @@ use App\Modules\Stores\Actions\SaveStoreLocation;
 use App\Modules\Stores\Actions\UpdateStore;
 use App\Modules\Stores\Data\CreateStoreData;
 use App\Modules\Stores\Data\UpdateStoreData;
+use App\Modules\Stores\Enums\StoreStatus;
 use App\Modules\Stores\Enums\StoreVerificationStatus;
+use App\Modules\Stores\Enums\StoreVisibility;
 use App\Modules\Stores\Http\Requests\CreateStoreRequest;
 use App\Modules\Stores\Http\Requests\SaveStoreHoursRequest;
 use App\Modules\Stores\Http\Requests\SaveStoreLocationRequest;
 use App\Modules\Stores\Http\Requests\UpdateStoreRequest;
 use App\Modules\Stores\Http\Resources\StoreResource;
+use App\Modules\Stores\Models\Governorate;
+use App\Modules\Stores\Models\Market;
 use App\Modules\Stores\Models\Store;
+use App\Modules\Stores\Models\StoreType;
 use App\Modules\Stores\Services\EvaluateStorePublicationEligibility;
+use App\Services\Images\ImageUploadService;
 use App\Services\ProductImageResolver;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class StoreController extends Controller
 {
@@ -152,6 +160,165 @@ class StoreController extends Controller
         return response()->json([
             'data' => $result,
             'message' => 'Store publication eligibility evaluated successfully.',
+        ]);
+    }
+
+    /**
+     * Return store types, governorates/cities, and active markets for store creation.
+     */
+    public function taxonomyBootstrap(): JsonResponse
+    {
+        $storeTypes = StoreType::with('categories:id')
+            ->where('is_active', true)
+            ->orderBy('sort_order')
+            ->get()
+            ->map(fn (StoreType $t): array => [
+                'id' => $t->id,
+                'name_ar' => $t->name_ar,
+                'name_en' => $t->name_en,
+                'preset_category_ids' => $t->categories->pluck('id')->values()->all(),
+            ]);
+
+        $governorates = Governorate::with('cities:id,governorate_id,name_ar,name_en')
+            ->orderBy('name_ar')
+            ->get()
+            ->map(fn (Governorate $g): array => [
+                'id' => $g->id,
+                'name_ar' => $g->name_ar,
+                'name_en' => $g->name_en,
+                'cities' => $g->cities->map(fn ($c): array => [
+                    'id' => $c->id,
+                    'name_ar' => $c->name_ar,
+                    'name_en' => $c->name_en,
+                ])->values()->all(),
+            ]);
+
+        $markets = Market::where('status', 'active')
+            ->orderBy('name_ar')
+            ->get()
+            ->map(fn (Market $m): array => [
+                'id' => $m->id,
+                'public_id' => $m->public_id,
+                'name_ar' => $m->name_ar,
+                'name_en' => $m->name_en,
+                'slug' => $m->slug,
+                'city_id' => $m->city_id,
+            ]);
+
+        return response()->json([
+            'data' => [
+                'store_types' => $storeTypes,
+                'governorates' => $governorates,
+                'markets' => $markets,
+            ],
+            'message' => 'Store taxonomy options retrieved successfully.',
+        ]);
+    }
+
+    /**
+     * Temporarily deactivate a store and pause its active listings safely.
+     */
+    public function deactivate(Store $store, Request $request): JsonResponse
+    {
+        $this->authorize('update', $store);
+
+        $pausedCount = 0;
+
+        DB::transaction(function () use ($store, &$pausedCount): void {
+            $pausedCount = $store->listings()
+                ->where('status', ListingStatus::Active)
+                ->update([
+                    'status' => ListingStatus::Paused,
+                    'visibility' => ListingVisibility::Hidden,
+                    'updated_at' => now(),
+                ]);
+
+            $store->update([
+                'status' => StoreStatus::Inactive,
+                'visibility' => StoreVisibility::Hidden,
+            ]);
+        });
+
+        $store->load(['merchant', 'market', 'location', 'hours', 'categories']);
+
+        return response()->json([
+            'data' => new StoreResource($store),
+            'meta' => [
+                'paused_listings_count' => $pausedCount,
+            ],
+            'message' => 'Store temporarily deactivated and active listings paused.',
+        ]);
+    }
+
+    /**
+     * Reactivate a verified, non-suspended store (listings remain paused until reviewed).
+     */
+    public function activate(Store $store, Request $request): JsonResponse
+    {
+        $this->authorize('update', $store);
+        $store->loadMissing('merchant');
+
+        if ($store->merchant?->status !== MerchantStatus::Active
+            || $store->status === StoreStatus::Suspended
+            || $store->verification_status !== StoreVerificationStatus::Verified) {
+            return response()->json([
+                'message' => 'Cannot activate a store that is unverified or administratively suspended.',
+            ], 422);
+        }
+
+        $store->update([
+            'status' => StoreStatus::Active,
+            'visibility' => StoreVisibility::Public,
+        ]);
+
+        $store->load(['merchant', 'market', 'location', 'hours', 'categories']);
+
+        return response()->json([
+            'data' => new StoreResource($store),
+            'message' => 'Store reactivated successfully.',
+        ]);
+    }
+
+    /**
+     * Upload store branding/verification photos (logo, storefront, interior).
+     */
+    public function uploadPhotos(Store $store, Request $request): JsonResponse
+    {
+        $this->authorize('update', $store);
+        $store->loadMissing('merchant');
+
+        $request->validate([
+            'logo_file' => ['nullable', 'image', 'max:5120'],
+            'storefront_file' => ['nullable', 'image', 'max:10240'],
+            'interior_file' => ['nullable', 'image', 'max:10240'],
+        ]);
+
+        $imageUpload = app(ImageUploadService::class);
+        $merchantRef = $store->merchant?->public_id ?? 'store';
+        $updates = [];
+
+        if ($request->hasFile('logo_file')) {
+            $updates['logo_key'] = $imageUpload->upload($request->file('logo_file'), 'stores', $merchantRef)['object_key'];
+        }
+        if ($request->hasFile('storefront_file')) {
+            $updates['storefront_photo_key'] = $imageUpload->upload($request->file('storefront_file'), 'stores', $merchantRef)['object_key'];
+            if ($store->verification_status === StoreVerificationStatus::Draft) {
+                $updates['verification_status'] = StoreVerificationStatus::PendingVerification;
+            }
+        }
+        if ($request->hasFile('interior_file')) {
+            $updates['interior_photo_key'] = $imageUpload->upload($request->file('interior_file'), 'stores', $merchantRef)['object_key'];
+        }
+
+        if (! empty($updates)) {
+            $store->update($updates);
+        }
+
+        $store->load(['merchant', 'market', 'location', 'hours', 'categories']);
+
+        return response()->json([
+            'data' => new StoreResource($store),
+            'message' => 'Store photos uploaded successfully.',
         ]);
     }
 

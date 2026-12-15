@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/localization/app_strings.dart';
 import '../../../core/localization/locale_provider.dart';
@@ -10,7 +11,6 @@ import '../../../core/widgets/server_url_dialog.dart';
 import '../../../core/widgets/shaabyati_pressable.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../merchant/providers/merchant_context_provider.dart';
-import '../../shell/widgets/merchant_header.dart';
 
 class MerchantMoreTab extends ConsumerWidget {
   const MerchantMoreTab({super.key, required this.strings});
@@ -107,35 +107,154 @@ class MerchantMoreTab extends ConsumerWidget {
           ),
         ),
         SizedBox(height: tokens.space12),
-        if (ctxState.stores.isNotEmpty) ...[
-          Material(
-            color: tokens.surfaceElevated,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(tokens.radiusLg),
-              side: BorderSide(color: tokens.borderSubtle),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: ListTile(
-              leading: Icon(
-                Icons.store_mall_directory_outlined,
-                color: tokens.brandAccentText,
-              ),
-              title: Text(strings.selectStoreTitle),
-              subtitle: Text(
-                ctxState.activeStore?.localizedName(strings.isAr) ??
-                    strings.allStores,
-                style: TextStyle(color: tokens.textMuted, fontSize: 12),
-              ),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () => showStoreSwitcherSheet(
-                context: context,
-                ref: ref,
-                strings: strings,
-              ),
-            ),
+        Material(
+          color: tokens.surfaceElevated,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(tokens.radiusLg),
+            side: BorderSide(color: tokens.borderSubtle),
           ),
-          SizedBox(height: tokens.space12),
-        ],
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              ListTile(
+                key: const ValueKey<String>('more-onboarding-tile'),
+                leading: Icon(
+                  Icons.verified_user_outlined,
+                  color: tokens.brandAccentText,
+                ),
+                title: Text(strings.onboardingHubTitle),
+                subtitle: Text(
+                  ctxState.activeBusiness != null
+                      ? strings.verificationLabel(
+                          ctxState.activeBusiness!.verificationStatus,
+                        )
+                      : strings.setupBusinessCta,
+                  style: TextStyle(color: tokens.textMuted, fontSize: 12),
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => context.push('/onboarding'),
+              ),
+              Divider(height: 1, color: tokens.borderSubtle),
+              ListTile(
+                key: const ValueKey<String>('more-stores-tile'),
+                leading: Icon(
+                  Icons.storefront_outlined,
+                  color: tokens.brandAccentText,
+                ),
+                title: Text(strings.manageStoresTitle),
+                subtitle: Text(
+                  ctxState.activeStore?.localizedName(strings.isAr) ??
+                      strings.allStores,
+                  style: TextStyle(color: tokens.textMuted, fontSize: 12),
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => context.push('/stores'),
+              ),
+              Divider(height: 1, color: tokens.borderSubtle),
+              ListTile(
+                key: const ValueKey<String>('more-negotiations-tile'),
+                leading: Icon(
+                  Icons.chat_bubble_outline_rounded,
+                  color: tokens.brandAccentText,
+                ),
+                title: Text(strings.negotiationsTitle),
+                subtitle: Text(
+                  strings.negotiationsSubtitle,
+                  style: TextStyle(color: tokens.textMuted, fontSize: 12),
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => context.push('/negotiations'),
+              ),
+              Divider(height: 1, color: tokens.borderSubtle),
+              ListTile(
+                key: const ValueKey<String>('more-disputes-tile'),
+                leading: Icon(
+                  Icons.gavel_outlined,
+                  color: tokens.brandAccentText,
+                ),
+                title: Text(strings.disputesTitle),
+                subtitle: Text(
+                  strings.disputesSubtitle,
+                  style: TextStyle(color: tokens.textMuted, fontSize: 12),
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => context.push('/disputes'),
+              ),
+              Divider(height: 1, color: tokens.borderSubtle),
+              ListTile(
+                key: const ValueKey<String>('more-analytics-tile'),
+                leading: Icon(
+                  Icons.bar_chart_rounded,
+                  color: tokens.brandAccentText,
+                ),
+                title: Text(strings.analyticsTitle),
+                subtitle: Text(
+                  strings.analyticsSubtitle,
+                  style: TextStyle(color: tokens.textMuted, fontSize: 12),
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => context.push('/analytics'),
+              ),
+              Divider(height: 1, color: tokens.borderSubtle),
+              ListTile(
+                key: const ValueKey<String>('more-team-tile'),
+                leading: Icon(
+                  Icons.groups_outlined,
+                  color: tokens.brandAccentText,
+                ),
+                title: Text(strings.teamTitle),
+                subtitle: Text(
+                  strings.teamSubtitle,
+                  style: TextStyle(color: tokens.textMuted, fontSize: 12),
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => context.push('/team'),
+              ),
+              Divider(height: 1, color: tokens.borderSubtle),
+              ListTile(
+                key: const ValueKey<String>('more-account-tile'),
+                leading: Icon(
+                  Icons.manage_accounts_outlined,
+                  color: tokens.brandAccentText,
+                ),
+                title: Text(strings.accountSecurityTitle),
+                subtitle: Text(
+                  strings.accountSecuritySubtitle,
+                  style: TextStyle(color: tokens.textMuted, fontSize: 12),
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => context.push('/settings/account'),
+              ),
+              Divider(height: 1, color: tokens.borderSubtle),
+              ListTile(
+                key: const ValueKey<String>('more-support-tile'),
+                leading: Icon(
+                  Icons.support_agent_outlined,
+                  color: tokens.brandAccentText,
+                ),
+                title: Text(strings.supportTitle),
+                subtitle: Text(
+                  strings.supportSubtitle,
+                  style: TextStyle(color: tokens.textMuted, fontSize: 12),
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => context.push('/support'),
+              ),
+              Divider(height: 1, color: tokens.borderSubtle),
+              ListTile(
+                key: const ValueKey<String>('more-notifications-tile'),
+                leading: Icon(
+                  Icons.notifications_outlined,
+                  color: tokens.brandAccentText,
+                ),
+                title: Text(strings.notificationsTitle),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => context.push('/notifications'),
+              ),
+            ],
+          ),
+        ),
+        SizedBox(height: tokens.space12),
         Container(
           padding: EdgeInsets.all(tokens.space16),
           decoration: BoxDecoration(

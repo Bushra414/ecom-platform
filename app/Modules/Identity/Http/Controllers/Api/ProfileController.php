@@ -62,6 +62,11 @@ class ProfileController extends Controller
             'gender' => ['sometimes', 'nullable', 'in:male,female'],
             'birthdate' => ['sometimes', 'nullable', 'date'],
             'nationality' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'preferences' => ['sometimes', 'array'],
+            'preferences.orders_push' => ['sometimes', 'boolean'],
+            'preferences.negotiations_push' => ['sometimes', 'boolean'],
+            'preferences.disputes_push' => ['sometimes', 'boolean'],
+            'preferences.low_stock_push' => ['sometimes', 'boolean'],
         ]);
 
         $emailChanged = array_key_exists('email', $validated) && $validated['email'] !== $user->email;
@@ -113,6 +118,13 @@ class ProfileController extends Controller
         foreach (['gender', 'birthdate', 'nationality'] as $prefKey) {
             if (array_key_exists($prefKey, $validated)) {
                 $prefs[$prefKey] = $validated[$prefKey];
+            }
+        }
+        if (isset($validated['preferences']) && is_array($validated['preferences'])) {
+            foreach (['orders_push', 'negotiations_push', 'disputes_push', 'low_stock_push'] as $notifKey) {
+                if (array_key_exists($notifKey, $validated['preferences'])) {
+                    $prefs[$notifKey] = (bool) $validated['preferences'][$notifKey];
+                }
             }
         }
         $user->preferences = $prefs;

@@ -1,6 +1,6 @@
 # REST API v1 Contract — Shaabyati
 
-**Base Path:** `/api/v1` · **Total Endpoints:** `89` active routes in `routes/api.php`  
+**Base Path:** `/api/v1` · **Total Endpoints:** `135` active routes in `routes/api.php`  
 **Auth:** Laravel Sanctum Bearer tokens (`personal_access_tokens`) · **Locale:** `Accept-Language: en|ar` · **Currency:** `EGP`
 
 ---
@@ -55,19 +55,23 @@ Protected by `['auth:sanctum', 'role:customer|super_admin', 'throttle:60,1']`:
 
 ---
 
-## 4. Merchant Operations (`/api/v1/merchant`, 30 Endpoints)
+## 4. Merchant Operations (`/api/v1/merchant`, 73 Endpoints)
 
 Protected by `auth:sanctum`:
 - **Businesses (`MerchantBusinessController`):** `GET /businesses`, `POST /businesses`, `GET /businesses/{merchant}`, `PATCH /businesses/{merchant}`
 - **Onboarding & Verification (`MerchantOnboardingController`, `MerchantVerificationController`):**
-  - `GET /businesses/{merchant}/onboarding-progress`
-  - `GET /businesses/{merchant}/selling-eligibility`
-  - `GET /businesses/{merchant}/verification`
-  - `POST /businesses/{merchant}/verification-documents`
-- **Stores (`StoreController`):** `GET/POST /businesses/{merchant}/stores`, `GET/PATCH /stores/{store}`, `POST /stores/{store}/location`, `POST /stores/{store}/hours`, `GET /stores/{store}/publication-eligibility`
-- **Market Requests & Catalog Proposals:** `POST /market-requests` (`MarketController@requestAddition`), `POST /businesses/{merchant}/catalog/proposals` (`CatalogController@propose`)
-- **Listings (`ListingController`):** `GET/POST /stores/{store}/listings`, `GET/PATCH /listings/{listing}`, `POST /listings/{listing}/publish`, `GET /listings/{listing}/status-history`
+  - `GET /businesses/{merchant}/onboarding-progress`, `GET /businesses/{merchant}/selling-eligibility`
+  - `GET /businesses/{merchant}/verification`, `POST /businesses/{merchant}/verification-documents`
+- **Stores (`StoreController`):** `GET /store-types`, `GET/POST /businesses/{merchant}/stores`, `GET/PATCH /stores/{store}`, `POST /stores/{store}/location`, `POST /stores/{store}/hours`, `GET /stores/{store}/publication-eligibility`
+- **Market Requests & Catalog Proposals (`MarketController`, `CatalogController`):** `POST /market-requests`, `GET /businesses/{merchant}/catalog/proposals`, `POST /businesses/{merchant}/catalog/proposals`
+- **Listings & Catalog Claim (`ListingController`, `CatalogController`):** `GET/POST /stores/{store}/listings`, `GET/PATCH/DELETE /listings/{listing}`, `POST /listings/{listing}/publish`, `GET /listings/{listing}/status-history`, `GET /catalog/products`, `GET /catalog/categories/{category}/attributes`
+- **Inventory & Promos (`MerchantInventoryController`, `MerchantDiscountController`):** `GET /stores/{store}/inventory`, `GET /inventory/{listing}/movements`, `POST /inventory/{listing}/adjust`, `GET/POST /stores/{store}/discounts`, `PATCH/DELETE /discounts/{discount}`, `POST /discounts/{discount}/toggle`
+- **Orders & Fulfillment (`MerchantOrderController`):** `GET /businesses/{merchant}/orders`, `GET /stores/{store}/orders`, `GET /orders/{suborder}`, `POST /orders/{suborder}/status`, `POST /orders/{suborder}/verify-delivery-otp`
 - **Negotiations (`MerchantNegotiationController`):** `GET /negotiations`, `GET /negotiations/{negotiation}`, `POST /negotiations/{negotiation}/messages`, `POST /negotiations/{negotiation}/offers`, `POST /negotiations/{negotiation}/accept`, `POST /negotiations/{negotiation}/reject`
+- **Finance & Settlements — Read-Only (`MerchantFinanceController`):** `GET /businesses/{merchant}/finance/overview`, `GET /stores/{store}/finance/overview`, `GET /businesses/{merchant}/finance/ledger`, `GET /stores/{store}/finance/ledger`, `GET /businesses/{merchant}/settlements`, `GET /settlements/{settlement}`
+- **Refunds & Disputes (`MerchantDisputeController`):** `GET /businesses/{merchant}/disputes`, `GET /stores/{store}/disputes`, `GET /disputes/{refundRequest}`, `POST /disputes/{refundRequest}/respond`
+- **Analytics & Reports (`MerchantAnalyticsController`):** `GET /businesses/{merchant}/analytics`, `GET /stores/{store}/analytics` (`?period=today|7d|30d|90d`)
+- **Team & Staff (`MerchantTeamController`):** `GET /businesses/{merchant}/team`, `POST /businesses/{merchant}/team/send-otp`, `POST /businesses/{merchant}/team`, `PATCH /businesses/{merchant}/team/{member}`, `DELETE /businesses/{merchant}/team/{member}` (`owner` + `staff` with phone OTP verification)
 
 ---
 

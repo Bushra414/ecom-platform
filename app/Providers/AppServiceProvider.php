@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Modules\Delivery\Contracts\DistanceCalculator;
 use App\Modules\Delivery\Services\HaversineDistanceCalculator;
 use App\Modules\Identity\Otp\Adapters\LogSmsProvider;
+use App\Modules\Identity\Otp\Adapters\WhatsAppCloudSmsProvider;
 use App\Modules\Identity\Otp\Contracts\SmsProvider;
 use App\Modules\Moderation\Events\ListingDecisionMade;
 use App\Modules\Moderation\Listeners\ReevaluateStorePublicationOnListingApproval;
@@ -23,7 +24,12 @@ class AppServiceProvider extends ServiceProvider
     {
         require_once app_path('Support/helpers.php');
 
-        $this->app->bind(SmsProvider::class, LogSmsProvider::class);
+        $this->app->bind(SmsProvider::class, function ($app): SmsProvider {
+            return match (config('services.otp.driver')) {
+                'whatsapp' => $app->make(WhatsAppCloudSmsProvider::class),
+                default => $app->make(LogSmsProvider::class),
+            };
+        });
         $this->app->bind(DistanceCalculator::class, HaversineDistanceCalculator::class);
         $this->app->scoped(StoreHeaderComposer::class);
     }

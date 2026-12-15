@@ -6,6 +6,7 @@ import '../../../core/constants/api_endpoints.dart';
 import '../../../core/localization/app_strings.dart';
 import '../../../core/localization/locale_provider.dart';
 import '../../../core/network/api_client.dart';
+import '../../../core/network/reverb_socket_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/shaabyati_loader.dart';
 import '../../auth/providers/auth_provider.dart';
@@ -247,24 +248,38 @@ class _NegotiationThreadScreenState
   bool _loading = true;
   bool _sending = false;
   String? _error;
+  ReverbSocketSubscription? _socketSub;
 
   @override
   void initState() {
     super.initState();
     _load();
+    Future.microtask(() {
+      if (!mounted) return;
+      final factory = ref.read(reverbSocketFactoryProvider);
+      _socketSub = factory(
+        channelName: 'private-negotiations.${widget.negotiationId}',
+        onEvent: (_) {
+          if (mounted) _load(silent: true);
+        },
+      )..connect();
+    });
   }
 
   @override
   void dispose() {
+    _socketSub?.dispose();
     _msgCtrl.dispose();
     super.dispose();
   }
 
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+  Future<void> _load({bool silent = false}) async {
+    if (!silent) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
     try {
       final dio = ref.read(dioProvider);
       final results = await Future.wait([
@@ -624,8 +639,10 @@ class _NegotiationThreadScreenState
                                 : AlignmentDirectional.centerStart,
                             child: Container(
                               margin: const EdgeInsets.only(bottom: 8),
-                              padding: const EdgeInsets.all(12),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 14, vertical: 10),
                               constraints: BoxConstraints(
+                                minWidth: 64,
                                 maxWidth:
                                     MediaQuery.of(context).size.width * 0.78,
                               ),
@@ -633,7 +650,12 @@ class _NegotiationThreadScreenState
                                 color: isMine
                                     ? AppColors.accent.withValues(alpha: 0.16)
                                     : Theme.of(context).cardColor,
-                                borderRadius: BorderRadius.circular(14),
+                                borderRadius: BorderRadiusDirectional.only(
+                                  topStart: const Radius.circular(16),
+                                  topEnd: const Radius.circular(16),
+                                  bottomStart: Radius.circular(isMine ? 16 : 4),
+                                  bottomEnd: Radius.circular(isMine ? 4 : 16),
+                                ),
                                 border: Border.all(
                                   color: isMine
                                       ? AppColors.accent.withValues(alpha: 0.45)

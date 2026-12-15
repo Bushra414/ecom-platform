@@ -128,61 +128,57 @@
                     </a>
                 </div>
             @else
-                <div class="overflow-x-auto">
-                    <table class="w-full text-start text-xs">
-                        <thead class="bg-[#051424] text-slate-400 border-b border-[#1c2d42]">
-                            <tr>
-                                <th class="px-5 py-3 text-start font-medium">{{ $isAr ? 'رقم الطلب' : 'Order' }}</th>
-                                <th class="px-5 py-3 text-start font-medium">{{ $isAr ? 'المتاجر' : 'Stores' }}</th>
-                                <th class="px-5 py-3 text-start font-medium">{{ $isAr ? 'الحالة' : 'Status' }}</th>
-                                <th class="px-5 py-3 text-end font-medium">{{ $isAr ? 'الإجمالي' : 'Total' }}</th>
-                                <th class="px-5 py-3 text-end font-medium">{{ $isAr ? 'متابعة' : 'Action' }}</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-[#1c2d42]">
-                            @foreach($orders as $order)
-                                @php
-                                    $storeNames = $order->suborders
-                                        ->map(fn ($sub) => $isAr ? ($sub->store?->name_ar ?? $sub->store?->name_en) : ($sub->store?->name_en ?? $sub->store?->name_ar))
-                                        ->filter()
-                                        ->unique()
-                                        ->implode(' · ');
-                                @endphp
-                                <tr class="hover:bg-[#162638]/50 transition-colors">
-                                    <td class="px-5 py-3.5 whitespace-nowrap">
-                                        <span class="font-mono font-bold text-white">{{ $order->order_number }}</span>
-                                        <span class="block text-[11px] text-slate-400">{{ $order->created_at?->format('M d, Y') }}</span>
-                                    </td>
-                                    <td class="px-5 py-3.5 text-slate-300">
-                                        <span class="text-white font-medium">{{ $storeNames ?: ($isAr ? 'متاجر شعبياتي' : 'Shaabyati Stores') }}</span>
-                                        <span class="block text-[11px] text-slate-400">{{ $order->paymentMethodLabel() }}</span>
-                                    </td>
-                                    <td class="px-5 py-3.5 whitespace-nowrap">
-                                        <div class="flex flex-wrap items-center gap-1.5">
-                                            <span class="px-2 py-0.5 rounded text-[11px] font-semibold border {{ $order->statusBadgeClasses() }}">
-                                                {{ $order->statusLabel() }}
-                                            </span>
-                                            @if($refundBadge = $order->refundSummaryBadge())
-                                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold border {{ $refundBadge['badge_classes'] }}">
-                                                    <span class="material-symbols-outlined text-[13px]">{{ $refundBadge['icon'] }}</span>
-                                                    <span>{{ $refundBadge['label'] }}</span>
-                                                </span>
-                                            @endif
-                                        </div>
-                                    </td>
-                                    <td class="px-5 py-3.5 whitespace-nowrap text-end font-mono font-bold text-[#fea619] tabular-nums">
-                                        {{ number_format((float) $order->total_amount, 2) }} {{ $order->currency ?? 'EGP' }}
-                                    </td>
-                                    <td class="px-5 py-3.5 whitespace-nowrap text-end">
-                                        <a href="{{ route($lp.'customer.orders.show', $order->public_id) }}"
-                                           class="px-3 py-1.5 rounded-lg bg-[#051424] hover:bg-[#fea619] text-slate-200 hover:text-[#091426] border border-[#1c2d42] font-semibold transition-colors inline-block">
-                                            {{ $isAr ? 'التفاصيل' : 'Track' }}
-                                        </a>
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
+                <div class="divide-y divide-[#1c2d42]">
+                    @foreach($orders as $order)
+                        @php
+                            $storeNames = $order->suborders
+                                ->map(fn ($sub) => $isAr ? ($sub->store?->name_ar ?? $sub->store?->name_en) : ($sub->store?->name_en ?? $sub->store?->name_ar))
+                                ->filter()
+                                ->unique()
+                                ->implode(' · ');
+                        @endphp
+                        <div class="px-5 py-4 hover:bg-[#162638]/50 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="min-w-0 flex-1 space-y-1.5">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <a href="{{ route($lp.'customer.orders.show', $order->public_id) }}"
+                                       class="font-mono text-xs font-bold text-white hover:text-[#fea619] transition-colors">
+                                        {{ $order->order_number }}
+                                    </a>
+                                    <span class="px-2 py-0.5 rounded text-[11px] font-semibold border {{ $order->statusBadgeClasses() }}">
+                                        {{ $order->statusLabel() }}
+                                    </span>
+                                    @if($refundBadge = $order->refundSummaryBadge())
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold border {{ $refundBadge['badge_classes'] }}">
+                                            <span class="material-symbols-outlined text-[13px]">{{ $refundBadge['icon'] }}</span>
+                                            <span>{{ $refundBadge['label'] }}</span>
+                                        </span>
+                                    @endif
+                                </div>
+
+                                <p class="text-xs text-slate-200 font-medium truncate">
+                                    {{ $storeNames ?: ($isAr ? 'متاجر شعبياتي' : 'Shaabyati Stores') }}
+                                </p>
+
+                                <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-400">
+                                    <span>{{ $order->created_at?->format('M d, Y') }}</span>
+                                    <span aria-hidden="true">·</span>
+                                    <span>{{ $order->paymentMethodLabel() }}</span>
+                                </div>
+                            </div>
+
+                            <div class="shrink-0 flex sm:flex-col items-center sm:items-end justify-between gap-2 pt-2 sm:pt-0 border-t sm:border-t-0 border-[#1c2d42]/60">
+                                <span class="font-mono text-sm font-bold text-[#fea619] tabular-nums">
+                                    {{ number_format((float) $order->total_amount, 2) }}
+                                    <span class="text-[11px] font-normal text-slate-400">{{ $order->currency ?? 'EGP' }}</span>
+                                </span>
+                                <a href="{{ route($lp.'customer.orders.show', $order->public_id) }}"
+                                   class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#051424] hover:bg-[#fea619] text-slate-200 hover:text-[#091426] border border-[#1c2d42] hover:border-[#fea619] text-xs font-semibold transition-colors">
+                                    <span>{{ $isAr ? 'التفاصيل' : 'Track' }}</span>
+                                    <span class="material-symbols-outlined text-sm rtl-flip">arrow_forward</span>
+                                </a>
+                            </div>
+                        </div>
+                    @endforeach
                 </div>
             @endif
         </div>

@@ -27,7 +27,7 @@ class ListingPolicy
 
         return $listing->merchant->members()
             ->where('user_id', $user->id)
-            ->whereIn('role', ['owner', 'manager'])
+            ->whereIn('role', ['owner', 'manager', 'staff'])
             ->where('status', 'active')
             ->exists();
     }

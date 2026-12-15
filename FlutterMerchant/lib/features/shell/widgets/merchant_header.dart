@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/localization/app_strings.dart';
 import '../../../core/theme/shaabyati_tokens.dart';
 import '../../../core/widgets/shaabyati_pressable.dart';
 import '../../merchant/providers/merchant_context_provider.dart';
+import '../../notifications/providers/notifications_provider.dart';
 
 Future<void> showStoreSwitcherSheet({
   required BuildContext context,
@@ -278,12 +280,36 @@ class MerchantHeader extends ConsumerWidget {
               ),
             ),
           ),
-          SizedBox(width: tokens.space8),
+          SizedBox(width: tokens.space4),
+          Consumer(
+            builder: (_, ref, _) {
+              final unread =
+                  ref.watch(notificationsProvider).valueOrNull?.unreadCount ?? 0;
+              return IconButton(
+                key: const ValueKey<String>('merchant-notifications-btn'),
+                onPressed: () => context.push('/notifications'),
+                constraints: const BoxConstraints(minWidth: 42, minHeight: 44),
+                tooltip: strings.notificationsTitle,
+                icon: Badge.count(
+                  count: unread,
+                  isLabelVisible: unread > 0,
+                  child: Icon(
+                    Icons.notifications_none_rounded,
+                    size: 22,
+                    color: tokens.textPrimary,
+                  ),
+                ),
+              );
+            },
+          ),
           IconButton(
             key: const ValueKey<String>('merchant-refresh-btn'),
             onPressed: ctxState.loading
                 ? null
-                : () => ref.read(merchantContextProvider.notifier).load(),
+                : () {
+                    ref.read(merchantContextProvider.notifier).load();
+                    ref.invalidate(notificationsProvider);
+                  },
             constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
             tooltip: strings.refresh,
             icon: Icon(

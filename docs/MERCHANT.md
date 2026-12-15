@@ -1,7 +1,8 @@
-# Merchant Web Workspace & Future Mobile Capabilities — Shaabyati
+# Merchant Web Workspace & Mobile App — Shaabyati
 
 **Web Portal:** `/merchant/*` (EN) & `/ar/merchant/*` (AR)  
-**REST API v1:** `/api/v1/merchant/*` (`24` endpoints active for onboarding, stores, catalog proposals, and listings)
+**Mobile App:** `FlutterMerchant/` (`shaabyati_merchant`)  
+**REST API v1:** `/api/v1/merchant/*` (`73` endpoints active across onboarding, stores, catalog/listings, inventory, promos, orders, negotiations, finance/settlements, disputes, analytics, and team management)
 
 ---
 
@@ -25,7 +26,12 @@
 
 ---
 
-## 2. Future Merchant Mobile App Readiness
+## 2. Merchant Mobile App (`FlutterMerchant/` — Phases 1–8 Implemented)
 
-- The `/api/v1/merchant/*` layer already supports business management, onboarding progress, selling eligibility, verification document upload, store CRUD/location/hours, catalog proposals, and listing CRUD/publish.
-- **Remaining for a dedicated Merchant Mobile App:** Merchant-side suborder fulfillment API endpoints (`/api/v1/merchant/orders/*`, OTP verification), merchant FCM push alerts on new suborders, and a dedicated Flutter Merchant app.
+- **Foundation, Auth & Multi-Store Context (Phases 1–2):** Sanctum auth, bilingual AR/EN RTL/LTR shell (`Home`, `Orders`, `Products`, `Finance`, `More`), active business/store header switcher, 4-stage onboarding + KYC document upload, and Store CRUD with Google Maps location picker & cascading Governorate → City → Commercial Market selection.
+- **Products, Inventory & Promos (Phase 3):** Canonical product claim, new product proposal with dynamic category attributes & image upload, listing edit/delete/toggle, audited inventory adjustments & movement history, and promotional discount campaigns (`MerchantDiscount`).
+- **Orders & Fulfillment (Phase 4):** Business/store-scoped order inbox with status counts, parcel `WeightRange` confirmation on courier orders, status transitions, and store pickup OTP verification.
+- **Negotiations, Chat & Real-Time Alerts (Phase 5):** Customer negotiation inbox & chat with offer/counteroffer/accept/reject, Laravel Reverb WebSocket live updates, in-app notification center, and FCM push registration.
+- **Finance, Settlements & Disputes (Phase 6):** Read-only server-verified Finance tab (`Overview`, `Ledger`, `Settlements`, and `SettlementDetailScreen`) plus Refunds & Disputes inbox/detail with merchant accept/contest responses and evidence photo upload (`max: 3`).
+- **Analytics, Team, Account Settings & Support (Phase 7):** Business/store analytics (`Today`/`7D`/`30D`/`90D` KPIs, sales series, top/low-activity products, store comparison, category performance), Team & Staff management limited to `owner` and `staff` (equal operational access, 6-digit phone OTP verification required to add staff), Account & Notification Preferences (`PATCH /api/v1/me`), and bilingual Help & Support center.
+- **Remaining:** Bulk CSV/Excel catalog import (web/mobile).

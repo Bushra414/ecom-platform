@@ -1,18 +1,24 @@
 <?php
 
 use App\Modules\Catalog\Http\Controllers\Api\CatalogController;
+use App\Modules\Catalog\Http\Controllers\Api\MerchantCatalogController;
 use App\Modules\Catalog\Http\Controllers\Api\MobileHomeController;
 use App\Modules\Catalog\Http\Controllers\Api\MobileProductDetailController;
 use App\Modules\Catalog\Http\Controllers\Api\ProductReviewController;
 use App\Modules\Catalog\Http\Controllers\Api\WishlistController;
+use App\Modules\Delivery\Http\Controllers\Api\DriverAuthController;
+use App\Modules\Delivery\Http\Controllers\Api\DriverOnboardingController;
 use App\Modules\Identity\Http\Controllers\Api\AuthController;
 use App\Modules\Identity\Http\Controllers\Api\CustomerNotificationController;
 use App\Modules\Identity\Http\Controllers\Api\DeviceController;
 use App\Modules\Identity\Http\Controllers\Api\PasswordResetController;
 use App\Modules\Identity\Http\Controllers\Api\ProfileController;
 use App\Modules\Listings\Http\Controllers\Api\ListingController;
+use App\Modules\Listings\Http\Controllers\Api\MerchantInventoryController;
+use App\Modules\Marketing\Http\Controllers\Api\MerchantDiscountController;
 use App\Modules\Merchants\Http\Controllers\Api\MerchantBusinessController;
 use App\Modules\Merchants\Http\Controllers\Api\MerchantOnboardingController;
+use App\Modules\Merchants\Http\Controllers\Api\MerchantTeamController;
 use App\Modules\Merchants\Http\Controllers\Api\MerchantVerificationController;
 use App\Modules\Moderation\Http\Controllers\Api\ListingModerationController;
 use App\Modules\Moderation\Http\Controllers\Api\VerificationDecisionController;
@@ -21,6 +27,10 @@ use App\Modules\Negotiations\Http\Controllers\Api\MerchantNegotiationController;
 use App\Modules\Orders\Http\Controllers\Api\AddressController;
 use App\Modules\Orders\Http\Controllers\Api\CartController;
 use App\Modules\Orders\Http\Controllers\Api\CheckoutController;
+use App\Modules\Orders\Http\Controllers\Api\MerchantAnalyticsController;
+use App\Modules\Orders\Http\Controllers\Api\MerchantDisputeController;
+use App\Modules\Orders\Http\Controllers\Api\MerchantFinanceController;
+use App\Modules\Orders\Http\Controllers\Api\MerchantOrderController;
 use App\Modules\Orders\Http\Controllers\Api\OrderController;
 use App\Modules\Orders\Http\Controllers\Api\RefundRequestController;
 use App\Modules\Stores\Http\Controllers\Api\MarketController;
@@ -115,6 +125,15 @@ Route::prefix('v1')->group(function (): void {
         Route::delete('/me', [ProfileController::class, 'destroy'])->name('api.v1.me.destroy');
         Route::post('/devices', [DeviceController::class, 'store'])->name('api.v1.devices.store');
         Route::delete('/devices/{device}', [DeviceController::class, 'destroy'])->name('api.v1.devices.destroy');
+        Route::get('/broadcasting/config', function () {
+            return response()->json([
+                'data' => [
+                    'key' => (string) config('reverb.apps.apps.0.key', env('REVERB_APP_KEY', '')),
+                    'port' => (int) config('reverb.apps.apps.0.options.port', env('REVERB_PORT', 8080)),
+                    'scheme' => (string) config('reverb.apps.apps.0.options.scheme', env('REVERB_SCHEME', 'http')),
+                ],
+            ]);
+        })->name('api.v1.broadcasting.config');
 
         // Merchant Business & Onboarding
         Route::prefix('merchant')->group(function (): void {
@@ -132,27 +151,62 @@ Route::prefix('v1')->group(function (): void {
             Route::post('/businesses/{merchant}/verification-documents', [MerchantVerificationController::class, 'submit'])->name('api.v1.merchant.verification.submit');
 
             // Store Management
+            Route::get('/taxonomy/bootstrap', [StoreController::class, 'taxonomyBootstrap'])->name('api.v1.merchant.taxonomy.bootstrap');
             Route::get('/businesses/{merchant}/stores', [StoreController::class, 'index'])->name('api.v1.merchant.stores.index');
             Route::post('/businesses/{merchant}/stores', [StoreController::class, 'store'])->name('api.v1.merchant.stores.store');
             Route::get('/stores/{store}', [StoreController::class, 'show'])->name('api.v1.merchant.stores.show');
             Route::patch('/stores/{store}', [StoreController::class, 'update'])->name('api.v1.merchant.stores.update');
             Route::post('/stores/{store}/location', [StoreController::class, 'saveLocation'])->name('api.v1.merchant.stores.location');
             Route::post('/stores/{store}/hours', [StoreController::class, 'saveHours'])->name('api.v1.merchant.stores.hours');
+            Route::post('/stores/{store}/photos', [StoreController::class, 'uploadPhotos'])->name('api.v1.merchant.stores.photos');
+            Route::post('/stores/{store}/activate', [StoreController::class, 'activate'])->name('api.v1.merchant.stores.activate');
+            Route::post('/stores/{store}/deactivate', [StoreController::class, 'deactivate'])->name('api.v1.merchant.stores.deactivate');
             Route::get('/stores/{store}/publication-eligibility', [StoreController::class, 'publicationEligibility'])->name('api.v1.merchant.stores.publication-eligibility');
 
             // Market Addition Request
             Route::post('/market-requests', [MarketController::class, 'requestAddition'])->name('api.v1.merchant.market-requests.store');
 
             // Catalog Matching & Proposals
+            Route::get('/catalog/search', [MerchantCatalogController::class, 'search'])->name('api.v1.merchant.catalog.search');
+            Route::get('/categories/{category}/attributes', [MerchantCatalogController::class, 'categoryAttributes'])->name('api.v1.merchant.categories.attributes');
+            Route::get('/businesses/{merchant}/catalog/proposals', [MerchantCatalogController::class, 'proposals'])->name('api.v1.merchant.catalog.proposals.index');
             Route::post('/businesses/{merchant}/catalog/proposals', [CatalogController::class, 'propose'])->name('api.v1.merchant.catalog.proposals.store');
 
             // Listings Management
+            Route::get('/businesses/{merchant}/listings', [ListingController::class, 'businessIndex'])->name('api.v1.merchant.business-listings.index');
             Route::get('/stores/{store}/listings', [ListingController::class, 'index'])->name('api.v1.merchant.listings.index');
             Route::post('/stores/{store}/listings', [ListingController::class, 'store'])->name('api.v1.merchant.listings.store');
             Route::get('/listings/{listing}', [ListingController::class, 'show'])->name('api.v1.merchant.listings.show');
             Route::patch('/listings/{listing}', [ListingController::class, 'update'])->name('api.v1.merchant.listings.update');
+            Route::delete('/listings/{listing}', [ListingController::class, 'destroy'])->name('api.v1.merchant.listings.destroy');
             Route::post('/listings/{listing}/publish', [ListingController::class, 'publish'])->name('api.v1.merchant.listings.publish');
+            Route::post('/listings/{listing}/duplicate', [ListingController::class, 'duplicate'])->name('api.v1.merchant.listings.duplicate');
+            Route::post('/listings/{listing}/toggle-status', [ListingController::class, 'toggleStatus'])->name('api.v1.merchant.listings.toggle-status');
+            Route::post('/listings/{listing}/media', [ListingController::class, 'uploadMedia'])->name('api.v1.merchant.listings.media.store');
+            Route::patch('/listings/{listing}/media/reorder', [ListingController::class, 'reorderMedia'])->name('api.v1.merchant.listings.media.reorder');
+            Route::delete('/listings/{listing}/media/{mediaId}', [ListingController::class, 'deleteMedia'])->name('api.v1.merchant.listings.media.destroy');
             Route::get('/listings/{listing}/status-history', [ListingController::class, 'statusHistory'])->name('api.v1.merchant.listings.status-history');
+
+            // Audited Inventory Management
+            Route::get('/stores/{store}/inventory', [MerchantInventoryController::class, 'index'])->name('api.v1.merchant.inventory.index');
+            Route::get('/inventory/{listing}/movements', [MerchantInventoryController::class, 'movements'])->name('api.v1.merchant.inventory.movements');
+            Route::post('/inventory/{listing}/adjust', [MerchantInventoryController::class, 'adjust'])->name('api.v1.merchant.inventory.adjust');
+
+            // Merchant Promotional Discounts
+            Route::get('/stores/{store}/discounts', [MerchantDiscountController::class, 'index'])->name('api.v1.merchant.discounts.index');
+            Route::post('/stores/{store}/discounts', [MerchantDiscountController::class, 'store'])->name('api.v1.merchant.discounts.store');
+            Route::patch('/discounts/{discountId}', [MerchantDiscountController::class, 'update'])->name('api.v1.merchant.discounts.update');
+            Route::post('/discounts/{discountId}/toggle', [MerchantDiscountController::class, 'toggle'])->name('api.v1.merchant.discounts.toggle');
+            Route::delete('/discounts/{discountId}', [MerchantDiscountController::class, 'destroy'])->name('api.v1.merchant.discounts.destroy');
+
+            // Merchant Orders & Fulfillment
+            Route::get('/businesses/{merchant}/orders', [MerchantOrderController::class, 'businessIndex'])->name('api.v1.merchant.business-orders.index');
+            Route::get('/stores/{store}/orders', [MerchantOrderController::class, 'index'])->name('api.v1.merchant.orders.index');
+            Route::get('/orders/{suborder}', [MerchantOrderController::class, 'show'])->name('api.v1.merchant.orders.show');
+            Route::post('/orders/{suborder}/status', [MerchantOrderController::class, 'updateStatus'])->name('api.v1.merchant.orders.status');
+            Route::post('/orders/{suborder}/verify-delivery-otp', [MerchantOrderController::class, 'verifyDeliveryOtp'])
+                ->middleware('throttle:10,1')
+                ->name('api.v1.merchant.orders.verify-delivery-otp');
 
             // Merchant Negotiations
             Route::get('/negotiations', [MerchantNegotiationController::class, 'index'])->name('api.v1.merchant.negotiations.index');
@@ -161,6 +215,59 @@ Route::prefix('v1')->group(function (): void {
             Route::post('/negotiations/{negotiation}/offers', [MerchantNegotiationController::class, 'submitOffer'])->name('api.v1.merchant.negotiations.offers.store');
             Route::post('/negotiations/{negotiation}/accept', [MerchantNegotiationController::class, 'accept'])->name('api.v1.merchant.negotiations.accept');
             Route::post('/negotiations/{negotiation}/reject', [MerchantNegotiationController::class, 'reject'])->name('api.v1.merchant.negotiations.reject');
+
+            // Merchant Finance & Settlements (read-only)
+            Route::get('/businesses/{merchant}/finance/overview', [MerchantFinanceController::class, 'businessOverview'])->name('api.v1.merchant.finance.business-overview');
+            Route::get('/stores/{store}/finance/overview', [MerchantFinanceController::class, 'storeOverview'])->name('api.v1.merchant.finance.store-overview');
+            Route::get('/businesses/{merchant}/finance/ledger', [MerchantFinanceController::class, 'businessLedger'])->name('api.v1.merchant.finance.business-ledger');
+            Route::get('/stores/{store}/finance/ledger', [MerchantFinanceController::class, 'storeLedger'])->name('api.v1.merchant.finance.store-ledger');
+            Route::get('/businesses/{merchant}/settlements', [MerchantFinanceController::class, 'settlements'])->name('api.v1.merchant.settlements.index');
+            Route::get('/settlements/{settlement}', [MerchantFinanceController::class, 'settlementShow'])->name('api.v1.merchant.settlements.show');
+
+            // Merchant Refunds & Disputes
+            Route::get('/businesses/{merchant}/disputes', [MerchantDisputeController::class, 'businessIndex'])->name('api.v1.merchant.disputes.business-index');
+            Route::get('/stores/{store}/disputes', [MerchantDisputeController::class, 'storeIndex'])->name('api.v1.merchant.disputes.store-index');
+            Route::get('/disputes/{refundRequest}', [MerchantDisputeController::class, 'show'])->name('api.v1.merchant.disputes.show');
+            Route::post('/disputes/{refundRequest}/respond', [MerchantDisputeController::class, 'respond'])->name('api.v1.merchant.disputes.respond');
+
+            // Merchant Analytics & Reports
+            Route::get('/businesses/{merchant}/analytics', [MerchantAnalyticsController::class, 'businessShow'])->name('api.v1.merchant.analytics.business');
+            Route::get('/stores/{store}/analytics', [MerchantAnalyticsController::class, 'storeShow'])->name('api.v1.merchant.analytics.store');
+
+            // Merchant Team & Staff Management (owner + staff with phone OTP verification)
+            Route::get('/businesses/{merchant}/team', [MerchantTeamController::class, 'index'])->name('api.v1.merchant.team.index');
+            Route::post('/businesses/{merchant}/team/send-otp', [MerchantTeamController::class, 'sendOtp'])
+                ->middleware('throttle:10,1')
+                ->name('api.v1.merchant.team.send-otp');
+            Route::post('/businesses/{merchant}/team', [MerchantTeamController::class, 'store'])
+                ->middleware('throttle:10,1')
+                ->name('api.v1.merchant.team.store');
+            Route::patch('/businesses/{merchant}/team/{member}', [MerchantTeamController::class, 'update'])->name('api.v1.merchant.team.update');
+            Route::delete('/businesses/{merchant}/team/{member}', [MerchantTeamController::class, 'destroy'])->name('api.v1.merchant.team.destroy');
+        });
+
+        // Driver Auth (throttled public OTP endpoints) + Driver Onboarding & Profile (role:driver|super_admin)
+        Route::prefix('driver')->group(function (): void {
+            Route::post('/auth/send-otp', [DriverAuthController::class, 'sendOtp'])
+                ->withoutMiddleware(['auth:sanctum', 'throttle:60,1'])
+                ->middleware('throttle:10,1')
+                ->name('api.v1.driver.auth.send-otp');
+            Route::post('/auth/verify-otp', [DriverAuthController::class, 'verifyOtp'])
+                ->withoutMiddleware(['auth:sanctum', 'throttle:60,1'])
+                ->middleware('throttle:10,1')
+                ->name('api.v1.driver.auth.verify-otp');
+
+            Route::middleware('role:driver|super_admin')->group(function (): void {
+                Route::post('/auth/logout', [DriverAuthController::class, 'logout'])->name('api.v1.driver.auth.logout');
+                Route::get('/me', [DriverAuthController::class, 'me'])->name('api.v1.driver.me');
+                Route::get('/onboarding', [DriverOnboardingController::class, 'onboarding'])->name('api.v1.driver.onboarding');
+                Route::patch('/profile', [DriverOnboardingController::class, 'updateProfile'])->name('api.v1.driver.profile.update');
+                Route::get('/documents', [DriverOnboardingController::class, 'documents'])->name('api.v1.driver.documents.index');
+                Route::post('/documents', [DriverOnboardingController::class, 'uploadDocuments'])->name('api.v1.driver.documents.store');
+                Route::get('/vehicle-types', [DriverOnboardingController::class, 'vehicleTypes'])->name('api.v1.driver.vehicle-types');
+                Route::get('/vehicles', [DriverOnboardingController::class, 'vehicles'])->name('api.v1.driver.vehicles.index');
+                Route::post('/vehicles', [DriverOnboardingController::class, 'storeVehicle'])->name('api.v1.driver.vehicles.store');
+            });
         });
 
         // Admin Moderation & Verification Queues (Admin/Super Admin only)

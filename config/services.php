@@ -45,6 +45,17 @@ return [
 
     'otp' => [
         'enabled' => filter_var(env('OTP_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
+        'driver' => trim((string) env('OTP_DRIVER', 'log')) ?: 'log',
+    ],
+
+    'whatsapp' => [
+        'access_token' => trim((string) env('WHATSAPP_ACCESS_TOKEN')) ?: null,
+        'phone_number_id' => trim((string) env('WHATSAPP_PHONE_NUMBER_ID')) ?: null,
+        'api_version' => trim((string) env('WHATSAPP_API_VERSION', 'v25.0')) ?: 'v25.0',
+        'mode' => trim((string) env('WHATSAPP_OTP_MODE', 'template')) ?: 'template',
+        'template_name' => trim((string) env('WHATSAPP_OTP_TEMPLATE', 'hello_world')) ?: 'hello_world',
+        'template_language' => trim((string) env('WHATSAPP_OTP_LANGUAGE', 'en_US')) ?: 'en_US',
+        'template_include_button' => filter_var(env('WHATSAPP_OTP_TEMPLATE_INCLUDE_BUTTON', false), FILTER_VALIDATE_BOOLEAN),
     ],
 
     'firebase' => [

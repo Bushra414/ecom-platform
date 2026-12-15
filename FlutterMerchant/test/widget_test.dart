@@ -158,10 +158,10 @@ void main() {
     await tester.tap(find.text('El Bustan Branch'));
     await tester.pumpAndSettle();
 
-    // Navigate to Orders tab and confirm selected store persists
+    // Navigate to Orders tab and confirm selected store persists in header
     await tester.tap(find.byKey(const ValueKey<String>('merchant-nav-orders')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Active Store: El Bustan Branch'), findsOneWidget);
+    expect(find.text('El Bustan Branch'), findsOneWidget);
   });
 }

@@ -135,7 +135,10 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
                           banners: feed.banners,
                           isAr: isAr,
                           onBannerTap: (banner) {
-                            if (banner.targetType == 'market') {
+                            if (banner.targetType == 'store' &&
+                                banner.targetSlug.isNotEmpty) {
+                              context.push('/stores/${banner.targetSlug}');
+                            } else if (banner.targetType == 'market') {
                               context.push('/markets/${banner.targetSlug}');
                             } else if (banner.targetType == 'category' &&
                                 banner.targetSlug.isNotEmpty) {

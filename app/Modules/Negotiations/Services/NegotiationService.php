@@ -6,6 +6,8 @@ use App\Models\User;
 use App\Modules\Listings\Models\Listing;
 use App\Modules\Merchants\Models\Merchant;
 use App\Modules\Negotiations\Enums\NegotiationStatus;
+use App\Modules\Negotiations\Events\NegotiationMessageSent;
+use App\Modules\Negotiations\Events\NegotiationUpdated;
 use App\Modules\Negotiations\Models\Negotiation;
 use App\Modules\Negotiations\Models\NegotiationMessage;
 use App\Modules\Negotiations\Models\NegotiationOffer;
@@ -158,7 +160,7 @@ class NegotiationService
                     : "Inquiry regarding order #{$suborder->suborder_number}";
             }
 
-            NegotiationMessage::create([
+            $msg = NegotiationMessage::create([
                 'negotiation_id' => $negotiation->id,
                 'sender_id' => $customer->id,
                 'sender_role' => 'customer',
@@ -177,6 +179,7 @@ class NegotiationService
                 "{$customer->name} started a price request on order #{$suborder->suborder_number}.",
                 "بدأ {$customer->name} طلب تعديل سعر على الطلب #{$suborder->suborder_number}."
             );
+            $this->broadcastChange($fresh, $msg);
 
             return $fresh;
         });
@@ -233,7 +236,10 @@ class NegotiationService
                 );
             }
 
-            return $message->fresh(['sender', 'attachedOrder', 'attachedSuborder', 'attachedListing.media', 'attachedListing.variant.product']);
+            $freshMessage = $message->fresh(['sender', 'attachedOrder', 'attachedSuborder', 'attachedListing.media', 'attachedListing.variant.product']);
+            $this->broadcastChange($fresh, $freshMessage);
+
+            return $freshMessage;
         });
     }
 
@@ -322,6 +328,8 @@ class NegotiationService
                 );
             }
 
+            $this->broadcastChange($fresh);
+
             return $fresh;
         });
     }
@@ -374,7 +382,7 @@ class NegotiationService
 
             $formattedTotal = number_format($agreedSubtotal, 2);
 
-            NegotiationMessage::create([
+            $acceptMsg = NegotiationMessage::create([
                 'negotiation_id' => $locked->id,
                 'sender_id' => $actor->id,
                 'sender_role' => $actorRole,
@@ -404,6 +412,7 @@ class NegotiationService
                     "وافق متجر {$fresh->store?->name_ar} وتم تحديث الطلب #{$suborder->suborder_number} إلى {$formattedTotal} ج.م."
                 );
             }
+            $this->broadcastChange($fresh, $acceptMsg);
 
             return $fresh;
         });
@@ -464,8 +473,25 @@ class NegotiationService
                     "رفض {$actor->name} العرض المقابل."
                 );
             }
+            $this->broadcastChange($fresh);
 
             return $fresh;
+        });
+    }
+
+    private function broadcastChange(Negotiation $negotiation, ?NegotiationMessage $message = null): void
+    {
+        $negotiation->loadMissing('merchant');
+
+        DB::afterCommit(function () use ($negotiation, $message): void {
+            try {
+                if ($message !== null) {
+                    broadcast(new NegotiationMessageSent($negotiation, $message));
+                }
+                broadcast(new NegotiationUpdated($negotiation));
+            } catch (\Throwable $e) {
+                report($e);
+            }
         });
     }
 

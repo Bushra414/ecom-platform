@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Modules\Catalog\Models\ProductReview;
 use App\Modules\Catalog\Models\Wishlist;
+use App\Modules\Delivery\Models\Driver;
 use App\Modules\Identity\Models\UserDevice;
 use App\Modules\Merchants\Models\Merchant;
 use App\Modules\Merchants\Models\MerchantMember;
@@ -108,6 +109,11 @@ class User extends Authenticatable implements MustVerifyEmail
     public function merchantMemberships(): HasMany
     {
         return $this->hasMany(MerchantMember::class);
+    }
+
+    public function driver(): HasOne
+    {
+        return $this->hasOne(Driver::class);
     }
 
     public function activeMerchant(): ?Merchant

@@ -11,7 +11,7 @@
     $isPendingSuborder = $negotiation->suborder?->status === 'pending';
 @endphp
 
-<div class="space-y-5">
+<div id="negotiation-live-root" class="space-y-5">
     <!-- Top Header & Price Summary -->
     <div class="bg-[#0d1c2d] border border-[#1c2d42] rounded-2xl p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
@@ -170,4 +170,5 @@
         </div>
     </div>
 </div>
+@include('partials.negotiation-websocket', ['negotiationPublicId' => $negotiation->public_id])
 @endsection

@@ -57,6 +57,7 @@ Route::prefix('products')->name('products.')->group(function (): void {
     Route::get('/{listing}/edit', [ProductController::class, 'edit'])->name('edit');
     Route::get('/{listing}/duplicate', [ProductController::class, 'duplicate'])->name('duplicate');
     Route::put('/{listing}', [ProductController::class, 'update'])->name('update');
+    Route::delete('/{listing}', [ProductController::class, 'destroy'])->name('destroy');
     Route::post('/{listing}/toggle-status', [ProductController::class, 'toggleStatus'])->name('toggle_status');
 });
 

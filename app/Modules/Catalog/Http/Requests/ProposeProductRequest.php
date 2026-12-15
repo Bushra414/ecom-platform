@@ -29,6 +29,7 @@ class ProposeProductRequest extends FormRequest
             'option_signature' => ['nullable', 'string', 'max:100'],
             'sku' => ['nullable', 'string', 'max:100'],
             'notes' => ['nullable', 'string', 'max:500'],
+            'attributes' => ['nullable', 'array'],
         ];
     }
 }

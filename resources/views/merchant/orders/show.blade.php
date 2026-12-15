@@ -272,7 +272,7 @@
             $isAr = app()->getLocale() === 'ar';
             $activeNeg = $suborder->negotiations->first();
         @endphp
-        <div class="p-6 rounded-2xl bg-[#132238] border border-[#E89725]/40 space-y-4">
+        <div id="negotiation-live-root" class="p-6 rounded-2xl bg-[#132238] border border-[#E89725]/40 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#1e3557]">
                 <div>
                     <h3 class="text-sm font-bold text-[#E89725]">
@@ -461,6 +461,7 @@
                 </div>
             @endif
         </div>
+        @include('partials.negotiation-websocket', ['negotiationPublicId' => $activeNeg->public_id])
     @endif
 
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">

@@ -21,6 +21,6 @@ This document tracks verified gaps, failing tests, partially wired admin screens
 
 ## 3. Mobile & Live Delivery Expansion
 
-- **Merchant API & Mobile App:** Expose `/api/v1/merchant/orders/*` (fulfillment + OTP verification) and merchant FCM alerts; build Flutter Merchant App.
+- **Merchant API & Mobile App (`FlutterMerchant/`, Phases 1–7 Completed Dec 2026):** Implemented `/api/v1/merchant/*` (`73` endpoints) and `shaabyati_merchant` covering Auth, Onboarding/KYC, Multi-Store + Google Maps, Catalog/Listings/Inventory/Promos, Orders & Fulfillment, Negotiations + Laravel Reverb WebSockets, Notifications + FCM, Read-only Finance/Ledger/Settlements, Refunds & Disputes, Analytics & Reports, Team & Staff (`owner` + `staff` with phone OTP), Account/Notification Settings, and Support.
+- **Remaining Merchant Extras:** Bulk CSV/Excel catalog import.
 - **Driver Mobile App & Live Dispatch:** Expose driver auth, job acceptance, live GPS tracking, and delivery handover APIs connected to `ProximityMatchingService`.
-- **Merchant Workspace Extras:** Bulk CSV/Excel catalog import, merchant analytics charts, and team staff invite/role management UI.

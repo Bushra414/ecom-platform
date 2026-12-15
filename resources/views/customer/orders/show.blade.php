@@ -130,7 +130,9 @@
                         <span class="font-mono text-white">{{ number_format((float) $order->delivery_distance_km, 2) }} km</span>
                     </div>
                 @endif
-                @php($pricingSnapshot = $order->delivery_pricing_snapshot_json ?? [])
+                @php
+                    $pricingSnapshot = $order->delivery_pricing_snapshot_json ?? [];
+                @endphp
                 @if($order->delivery_distance_km !== null)
                     <div class="flex justify-between text-[#8B9EB7]">
                         <span>{{ $isAr ? 'مسافة التوصيل' : 'Delivery Distance' }} ({{ number_format((float) ($pricingSnapshot['rate_per_km'] ?? 11), 2) }} EGP/km)</span>

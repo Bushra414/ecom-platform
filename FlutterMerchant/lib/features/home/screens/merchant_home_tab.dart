@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/localization/app_strings.dart';
 import '../../../core/theme/shaabyati_tokens.dart';
@@ -75,14 +76,21 @@ class MerchantHomeTab extends ConsumerWidget {
             ),
           ),
           SizedBox(height: tokens.space12),
-          if (business == null)
+          if (business == null) ...[
             _InfoCard(
               title: strings.noBusinessTitle,
               subtitle: strings.noBusinessSubtitle,
               icon: Icons.storefront_outlined,
               accent: tokens.brandAccent,
-            )
-          else ...[
+            ),
+            SizedBox(height: tokens.space12),
+            ElevatedButton.icon(
+              key: const ValueKey<String>('home-setup-business-btn'),
+              onPressed: () => context.push('/onboarding/business'),
+              icon: const Icon(Icons.rocket_launch_outlined),
+              label: Text(strings.setupBusinessCta),
+            ),
+          ] else ...[
             Container(
               padding: EdgeInsets.all(tokens.space16),
               decoration: BoxDecoration(
@@ -168,15 +176,34 @@ class MerchantHomeTab extends ConsumerWidget {
               ),
             ),
             SizedBox(height: tokens.space16),
-            _InfoCard(
-              title: strings.isAr
-                  ? 'جاهزية المرحلة الأولى'
-                  : 'Phase 1 Foundation Active',
-              subtitle: strings.isAr
-                  ? 'تم التحقق من تسجيل الدخول واللغة العربية/الإنجليزية وتبديل المتاجر مع الخادم الحقيقي. ستُضاف إدارة المتاجر والمنتجات والطلبات والمالية في المراحل التالية.'
-                  : 'Sanctum authentication, bilingual RTL/LTR layout, theming, and active store switching are connected to Laravel. Onboarding/Stores, Catalog/Inventory, Orders/OTP, and Finance will be enabled in Phases 2–6.',
-              icon: Icons.verified_user_outlined,
-              accent: tokens.statusSuccess,
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    key: const ValueKey<String>('home-onboarding-btn'),
+                    onPressed: () => context.push('/onboarding'),
+                    icon: const Icon(Icons.verified_user_outlined, size: 18),
+                    label: Text(
+                      strings.onboardingHubTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+                SizedBox(width: tokens.space12),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    key: const ValueKey<String>('home-manage-stores-btn'),
+                    onPressed: () => context.push('/stores'),
+                    icon: const Icon(Icons.storefront_outlined, size: 18),
+                    label: Text(
+                      strings.manageStoresTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
         ],

@@ -1,7 +1,7 @@
 # Shaabyati (شعبياتي) — Shopping Streets Marketplace Documentation
 
 **Pilot Focus:** Abdel Aziz Street & El Bustan Mall, Cairo, Egypt  
-**Stack:** Laravel 13 (PHP 8.4) Modular Monolith · Blade + Tailwind CSS v4 · Sanctum REST API v1 (`68` endpoints) · Flutter Customer App (`Flutter/`)  
+**Stack:** Laravel 13 (PHP 8.4) Modular Monolith · Blade + Tailwind CSS v4 · Sanctum REST API v1 (`135` endpoints) · Flutter Customer App (`Flutter/`) · Flutter Merchant App (`FlutterMerchant/`)  
 **Database:** `18` consolidated migrations (`73` tables) · **Routes:** `486` total (`418` web/portal + `68` API v1)
 
 ---
@@ -20,7 +20,7 @@
 | [SECURITY.md](SECURITY.md) | Security requirements, RBAC, tenant isolation, and verified controls |
 | [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) | Authoritative web and mobile design tokens, typography, and RTL standards |
 | [CUSTOMER_APP.md](CUSTOMER_APP.md) | Customer Flutter mobile application (`Flutter/`) architecture, features, and status |
-| [MERCHANT.md](MERCHANT.md) | Merchant web workspace, category governance, and future mobile capabilities |
+| [MERCHANT.md](MERCHANT.md) | Merchant web workspace, category governance, and Merchant Mobile App (`FlutterMerchant/`) |
 | [ADMIN.md](ADMIN.md) | Actual administration console (`/admin`) capabilities and moderation queues |
 | [DELIVERY.md](DELIVERY.md) | Independent drivers, vehicle types, pricing engine, and proximity matching |
 | [ROADMAP.md](ROADMAP.md) | Outstanding work, known gaps, and implementation milestones |
@@ -37,9 +37,9 @@ php artisan test --compact
 npm run build
 ```
 
-For the Flutter Customer App:
+For the Flutter Customer or Merchant App:
 ```bash
-cd Flutter
+cd Flutter   # or: cd FlutterMerchant
 flutter pub get
 flutter test
 flutter run --dart-define=API_URL=http://127.0.0.1:8000/api/v1

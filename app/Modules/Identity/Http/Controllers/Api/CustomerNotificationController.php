@@ -118,6 +118,7 @@ class CustomerNotificationController extends Controller
             'order_number' => $data['order_number'] ?? null,
             'suborder_id' => $data['suborder_id'] ?? null,
             'suborder_number' => $data['suborder_number'] ?? null,
+            'negotiation_id' => $data['negotiation_id'] ?? null,
             'new_status' => $data['new_status'] ?? null,
             'is_read' => $notification->read_at !== null,
             'read_at' => $notification->read_at?->toIso8601String(),
