@@ -29,17 +29,6 @@
         </a>
     </div>
 
-    @if(session('success'))
-        <div class="p-4 rounded-xl bg-[#10B981]/10 border border-[#10B981]/30 text-[#10B981] text-xs font-semibold">
-            {{ session('success') }}
-        </div>
-    @endif
-    @if(session('error'))
-        <div class="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-semibold">
-            {{ session('error') }}
-        </div>
-    @endif
-
     <!-- Category Filter Bar -->
     <div class="flex flex-wrap items-center gap-2">
         <a href="{{ route($lp.'admin.taxonomy.categories.index') }}"

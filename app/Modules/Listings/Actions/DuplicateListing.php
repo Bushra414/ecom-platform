@@ -163,7 +163,10 @@ class DuplicateListing
                 'boolean' => $val->value_boolean !== null ? (int) $val->value_boolean : null,
                 'multi_select' => is_array($val->value_json) ? $val->value_json : [],
                 'range' => is_array($val->value_json) ? $val->value_json : ['min' => '', 'max' => ''],
-                'measurement', 'number' => $val->value_number !== null ? (float) $val->value_number : ($val->value_text_en ?: ''),
+                'select' => $val->value_text_en ?: ($val->value_text_ar ?: ''),
+                'measurement', 'number' => $val->value_number !== null
+                    ? (float) $val->value_number
+                    : (preg_match('/[-+]?\d+(?:\.\d+)?/', (string) ($val->value_text_en ?? $val->value_text_ar ?? ''), $m) ? (float) $m[0] : ''),
                 'date' => $val->value_date ? $val->value_date->format('Y-m-d') : ($val->value_text_en ?: ''),
                 default => $val->value_text_ar ?: ($val->value_text_en ?: ''),
             };

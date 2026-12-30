@@ -294,7 +294,8 @@ class _CreateProductScreenState extends ConsumerState<CreateProductScreen> {
                 categoryId: _selectedCategoryId!,
                 isAr: isAr,
                 values: _dynamicAttrValues,
-                onChanged: (attrId, val) => _dynamicAttrValues[attrId] = val,
+                onChanged: (attrId, val) =>
+                    setState(() => _dynamicAttrValues[attrId] = val),
               ),
             ],
             const SizedBox(height: 16),

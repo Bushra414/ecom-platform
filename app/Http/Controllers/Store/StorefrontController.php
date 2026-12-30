@@ -627,8 +627,36 @@ class StorefrontController extends Controller
         if ($request->filled('category')) {
             $catSlug = (string) $request->input('category');
             $listingsQuery->whereHas('variant.product.primaryCategory', function ($c) use ($catSlug): void {
-                $c->where('slug', $catSlug);
+                $c->where('slug', $catSlug)
+                    ->orWhereHas('parent', fn ($p) => $p->where('slug', $catSlug));
             });
+        }
+
+        // In-store brand filter
+        if ($request->filled('brand')) {
+            $brandSlug = (string) $request->input('brand');
+            $listingsQuery->whereHas('variant.product.brand', function ($b) use ($brandSlug): void {
+                $b->where('slug', $brandSlug);
+            });
+        }
+
+        // In-store condition filter
+        if ($request->filled('condition')) {
+            $condition = (string) $request->input('condition');
+            $listingsQuery->where('condition', $condition);
+        }
+
+        // In-store availability filter
+        if ($request->boolean('in_stock')) {
+            $listingsQuery->where('stock_quantity', '>', 0);
+        }
+
+        // In-store price range filter
+        if ($request->filled('min_price') && is_numeric($request->input('min_price'))) {
+            $listingsQuery->where('price', '>=', (float) $request->input('min_price'));
+        }
+        if ($request->filled('max_price') && is_numeric($request->input('max_price'))) {
+            $listingsQuery->where('price', '<=', (float) $request->input('max_price'));
         }
 
         // Sorting
@@ -651,13 +679,62 @@ class StorefrontController extends Controller
 
         $listings = $listingsQuery->paginate(12)->withQueryString();
 
-        // Get categories present in this store's stock
+        // Store-scoped taxonomy facets with live active listing counts
+        $baseStoreListings = fn () => Listing::query()
+            ->where('listings.store_id', $store->id)
+            ->where('listings.status', ListingStatus::Active);
+
+        $totalStoreListings = $baseStoreListings()->count();
+
+        $categoryCounts = $baseStoreListings()
+            ->join('product_variants', 'product_variants.id', '=', 'listings.product_variant_id')
+            ->join('products', 'products.id', '=', 'product_variants.product_id')
+            ->whereNotNull('products.primary_category_id')
+            ->selectRaw('products.primary_category_id as category_id, COUNT(DISTINCT listings.id) as active_count')
+            ->groupBy('products.primary_category_id')
+            ->pluck('active_count', 'category_id');
+
         $storeCategories = Category::query()
             ->where('is_active', true)
-            ->whereHas('products.variants.listings', function ($l) use ($store): void {
-                $l->where('store_id', $store->id)->where('status', 'active');
+            ->whereIn('id', $categoryCounts->keys())
+            ->orderBy('sort_order')
+            ->orderBy('name_en')
+            ->get()
+            ->each(function (Category $cat) use ($categoryCounts): void {
+                $cat->setAttribute('active_count', (int) ($categoryCounts[$cat->id] ?? 0));
+            });
+
+        $brandCounts = $baseStoreListings()
+            ->join('product_variants', 'product_variants.id', '=', 'listings.product_variant_id')
+            ->join('products', 'products.id', '=', 'product_variants.product_id')
+            ->whereNotNull('products.brand_id')
+            ->selectRaw('products.brand_id as brand_id, COUNT(DISTINCT listings.id) as active_count')
+            ->groupBy('products.brand_id')
+            ->pluck('active_count', 'brand_id');
+
+        $storeBrands = Brand::query()
+            ->whereIn('id', $brandCounts->keys())
+            ->orderBy('name')
+            ->get()
+            ->each(function (Brand $brand) use ($brandCounts): void {
+                $brand->setAttribute('active_count', (int) ($brandCounts[$brand->id] ?? 0));
             })
-            ->get();
+            ->sortByDesc('active_count')
+            ->values();
+
+        $storeConditions = $baseStoreListings()
+            ->selectRaw('listings.condition, COUNT(*) as active_count')
+            ->whereNotNull('listings.condition')
+            ->groupBy('listings.condition')
+            ->pluck('active_count', 'condition');
+
+        $priceAgg = $baseStoreListings()
+            ->selectRaw('MIN(price) as min_price, MAX(price) as max_price')
+            ->first();
+        $storePriceRange = [
+            'min' => $priceAgg?->min_price !== null ? (float) $priceAgg->min_price : 0.0,
+            'max' => $priceAgg?->max_price !== null ? (float) $priceAgg->max_price : 0.0,
+        ];
 
         $wishlistedProductIds = $request->user() !== null
             ? Wishlist::query()->ownedBy($request->user())->pluck('product_id')->all()
@@ -666,10 +743,25 @@ class StorefrontController extends Controller
         $activeFilters = [
             'q' => $request->input('q'),
             'category' => $request->input('category'),
+            'brand' => $request->input('brand'),
+            'condition' => $request->input('condition'),
+            'in_stock' => $request->boolean('in_stock'),
+            'min_price' => $request->input('min_price'),
+            'max_price' => $request->input('max_price'),
             'sort' => $sort,
         ];
 
-        return view('store.stores.show', compact('store', 'listings', 'storeCategories', 'wishlistedProductIds', 'activeFilters'));
+        return view('store.stores.show', compact(
+            'store',
+            'listings',
+            'totalStoreListings',
+            'storeCategories',
+            'storeBrands',
+            'storeConditions',
+            'storePriceRange',
+            'wishlistedProductIds',
+            'activeFilters'
+        ));
     }
 
     /**
@@ -782,7 +874,9 @@ class StorefrontController extends Controller
             $q = mb_substr($q, 0, 100);
         }
 
-        return response()->json($this->catalogService->getSuggestions($q));
+        $category = trim((string) $request->input('category', ''));
+
+        return response()->json($this->catalogService->getSuggestions($q, 6, $category !== '' ? $category : null));
     }
 
     /**

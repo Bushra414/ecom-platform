@@ -8,7 +8,9 @@ use App\Modules\Catalog\Actions\MatchCatalogProposalToExisting;
 use App\Modules\Catalog\Actions\MergeCanonicalProducts;
 use App\Modules\Catalog\Actions\RejectCatalogProposal;
 use App\Modules\Catalog\Enums\CatalogStatus;
+use App\Modules\Catalog\Models\BarcodeConflict;
 use App\Modules\Catalog\Models\Brand;
+use App\Modules\Catalog\Models\BulkProductImport;
 use App\Modules\Catalog\Models\CatalogMergeHistory;
 use App\Modules\Catalog\Models\CatalogProposal;
 use App\Modules\Catalog\Models\Category;
@@ -228,5 +230,50 @@ class CatalogProposalController extends Controller
         return redirect()
             ->route((app()->getLocale() === 'ar' ? 'ar.' : '').'admin.catalog_proposals.merge')
             ->with('success', __('Duplicate canonical products safely merged and historical snapshots preserved.'));
+    }
+
+    public function barcodeConflicts(Request $request): View
+    {
+        $status = (string) $request->query('status', 'open');
+
+        $conflicts = BarcodeConflict::query()
+            ->with(['merchant', 'store', 'reporter', 'existingVariant.product.brand', 'reviewer'])
+            ->when($status !== 'all', fn ($q) => $q->where('status', $status))
+            ->latest('id')
+            ->paginate(20)
+            ->withQueryString();
+
+        return view('admin.catalog-proposals.barcode-conflicts', compact('conflicts', 'status'));
+    }
+
+    public function resolveBarcodeConflict(BarcodeConflict $conflict, Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'status' => ['required', 'string', 'in:resolved,dismissed'],
+            'resolution_notes' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $conflict->update([
+            'status' => $validated['status'],
+            'resolution_notes' => $validated['resolution_notes'] ?? null,
+            'reviewed_by' => $request->user()->id,
+            'reviewed_at' => now(),
+        ]);
+
+        return redirect()->back()->with('success', __('Barcode conflict updated.'));
+    }
+
+    public function bulkImports(Request $request): View
+    {
+        $status = (string) $request->query('status', 'all');
+
+        $imports = BulkProductImport::query()
+            ->with(['merchant', 'store', 'user'])
+            ->when($status !== 'all', fn ($q) => $q->where('status', $status))
+            ->latest('id')
+            ->paginate(20)
+            ->withQueryString();
+
+        return view('admin.catalog-proposals.bulk-imports', compact('imports', 'status'));
     }
 }

@@ -88,7 +88,7 @@ class ArchitectureOptimizationTest extends TestCase
 
         $suborder->update(['status' => 'out_for_delivery']);
         $order->recalculateStatusFromSuborders();
-        $this->assertSame(OrderStatus::Processing, $order->fresh()->status);
+        $this->assertSame(OrderStatus::OutForDelivery, $order->fresh()->status);
     }
 
     public function test_detect_brand_from_title_matches_aliases_and_creates_custom_brands(): void

@@ -24,6 +24,9 @@
 
         <div class="flex items-center gap-3">
             @php $lp = app()->getLocale() === 'ar' ? 'ar.' : ''; @endphp
+            <a href="{{ route($lp.'merchant.products.bulk.index') }}" class="px-4 py-2 rounded-xl font-bold text-xs bg-[#182a45] hover:bg-[#1e3557] border border-[#1e3557] text-[#E89725] transition flex items-center gap-2">
+                <span>{{ app()->getLocale() === 'ar' ? 'إضافة منتجات بالجملة' : 'Add Products in Bulk' }}</span>
+            </a>
             <a href="{{ route($lp.'merchant.products.create') }}" class="px-4 py-2 rounded-xl font-bold text-xs bg-[#E89725] hover:bg-[#f5a438] text-[#0E1B2E] transition shadow-sm flex items-center gap-2">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
                     <line x1="12" y1="5" x2="12" y2="19"></line>

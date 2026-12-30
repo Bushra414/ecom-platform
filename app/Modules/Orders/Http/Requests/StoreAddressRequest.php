@@ -13,6 +13,30 @@ class StoreAddressRequest extends FormRequest
         return $this->user() !== null;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if (! $this->has('phone')) {
+            return;
+        }
+
+        $raw = (string) $this->input('phone');
+        $raw = strtr($raw, [
+            '٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4',
+            '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9',
+            '۰' => '0', '۱' => '1', '۲' => '2', '۳' => '3', '۴' => '4',
+            '۵' => '5', '۶' => '6', '۷' => '7', '۸' => '8', '۹' => '9',
+        ]);
+        $cleaned = preg_replace('/[\s\-\(\)\.]+/', '', trim($raw)) ?? '';
+
+        if (str_starts_with($cleaned, '0020')) {
+            $cleaned = '+20'.substr($cleaned, 4);
+        } elseif (str_starts_with($cleaned, '20') && strlen($cleaned) === 12) {
+            $cleaned = '+'.$cleaned;
+        }
+
+        $this->merge(['phone' => $cleaned]);
+    }
+
     /**
      * @return array<string, array<int, mixed>>
      */
@@ -33,6 +57,18 @@ class StoreAddressRequest extends FormRequest
             'latitude' => ['nullable', 'numeric', 'between:-90,90', 'required_with:longitude'],
             'longitude' => ['nullable', 'numeric', 'between:-180,180', 'required_with:latitude'],
             'is_default' => ['sometimes', 'boolean'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'phone.regex' => app()->getLocale() === 'ar'
+                ? 'أدخل رقم موبايل مصري صحيح (مثال: 01012345678).'
+                : 'Enter a valid Egyptian mobile number (e.g., 01012345678).',
         ];
     }
 

@@ -6,252 +6,505 @@
     $storeName = $isAr ? $store->name_ar : ($store->name_en ?? $store->name_ar);
     $districtName = $isAr ? ($store->market?->name_ar ?? 'شارع عبد العزيز') : ($store->market?->name_en ?? $store->market?->name_ar ?? 'Commercial District');
     $currentSort = $activeFilters['sort'] ?? 'featured';
+    $baseUrl = route($lp.'shops.show', ['slug' => $store->slug]);
+
+    $hasActiveFilters = !empty($activeFilters['q'])
+        || !empty($activeFilters['category'])
+        || !empty($activeFilters['brand'])
+        || !empty($activeFilters['condition'])
+        || !empty($activeFilters['in_stock'])
+        || ($activeFilters['min_price'] !== null && $activeFilters['min_price'] !== '')
+        || ($activeFilters['max_price'] !== null && $activeFilters['max_price'] !== '');
+
+    $filterUrl = function (array $overrides = []) use ($baseUrl, $activeFilters): string {
+        $params = array_merge([
+            'q' => $activeFilters['q'] ?? null,
+            'category' => $activeFilters['category'] ?? null,
+            'brand' => $activeFilters['brand'] ?? null,
+            'condition' => $activeFilters['condition'] ?? null,
+            'in_stock' => !empty($activeFilters['in_stock']) ? '1' : null,
+            'min_price' => $activeFilters['min_price'] ?? null,
+            'max_price' => $activeFilters['max_price'] ?? null,
+            'sort' => ($activeFilters['sort'] ?? 'featured') !== 'featured' ? $activeFilters['sort'] : null,
+        ], $overrides);
+
+        $filtered = array_filter($params, fn ($v): bool => $v !== null && $v !== '');
+        return $filtered ? $baseUrl . '?' . http_build_query($filtered) : $baseUrl;
+    };
+
+    $selectedCategoryObj = $storeCategories->firstWhere('slug', $activeFilters['category'] ?? null);
+    $selectedBrandObj = $storeBrands->firstWhere('slug', $activeFilters['brand'] ?? null);
+    $conditionLabels = [
+        'new' => $isAr ? 'جديد' : 'New',
+        'used' => $isAr ? 'مستعمل' : 'Used',
+        'refurbished' => $isAr ? 'مجدد' : 'Refurbished',
+    ];
+    $totalCount = $totalStoreListings ?? $listings->total();
 @endphp
 
-@section('title', $storeName . ' — ' . ($isAr ? 'المتجر المعتمد | شعبياتي' : 'Storefront | Shaabyati'))
+@section('title', $storeName . ' — ' . ($isAr ? 'متجر | شعبياتي' : 'Shaabyati'))
 
 @section('content')
-<div class="max-w-[1440px] mx-auto px-gutter-desktop py-space-md space-y-8">
+<div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
     <!-- Breadcrumb -->
     @include('store.components.breadcrumb', [
         'items' => [
-            ['label' => $isAr ? 'دليل المحلات' : 'Shop Directory', 'url' => route($lp.'shops.index')],
+            ['label' => $isAr ? 'دليل المحلات' : 'Shop directory', 'url' => route($lp.'shops.index')],
             ['label' => $storeName, 'url' => '']
         ]
     ])
 
-    <!-- Dedicated Store Profile Header Card -->
-    <div class="p-8 sm:p-10 rounded-3xl bg-[#0E1B2E] text-white border border-[#1e3557] shadow-md flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative overflow-hidden">
-        <div class="flex items-start gap-5 relative z-10">
-            <div class="w-20 h-20 rounded-2xl bg-[#132238] border border-white/20 text-[#E89725] text-2xl font-black flex items-center justify-center shrink-0 shadow-inner">
-                {{ strtoupper(substr($storeName, 0, 2)) }}
-            </div>
-            <div class="space-y-2">
-                <div class="flex items-center gap-2 flex-wrap">
-                    @if($store->status === \App\Modules\Stores\Enums\StoreStatus::Inactive)
-                        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                            {{ $isAr ? 'متوقف مؤقتاً' : 'Temporarily Closed' }}
-                        </span>
+    <!-- Store Header (quiet surface, navy ink, amber accent) -->
+    <header class="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+        <div class="h-1 bg-[#E89725]"></div>
+        <div class="p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div class="flex items-start gap-4 min-w-0">
+                @php
+                    $storeLogoUrl = $store->logo_key
+                        ? \App\Services\ProductImageResolver::resolveVariant($store->logo_key, 'thumbnail')
+                        : null;
+                @endphp
+                <div class="w-14 h-14 rounded-xl bg-[#0E1B2E] text-[#E89725] text-lg font-semibold flex items-center justify-center shrink-0 overflow-hidden border border-slate-200">
+                    @if($storeLogoUrl)
+                        <img src="{{ $storeLogoUrl }}" alt="{{ $storeName }}" class="w-full h-full object-cover">
                     @else
-                        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex items-center gap-1">
-                            <span class="material-symbols-outlined text-xs">verified</span>
-                            <span>{{ $isAr ? 'محل معتمد وموثق' : 'Verified Merchant' }}</span>
-                        </span>
-                    @endif
-
-                    @if($store->market)
-                        <a href="{{ route($lp.'districts.show', ['slug' => $store->market->slug]) }}"
-                           class="text-xs font-bold text-[#E89725] bg-[#E89725]/15 px-2.5 py-0.5 rounded-lg hover:bg-[#E89725]/30 transition flex items-center gap-1"
-                           title="{{ $isAr ? 'عرض كل محلات هذا السوق التجاري' : 'View all stores in this district' }}">
-                            <span class="material-symbols-outlined text-xs">location_city</span>
-                            <span>{{ $districtName }}</span>
-                        </a>
+                        {{ strtoupper(mb_substr($storeName, 0, 2)) }}
                     @endif
                 </div>
 
-                <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">{{ $storeName }}</h1>
+                <div class="min-w-0 space-y-1.5">
+                    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                        @if($store->status === \App\Modules\Stores\Enums\StoreStatus::Inactive)
+                            <span class="inline-flex items-center gap-1.5 text-amber-700 font-medium">
+                                <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                                <span>{{ $isAr ? 'متوقف مؤقتاً' : 'Temporarily closed' }}</span>
+                            </span>
+                        @else
+                            <span class="inline-flex items-center gap-1.5 text-emerald-700 font-medium">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                <span>{{ $isAr ? 'متجر موثق' : 'Verified store' }}</span>
+                            </span>
+                        @endif
 
-                <p class="text-xs text-[#8B9EB7] flex items-center gap-1.5">
-                    <span class="material-symbols-outlined text-sm text-[#E89725]">location_on</span>
-                    <span>{{ $store->location?->address_text ?? ($districtName . ($isAr ? '، القاهرة' : ', Cairo')) }}</span>
-                </p>
+                        @if($store->market)
+                            <span class="text-slate-300">·</span>
+                            <a href="{{ route($lp.'districts.show', ['slug' => $store->market->slug]) }}"
+                               class="text-slate-600 hover:text-[#0E1B2E] underline-offset-2 hover:underline transition-colors font-medium">
+                                {{ $districtName }}
+                            </a>
+                        @endif
+                    </div>
 
-                @if($store->description)
-                    <p class="text-xs text-slate-300 max-w-xl line-clamp-2 leading-relaxed pt-1">
-                        {{ $store->description }}
+                    <h1 class="text-xl sm:text-2xl font-semibold text-[#0E1B2E] tracking-tight">
+                        {{ $storeName }}
+                    </h1>
+
+                    @php
+                        $rawAddress = $store->location?->address_text;
+                        $addressHasArabic = $rawAddress && preg_match('/\p{Arabic}/u', $rawAddress) === 1;
+                        $governorateLabel = $isAr
+                            ? ($store->governorate?->name_ar ?? 'القاهرة')
+                            : ($store->governorate?->name_en ?? 'Cairo');
+                        $displayAddress = (! $isAr && $addressHasArabic)
+                            ? ($districtName . ', ' . $governorateLabel)
+                            : ($rawAddress ?? ($districtName . ($isAr ? '، ' : ', ') . $governorateLabel));
+                        $descriptionHasArabic = $store->description && preg_match('/\p{Arabic}/u', $store->description) === 1;
+                        $showDescription = $store->description && ($isAr || ! $descriptionHasArabic);
+                    @endphp
+                    <p class="text-xs text-slate-500 flex items-center gap-1.5">
+                        <span class="material-symbols-outlined text-[16px] text-slate-400 shrink-0">location_on</span>
+                        <span dir="auto" class="truncate">{{ $displayAddress }}</span>
                     </p>
+
+                    @if($showDescription)
+                        <p dir="auto" class="text-xs text-slate-600 max-w-2xl leading-relaxed pt-1 line-clamp-2">
+                            {{ $store->description }}
+                        </p>
+                    @endif
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+                @if($store->location?->latitude && $store->location?->longitude)
+                    <a href="https://www.google.com/maps/search/?api=1&query={{ $store->location->latitude }},{{ $store->location->longitude }}"
+                       target="_blank" rel="noopener noreferrer"
+                       class="h-9 px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 inline-flex items-center gap-1.5 transition-colors">
+                        <span class="material-symbols-outlined text-[16px] text-slate-500">map</span>
+                        <span>{{ $isAr ? 'الخريطة' : 'Directions' }}</span>
+                    </a>
                 @endif
+
+                <a href="{{ route($lp.'shops.index') }}"
+                   class="h-9 px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 inline-flex items-center gap-1.5 transition-colors">
+                    <span class="material-symbols-outlined text-[16px] text-slate-500">storefront</span>
+                    <span>{{ $isAr ? 'كل المحلات' : 'All shops' }}</span>
+                </a>
+
+                <a href="{{ route($lp.'shopping_mode.reset') }}"
+                   class="h-9 px-3 rounded-lg text-xs font-medium text-slate-500 hover:text-[#0E1B2E] hover:bg-slate-100 inline-flex items-center gap-1.5 transition-colors">
+                    <span>{{ $isAr ? 'الخروج من المتجر' : 'Exit store' }}</span>
+                </a>
             </div>
         </div>
-
-        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 self-stretch md:self-center shrink-0 relative z-10">
-            @if($store->location?->latitude && $store->location?->longitude)
-                <a href="https://www.google.com/maps/search/?api=1&query={{ $store->location->latitude }},{{ $store->location->longitude }}" target="_blank" rel="noopener noreferrer"
-                   class="px-4 py-2.5 rounded-xl font-bold text-xs bg-white/10 hover:bg-white/20 text-white transition flex items-center justify-center gap-1.5 border border-white/10 cursor-pointer"
-                   title="{{ $isAr ? 'فتح الموقع في خرائط Google' : 'Open in Google Maps' }}">
-                    <span class="material-symbols-outlined text-sm text-[#E89725]">map</span>
-                    <span>{{ $isAr ? 'الاتجاهات في الخريطة' : 'Google Maps' }}</span>
-                </a>
-            @endif
-
-            <a href="{{ route($lp.'shops.index') }}"
-               class="px-4 py-2.5 rounded-xl font-bold text-xs bg-white/10 hover:bg-white/20 text-white transition flex items-center justify-center gap-1.5 border border-white/10">
-                <span class="material-symbols-outlined text-sm">store</span>
-                <span>{{ $isAr ? 'دليل المحلات' : 'All Shops' }}</span>
-            </a>
-
-            <a href="{{ route($lp.'shopping_mode.reset') }}"
-               class="px-4 py-2.5 rounded-xl font-bold text-xs bg-[#E89725]/20 hover:bg-[#E89725]/30 text-[#E89725] transition flex items-center justify-center gap-1 border border-[#E89725]/40"
-               title="{{ $isAr ? 'العودة للتسوق العام' : 'Exit to General Shopping' }}">
-                <span>✕</span>
-                <span>{{ $isAr ? 'التسوق العام' : 'General Shopping' }}</span>
-            </a>
-        </div>
-    </div>
+    </header>
 
     @if($store->status === \App\Modules\Stores\Enums\StoreStatus::Inactive)
-        <div class="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-300 text-xs flex items-center gap-3">
-            <span class="material-symbols-outlined text-xl text-amber-500">info</span>
-            <div>
-                <p class="font-bold">{{ $isAr ? 'هذا المتجر متوقف مؤقتاً عن استقبال الطلبات الجديدة.' : 'This store is temporarily paused and cannot accept new orders right now.' }}</p>
-                <p class="text-[11px] text-amber-700 dark:text-amber-400 mt-0.5">
-                    {{ $isAr ? 'يمكنك تصفح المعروضات أو العودة إلى التسوق العام.' : 'You can browse products or return to general shopping.' }}
-                </p>
-            </div>
+        <div class="px-4 py-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-center gap-2.5">
+            <span class="material-symbols-outlined text-[18px] text-amber-600 shrink-0">info</span>
+            <span>{{ $isAr ? 'هذا المتجر متوقف مؤقتاً عن استقبال الطلبات الجديدة' : 'This store is paused and not accepting new orders right now' }}</span>
         </div>
     @endif
 
-    <!-- In-Store Shopping Controls & Search -->
-    <div class="p-4 rounded-2xl bg-surface-container-lowest border border-outline-variant/30 shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
-        <form method="GET" class="flex-1 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-            <div class="relative flex-1">
-                <span class="absolute inset-y-0 left-0 rtl:left-auto rtl:right-0 ps-3 flex items-center text-outline pointer-events-none">
-                    <span class="material-symbols-outlined text-lg">search</span>
-                </span>
-                <input type="text" name="q" value="{{ request('q') }}"
-                       placeholder="{{ $isAr ? 'ابحث داخل مخزون ' . $storeName . '...' : 'Search within ' . $storeName . ' catalog...' }}"
-                       class="w-full ps-9 pe-3 py-2 text-xs rounded-xl border border-outline-variant/40 bg-surface-container-low text-on-surface focus:outline-none focus:border-primary">
-            </div>
+    <!-- Catalog Layout: Taxonomy Rail + Product Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Left Taxonomy & Filter Rail -->
+        <aside class="lg:col-span-3 space-y-4">
+            <details open class="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+                <summary class="px-4 py-3 border-b border-slate-100 flex items-center justify-between cursor-pointer list-none lg:cursor-default">
+                    <span class="text-sm font-semibold text-[#0E1B2E] flex items-center gap-2">
+                        <span class="material-symbols-outlined text-[18px] text-slate-500">tune</span>
+                        <span>{{ $isAr ? 'التصنيفات والفلاتر' : 'Filters' }}</span>
+                    </span>
+                    @if($hasActiveFilters)
+                        <a href="{{ $baseUrl }}" class="text-xs font-medium text-[#b45309] hover:underline">
+                            {{ $isAr ? 'مسح الكل' : 'Clear all' }}
+                        </a>
+                    @endif
+                </summary>
 
-            @if(isset($storeCategories) && $storeCategories->isNotEmpty())
-                <select name="category" onchange="this.form.submit()"
-                        class="text-xs bg-surface-container-low border border-outline-variant/40 rounded-xl px-3 py-2 text-on-surface font-semibold focus:outline-none">
-                    <option value="">{{ $isAr ? 'كل أقسام المحل' : 'All Store Categories' }}</option>
-                    @foreach($storeCategories as $cat)
-                        <option value="{{ $cat->slug }}" {{ request('category') === $cat->slug ? 'selected' : '' }}>
-                            {{ $isAr ? $cat->name_ar : ($cat->name_en ?? $cat->name) }}
-                        </option>
-                    @endforeach
-                </select>
-            @endif
-
-            <button type="submit" class="px-4 py-2 rounded-xl bg-primary text-on-primary text-xs font-bold hover:bg-primary-container transition cursor-pointer">
-                {{ $isAr ? 'بحث' : 'Search' }}
-            </button>
-            @if(request('q') || request('category'))
-                <a href="{{ route($lp.'shops.show', ['slug' => $store->slug]) }}" class="text-xs font-bold text-rose-500 hover:underline px-2 flex items-center">
-                    {{ $isAr ? 'إلغاء' : 'Clear' }}
-                </a>
-            @endif
-        </form>
-
-        <!-- Sort Control -->
-        <form method="GET" class="flex items-center gap-1.5 shrink-0">
-            @if(request('q')) <input type="hidden" name="q" value="{{ request('q') }}"> @endif
-            @if(request('category')) <input type="hidden" name="category" value="{{ request('category') }}"> @endif
-
-            <label for="store-sort" class="text-xs text-on-surface-variant font-medium">{{ $isAr ? 'الترتيب:' : 'Sort:' }}</label>
-            <select id="store-sort" name="sort" onchange="this.form.submit()"
-                    class="text-xs bg-surface-container-low border border-outline-variant/40 rounded-xl px-2.5 py-1.5 text-on-surface font-semibold focus:outline-none">
-                <option value="featured" {{ $currentSort === 'featured' ? 'selected' : '' }}>{{ $isAr ? 'الأكثر تميزاً' : 'Featured' }}</option>
-                <option value="price_asc" {{ $currentSort === 'price_asc' ? 'selected' : '' }}>{{ $isAr ? 'الأقل سعراً' : 'Price: Low to High' }}</option>
-                <option value="price_desc" {{ $currentSort === 'price_desc' ? 'selected' : '' }}>{{ $isAr ? 'الأعلى سعراً' : 'Price: High to Low' }}</option>
-                <option value="newest" {{ $currentSort === 'newest' ? 'selected' : '' }}>{{ $isAr ? 'الأحدث' : 'Newest' }}</option>
-            </select>
-        </form>
-    </div>
-
-    <!-- Store Catalog Listings -->
-    <div class="space-y-4">
-        <div class="flex items-center justify-between">
-            <div>
-                <h2 class="text-xl font-extrabold text-[#0E1B2E]">
-                    {{ $isAr ? 'عروض ومخزون المحل المتاحة للشراء' : 'Available Offers in this Store' }}
-                </h2>
-                <p class="text-xs text-on-surface-variant mt-0.5">
-                    {{ $isAr ? 'تصفح منتجات هذا المحل حصراً دون خلط مع أي تاجر آخر.' : 'Products fulfilled exclusively by this verified store counter.' }}
-                </p>
-            </div>
-            <span class="text-xs text-[#E89725] bg-[#E89725]/10 px-3 py-1 rounded-xl font-bold">
-                {{ $listings->total() }} {{ $isAr ? 'عرض متاح' : 'Offers' }}
-            </span>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-            @forelse($listings as $listing)
-                @php
-                    $prod = $listing->variant?->product;
-                    $pTitle = $isAr ? ($prod?->name_ar ?? 'منتج') : ($prod?->name_en ?? $prod?->name_ar ?? 'Product');
-                    $bName = $prod?->brand?->name ?? 'Shaabyati';
-                    $isWished = in_array($prod?->id, $wishlistedProductIds ?? [], true);
-                @endphp
-                <div class="p-5 rounded-3xl bg-surface-container-lowest border border-outline-variant/30 hover:border-[#E89725] transition-all flex flex-col justify-between group shadow-sm hover:shadow-lg">
-                    <div class="space-y-3">
-                        <div class="flex items-center justify-between text-xs">
-                            <span class="font-bold text-primary uppercase text-[11px]">{{ $bName }}</span>
-                            <span class="text-[10px] text-emerald-600 font-bold bg-emerald-50 px-2 py-0.5 rounded">
-                                {{ $listing->stock_quantity }} {{ $isAr ? 'قطعة بالفرع' : 'in stock' }}
-                            </span>
+                <div class="p-4 space-y-6 text-xs">
+                    <!-- Categories Taxonomy -->
+                    @if($storeCategories->isNotEmpty())
+                        <div class="space-y-2">
+                            <h2 class="text-xs font-semibold text-[#0E1B2E]">{{ $isAr ? 'الأقسام' : 'Categories' }}</h2>
+                            <ul class="space-y-0.5">
+                                <li>
+                                    <a href="{{ $filterUrl(['category' => null]) }}"
+                                       class="h-8 px-2.5 rounded-lg flex items-center justify-between gap-2 transition-colors {{ empty($activeFilters['category']) ? 'bg-slate-100 text-[#0E1B2E] font-medium' : 'text-slate-600 hover:bg-slate-50 hover:text-[#0E1B2E]' }}">
+                                        <span class="truncate">{{ $isAr ? 'الكل' : 'All items' }}</span>
+                                        <span class="font-mono text-[11px] text-slate-400 tabular-nums">{{ $totalCount }}</span>
+                                    </a>
+                                </li>
+                                @foreach($storeCategories as $cat)
+                                    @php
+                                        $catLabel = $isAr ? $cat->name_ar : ($cat->name_en ?? $cat->name);
+                                        $isActiveCat = ($activeFilters['category'] ?? null) === $cat->slug;
+                                    @endphp
+                                    <li>
+                                        <a href="{{ $filterUrl(['category' => $cat->slug]) }}"
+                                           class="h-8 px-2.5 rounded-lg flex items-center justify-between gap-2 transition-colors {{ $isActiveCat ? 'bg-amber-50 text-[#0E1B2E] font-medium border-s-2 border-[#E89725]' : 'text-slate-600 hover:bg-slate-50 hover:text-[#0E1B2E]' }}">
+                                            <span class="truncate">{{ $catLabel }}</span>
+                                            <span class="font-mono text-[11px] {{ $isActiveCat ? 'text-[#b45309]' : 'text-slate-400' }} tabular-nums">{{ $cat->active_count }}</span>
+                                        </a>
+                                    </li>
+                                @endforeach
+                            </ul>
                         </div>
+                    @endif
 
-                        <!-- Visual Initial Box -->
-                        <div class="aspect-square rounded-2xl bg-surface-container-low flex items-center justify-center p-3 overflow-hidden group-hover:scale-102 transition-transform">
-                            <span class="text-3xl font-black text-[#E89725]/60">
-                                {{ strtoupper(substr($bName, 0, 2)) }}
-                            </span>
+                    <!-- Brands Taxonomy -->
+                    @if($storeBrands->isNotEmpty())
+                        <div class="space-y-2 pt-4 border-t border-slate-100">
+                            <h2 class="text-xs font-semibold text-[#0E1B2E]">{{ $isAr ? 'العلامات التجارية' : 'Brands' }}</h2>
+                            <ul class="space-y-0.5 max-h-56 overflow-y-auto pe-1">
+                                <li>
+                                    <a href="{{ $filterUrl(['brand' => null]) }}"
+                                       class="h-8 px-2.5 rounded-lg flex items-center justify-between gap-2 transition-colors {{ empty($activeFilters['brand']) ? 'bg-slate-100 text-[#0E1B2E] font-medium' : 'text-slate-600 hover:bg-slate-50 hover:text-[#0E1B2E]' }}">
+                                        <span class="truncate">{{ $isAr ? 'كل الماركات' : 'All brands' }}</span>
+                                        <span class="font-mono text-[11px] text-slate-400 tabular-nums">{{ $totalCount }}</span>
+                                    </a>
+                                </li>
+                                @foreach($storeBrands as $brand)
+                                    @php $isActiveBrand = ($activeFilters['brand'] ?? null) === $brand->slug; @endphp
+                                    <li>
+                                        <a href="{{ $filterUrl(['brand' => $brand->slug]) }}"
+                                           class="h-8 px-2.5 rounded-lg flex items-center justify-between gap-2 transition-colors {{ $isActiveBrand ? 'bg-amber-50 text-[#0E1B2E] font-medium border-s-2 border-[#E89725]' : 'text-slate-600 hover:bg-slate-50 hover:text-[#0E1B2E]' }}">
+                                            <span class="truncate">{{ $brand->name }}</span>
+                                            <span class="font-mono text-[11px] {{ $isActiveBrand ? 'text-[#b45309]' : 'text-slate-400' }} tabular-nums">{{ $brand->active_count }}</span>
+                                        </a>
+                                    </li>
+                                @endforeach
+                            </ul>
                         </div>
+                    @endif
 
-                        <h3 class="text-sm font-bold text-on-surface line-clamp-2 group-hover:text-primary transition" title="{{ $pTitle }}">
-                            @if($prod)
-                                <a href="{{ route($lp.'products.show', ['slug' => $prod->url_slug, 'store' => $store->slug]) }}">
-                                    {{ $pTitle }}
-                                </a>
-                            @else
-                                {{ $pTitle }}
+                    <!-- Price Range Filter -->
+                    <form method="GET" action="{{ $baseUrl }}" class="space-y-2.5 pt-4 border-t border-slate-100">
+                        @if(!empty($activeFilters['q'])) <input type="hidden" name="q" value="{{ $activeFilters['q'] }}"> @endif
+                        @if(!empty($activeFilters['category'])) <input type="hidden" name="category" value="{{ $activeFilters['category'] }}"> @endif
+                        @if(!empty($activeFilters['brand'])) <input type="hidden" name="brand" value="{{ $activeFilters['brand'] }}"> @endif
+                        @if(!empty($activeFilters['condition'])) <input type="hidden" name="condition" value="{{ $activeFilters['condition'] }}"> @endif
+                        @if(!empty($activeFilters['in_stock'])) <input type="hidden" name="in_stock" value="1"> @endif
+                        @if($currentSort !== 'featured') <input type="hidden" name="sort" value="{{ $currentSort }}"> @endif
+
+                        <div class="flex items-center justify-between">
+                            <h2 class="text-xs font-semibold text-[#0E1B2E]">{{ $isAr ? 'السعر (ج.م)' : 'Price (EGP)' }}</h2>
+                            @if(($storePriceRange['max'] ?? 0) > 0)
+                                <span class="text-[11px] font-mono text-slate-400 tabular-nums">
+                                    {{ number_format($storePriceRange['min'], 0) }}–{{ number_format($storePriceRange['max'], 0) }}
+                                </span>
                             @endif
-                        </h3>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2">
+                            <input type="number" name="min_price" min="0" step="1"
+                                   value="{{ $activeFilters['min_price'] }}"
+                                   placeholder="{{ $isAr ? 'من' : 'Min' }}"
+                                   class="h-9 px-2.5 rounded-lg border border-slate-200 bg-slate-50 text-xs text-[#0E1B2E] font-mono tabular-nums focus:outline-none focus:border-[#E89725] focus:bg-white transition-colors">
+                            <input type="number" name="max_price" min="0" step="1"
+                                   value="{{ $activeFilters['max_price'] }}"
+                                   placeholder="{{ $isAr ? 'إلى' : 'Max' }}"
+                                   class="h-9 px-2.5 rounded-lg border border-slate-200 bg-slate-50 text-xs text-[#0E1B2E] font-mono tabular-nums focus:outline-none focus:border-[#E89725] focus:bg-white transition-colors">
+                        </div>
+
+                        <button type="submit" class="w-full h-8 rounded-lg bg-[#0E1B2E] hover:bg-[#1a2e4c] text-white text-xs font-medium transition-colors cursor-pointer">
+                            {{ $isAr ? 'تطبيق' : 'Apply price' }}
+                        </button>
+                    </form>
+
+                    <!-- Availability -->
+                    <div class="space-y-2 pt-4 border-t border-slate-100">
+                        <h2 class="text-xs font-semibold text-[#0E1B2E]">{{ $isAr ? 'التوفر' : 'Availability' }}</h2>
+                        <a href="{{ $filterUrl(['in_stock' => !empty($activeFilters['in_stock']) ? null : '1']) }}"
+                           class="h-8 px-2.5 rounded-lg flex items-center justify-between gap-2 transition-colors {{ !empty($activeFilters['in_stock']) ? 'bg-amber-50 text-[#0E1B2E] font-medium' : 'text-slate-600 hover:bg-slate-50' }}">
+                            <span>{{ $isAr ? 'متوفر بالمخزون فقط' : 'In stock only' }}</span>
+                            <span class="w-4 h-4 rounded border flex items-center justify-center {{ !empty($activeFilters['in_stock']) ? 'bg-[#E89725] border-[#E89725] text-[#0E1B2E]' : 'border-slate-300 bg-white' }}">
+                                @if(!empty($activeFilters['in_stock']))
+                                    <span class="material-symbols-outlined text-[13px]">check</span>
+                                @endif
+                            </span>
+                        </a>
                     </div>
 
-                    <div class="mt-4 pt-3 border-t border-surface-container space-y-3">
-                        <div class="flex items-center justify-between gap-2">
-                            <div class="text-base font-extrabold text-[#E89725]">
-                                {{ number_format($listing->price, 2) }} <span class="text-xs font-normal text-on-surface-variant">{{ $listing->currency }}</span>
+                    <!-- Condition (only shown when store has multiple conditions) -->
+                    @if($storeConditions->count() > 1)
+                        <div class="space-y-2 pt-4 border-t border-slate-100">
+                            <h2 class="text-xs font-semibold text-[#0E1B2E]">{{ $isAr ? 'الحالة' : 'Condition' }}</h2>
+                            <div class="flex flex-wrap gap-1.5">
+                                @foreach($storeConditions as $condKey => $condCount)
+                                    @php $isActiveCond = ($activeFilters['condition'] ?? null) === $condKey; @endphp
+                                    <a href="{{ $filterUrl(['condition' => $isActiveCond ? null : $condKey]) }}"
+                                       class="h-7 px-2.5 rounded-lg border text-[11px] font-medium inline-flex items-center gap-1 transition-colors {{ $isActiveCond ? 'bg-[#0E1B2E] text-white border-[#0E1B2E]' : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300' }}">
+                                        <span>{{ $conditionLabels[$condKey] ?? ucfirst($condKey) }}</span>
+                                        <span class="font-mono opacity-70 tabular-nums">{{ $condCount }}</span>
+                                    </a>
+                                @endforeach
                             </div>
-
-                            @if($prod)
-                                <form method="POST" action="{{ route($lp.'customer.wishlist.toggle') }}" data-ajax-wishlist-form data-login-url="{{ route($lp.'login') }}">
-                                    @csrf
-                                    <input type="hidden" name="product_id" value="{{ $prod->public_id }}">
-                                    <input type="hidden" name="listing_id" value="{{ $listing->public_id }}">
-                                    <button type="submit" aria-pressed="{{ $isWished ? 'true' : 'false' }}"
-                                            class="p-1.5 rounded-lg border border-outline-variant/40 {{ $isWished ? 'text-rose-500' : 'text-outline hover:text-rose-500' }} transition cursor-pointer"
-                                            title="{{ $isAr ? 'حفظ في المفضلة' : 'Save to Wishlist' }}">
-                                        <span class="material-symbols-outlined text-base" style="{{ $isWished ? "font-variation-settings: 'FILL' 1;" : '' }}">favorite</span>
-                                    </button>
-                                </form>
-                            @endif
                         </div>
-
-                        <!-- Add to Cart Form -->
-                        <form method="POST" action="{{ route($lp.'cart.items.store') }}" data-ajax-cart-form>
-                            @csrf
-                            <input type="hidden" name="listing_id" value="{{ $listing->public_id }}">
-                            <input type="hidden" name="quantity" value="1">
-                            <button type="submit"
-                                    class="w-full px-3 py-2 rounded-xl text-xs font-bold bg-[#E89725] text-[#0E1B2E] hover:bg-[#f5a438] transition flex items-center justify-center gap-1 cursor-pointer shadow-xs">
-                                <span class="material-symbols-outlined text-sm">add_shopping_cart</span>
-                                <span>{{ $isAr ? 'إضافة إلى السلة' : 'Add to Cart' }}</span>
-                            </button>
-                        </form>
-                    </div>
+                    @endif
                 </div>
-            @empty
-                <div class="col-span-full p-12 text-center rounded-3xl bg-surface-container-lowest border border-outline-variant/30 space-y-3">
-                    <div class="w-14 h-14 mx-auto rounded-full bg-surface-container flex items-center justify-center text-outline">
-                        <span class="material-symbols-outlined text-3xl">inventory_2</span>
+            </details>
+        </aside>
+
+        <!-- Right Main Catalog -->
+        <section class="lg:col-span-9 space-y-4">
+            <!-- Toolbar: Search, Count & Sort -->
+            <div class="bg-white border border-slate-200 rounded-2xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <form method="GET" action="{{ $baseUrl }}" class="flex-1 flex items-center gap-2">
+                    @if(!empty($activeFilters['category'])) <input type="hidden" name="category" value="{{ $activeFilters['category'] }}"> @endif
+                    @if(!empty($activeFilters['brand'])) <input type="hidden" name="brand" value="{{ $activeFilters['brand'] }}"> @endif
+                    @if(!empty($activeFilters['condition'])) <input type="hidden" name="condition" value="{{ $activeFilters['condition'] }}"> @endif
+                    @if(!empty($activeFilters['in_stock'])) <input type="hidden" name="in_stock" value="1"> @endif
+                    @if($activeFilters['min_price'] !== null && $activeFilters['min_price'] !== '') <input type="hidden" name="min_price" value="{{ $activeFilters['min_price'] }}"> @endif
+                    @if($activeFilters['max_price'] !== null && $activeFilters['max_price'] !== '') <input type="hidden" name="max_price" value="{{ $activeFilters['max_price'] }}"> @endif
+                    @if($currentSort !== 'featured') <input type="hidden" name="sort" value="{{ $currentSort }}"> @endif
+
+                    <div class="relative flex-1">
+                        <span class="absolute inset-y-0 start-0 ps-3 flex items-center text-slate-400 pointer-events-none">
+                            <span class="material-symbols-outlined text-[18px]">search</span>
+                        </span>
+                        <input type="text" name="q" value="{{ $activeFilters['q'] }}"
+                               placeholder="{{ $isAr ? 'ابحث داخل المتجر' : 'Search this store' }}"
+                               class="w-full h-9 ps-9 pe-3 rounded-lg border border-slate-200 bg-slate-50 text-xs text-[#0E1B2E] placeholder-slate-400 focus:outline-none focus:border-[#E89725] focus:bg-white transition-colors">
                     </div>
-                    <h3 class="text-base font-bold text-on-surface">{{ $isAr ? 'لا توجد منتجات تطابق البحث في هذا المحل حالياً' : 'No products match your search in this store' }}</h3>
-                    <a href="{{ route($lp.'shops.show', ['slug' => $store->slug]) }}" class="inline-flex items-center gap-1 text-xs font-bold text-[#E89725] hover:underline">
-                        <span>{{ $isAr ? 'إعادة ضبط البحث' : 'Reset Store Search' }}</span>
+
+                    <button type="submit" class="h-9 px-4 rounded-lg bg-[#0E1B2E] hover:bg-[#1a2e4c] text-white text-xs font-medium transition-colors cursor-pointer shrink-0">
+                        {{ $isAr ? 'بحث' : 'Search' }}
+                    </button>
+                </form>
+
+                <div class="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                    <span class="text-xs text-slate-500 font-mono tabular-nums whitespace-nowrap">
+                        {{ $listings->total() }} {{ $isAr ? 'منتج' : ($listings->total() === 1 ? 'item' : 'items') }}
+                    </span>
+
+                    <form method="GET" action="{{ $baseUrl }}" class="flex items-center gap-2">
+                        @if(!empty($activeFilters['q'])) <input type="hidden" name="q" value="{{ $activeFilters['q'] }}"> @endif
+                        @if(!empty($activeFilters['category'])) <input type="hidden" name="category" value="{{ $activeFilters['category'] }}"> @endif
+                        @if(!empty($activeFilters['brand'])) <input type="hidden" name="brand" value="{{ $activeFilters['brand'] }}"> @endif
+                        @if(!empty($activeFilters['condition'])) <input type="hidden" name="condition" value="{{ $activeFilters['condition'] }}"> @endif
+                        @if(!empty($activeFilters['in_stock'])) <input type="hidden" name="in_stock" value="1"> @endif
+                        @if($activeFilters['min_price'] !== null && $activeFilters['min_price'] !== '') <input type="hidden" name="min_price" value="{{ $activeFilters['min_price'] }}"> @endif
+                        @if($activeFilters['max_price'] !== null && $activeFilters['max_price'] !== '') <input type="hidden" name="max_price" value="{{ $activeFilters['max_price'] }}"> @endif
+
+                        <label for="store-sort" class="sr-only">{{ $isAr ? 'الترتيب' : 'Sort' }}</label>
+                        <select id="store-sort" name="sort" onchange="this.form.submit()"
+                                class="h-9 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs font-medium text-[#0E1B2E] focus:outline-none focus:border-[#E89725] transition-colors cursor-pointer">
+                            <option value="featured" {{ $currentSort === 'featured' ? 'selected' : '' }}>{{ $isAr ? 'الأكثر توفراً' : 'Featured' }}</option>
+                            <option value="price_asc" {{ $currentSort === 'price_asc' ? 'selected' : '' }}>{{ $isAr ? 'الأقل سعراً' : 'Price: low to high' }}</option>
+                            <option value="price_desc" {{ $currentSort === 'price_desc' ? 'selected' : '' }}>{{ $isAr ? 'الأعلى سعراً' : 'Price: high to low' }}</option>
+                            <option value="newest" {{ $currentSort === 'newest' ? 'selected' : '' }}>{{ $isAr ? 'الأحدث' : 'Newest' }}</option>
+                        </select>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Active Filter Chips -->
+            @if($hasActiveFilters)
+                <div class="flex flex-wrap items-center gap-2 text-xs">
+                    @if(!empty($activeFilters['q']))
+                        <a href="{{ $filterUrl(['q' => null]) }}" class="h-7 px-2.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:border-slate-300 inline-flex items-center gap-1.5 transition-colors">
+                            <span>“{{ $activeFilters['q'] }}”</span>
+                            <span class="material-symbols-outlined text-[14px] text-slate-400">close</span>
+                        </a>
+                    @endif
+                    @if($selectedCategoryObj)
+                        <a href="{{ $filterUrl(['category' => null]) }}" class="h-7 px-2.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:border-slate-300 inline-flex items-center gap-1.5 transition-colors">
+                            <span>{{ $isAr ? $selectedCategoryObj->name_ar : ($selectedCategoryObj->name_en ?? $selectedCategoryObj->name) }}</span>
+                            <span class="material-symbols-outlined text-[14px] text-slate-400">close</span>
+                        </a>
+                    @endif
+                    @if($selectedBrandObj)
+                        <a href="{{ $filterUrl(['brand' => null]) }}" class="h-7 px-2.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:border-slate-300 inline-flex items-center gap-1.5 transition-colors">
+                            <span>{{ $selectedBrandObj->name }}</span>
+                            <span class="material-symbols-outlined text-[14px] text-slate-400">close</span>
+                        </a>
+                    @endif
+                    @if(!empty($activeFilters['condition']))
+                        <a href="{{ $filterUrl(['condition' => null]) }}" class="h-7 px-2.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:border-slate-300 inline-flex items-center gap-1.5 transition-colors">
+                            <span>{{ $conditionLabels[$activeFilters['condition']] ?? ucfirst($activeFilters['condition']) }}</span>
+                            <span class="material-symbols-outlined text-[14px] text-slate-400">close</span>
+                        </a>
+                    @endif
+                    @if(!empty($activeFilters['in_stock']))
+                        <a href="{{ $filterUrl(['in_stock' => null]) }}" class="h-7 px-2.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:border-slate-300 inline-flex items-center gap-1.5 transition-colors">
+                            <span>{{ $isAr ? 'متوفر فقط' : 'In stock' }}</span>
+                            <span class="material-symbols-outlined text-[14px] text-slate-400">close</span>
+                        </a>
+                    @endif
+                    @if(($activeFilters['min_price'] !== null && $activeFilters['min_price'] !== '') || ($activeFilters['max_price'] !== null && $activeFilters['max_price'] !== ''))
+                        <a href="{{ $filterUrl(['min_price' => null, 'max_price' => null]) }}" class="h-7 px-2.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:border-slate-300 inline-flex items-center gap-1.5 font-mono tabular-nums transition-colors">
+                            <span>{{ $activeFilters['min_price'] !== null && $activeFilters['min_price'] !== '' ? number_format((float) $activeFilters['min_price'], 0) : '0' }}–{{ $activeFilters['max_price'] !== null && $activeFilters['max_price'] !== '' ? number_format((float) $activeFilters['max_price'], 0) : '∞' }} EGP</span>
+                            <span class="material-symbols-outlined text-[14px] text-slate-400">close</span>
+                        </a>
+                    @endif
+                    <a href="{{ $baseUrl }}" class="text-xs font-medium text-slate-500 hover:text-[#0E1B2E] px-1">
+                        {{ $isAr ? 'مسح الكل' : 'Clear all' }}
                     </a>
                 </div>
-            @endforelse
-        </div>
+            @endif
 
-        <!-- Pagination -->
-        <div class="pt-4">
-            {{ $listings->links() }}
-        </div>
+            <!-- Product Grid -->
+            <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                @forelse($listings as $listing)
+                    @php
+                        $prod = $listing->variant?->product;
+                        $pTitle = $isAr ? ($prod?->name_ar ?? 'منتج') : ($prod?->name_en ?? $prod?->name_ar ?? 'Product');
+                        $bName = $prod?->brand?->name;
+                        $isWished = in_array($prod?->id, $wishlistedProductIds ?? [], true);
+                        $firstMedia = $listing->media?->first();
+                        $imageUrl = $firstMedia
+                            ? \App\Services\ProductImageResolver::resolveVariant($firstMedia->object_key, 'card', $firstMedia->variants)
+                            : $prod?->primary_image_url;
+                        $productUrl = $prod ? route($lp.'products.show', ['slug' => $prod->url_slug, 'store' => $store->slug]) : null;
+                        $inStock = (int) $listing->stock_quantity > 0;
+                    @endphp
+                    <article class="bg-white border border-slate-200 hover:border-slate-300 rounded-xl p-3.5 flex flex-col justify-between transition-colors">
+                        <div class="space-y-3">
+                            <!-- Media Frame -->
+                            @if($productUrl)
+                                <a href="{{ $productUrl }}" class="block aspect-[4/3] rounded-lg bg-slate-50 overflow-hidden">
+                            @else
+                                <div class="aspect-[4/3] rounded-lg bg-slate-50 overflow-hidden">
+                            @endif
+                                @if($imageUrl)
+                                    <img src="{{ $imageUrl }}" alt="{{ $pTitle }}" loading="lazy" class="w-full h-full object-contain p-2">
+                                @else
+                                    <div class="w-full h-full flex items-center justify-center text-xl font-semibold text-slate-300">
+                                        {{ strtoupper(mb_substr($bName ?: $pTitle, 0, 2)) }}
+                                    </div>
+                                @endif
+                            @if($productUrl)
+                                </a>
+                            @else
+                                </div>
+                            @endif
+
+                            <!-- Meta & Title -->
+                            <div class="space-y-1">
+                                <div class="flex items-center justify-between gap-2 text-[11px]">
+                                    <span class="text-slate-500 truncate">{{ $bName ?: ($prod?->primaryCategory?->name ?? '') }}</span>
+                                    @if($inStock)
+                                        <span class="inline-flex items-center gap-1 text-emerald-700 shrink-0 tabular-nums">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                            <span>{{ $listing->stock_quantity }}</span>
+                                        </span>
+                                    @else
+                                        <span class="text-slate-400 shrink-0">{{ $isAr ? 'نفذ' : 'Out' }}</span>
+                                    @endif
+                                </div>
+
+                                <h3 class="text-xs sm:text-sm font-medium text-[#0E1B2E] leading-snug line-clamp-2 min-h-[2.5rem]">
+                                    @if($productUrl)
+                                        <a href="{{ $productUrl }}" class="hover:text-[#b45309] transition-colors">
+                                            {{ $pTitle }}
+                                        </a>
+                                    @else
+                                        {{ $pTitle }}
+                                    @endif
+                                </h3>
+                            </div>
+                        </div>
+
+                        <!-- Price & Actions -->
+                        <div class="mt-3 pt-3 border-t border-slate-100 space-y-2.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <p class="text-sm sm:text-base font-semibold text-[#0E1B2E] font-mono tabular-nums">
+                                    {{ number_format((float) $listing->price, 2) }} <span class="text-[11px] font-sans font-normal text-slate-500">{{ $listing->currency }}</span>
+                                </p>
+
+                                @if($prod)
+                                    <form method="POST" action="{{ route($lp.'customer.wishlist.toggle') }}" data-ajax-wishlist-form data-login-url="{{ route($lp.'login') }}">
+                                        @csrf
+                                        <input type="hidden" name="product_id" value="{{ $prod->public_id }}">
+                                        <input type="hidden" name="listing_id" value="{{ $listing->public_id }}">
+                                        <button type="submit" aria-pressed="{{ $isWished ? 'true' : 'false' }}"
+                                                class="w-8 h-8 rounded-lg border border-slate-200 hover:border-slate-300 flex items-center justify-center {{ $isWished ? 'text-rose-500' : 'text-slate-400 hover:text-rose-500' }} transition-colors cursor-pointer"
+                                                title="{{ $isAr ? 'حفظ في المفضلة' : 'Save to wishlist' }}">
+                                            <span class="material-symbols-outlined text-[16px]" style="{{ $isWished ? "font-variation-settings: 'FILL' 1;" : '' }}">favorite</span>
+                                        </button>
+                                    </form>
+                                @endif
+                            </div>
+
+                            <form method="POST" action="{{ route($lp.'cart.items.store') }}" data-ajax-cart-form>
+                                @csrf
+                                <input type="hidden" name="listing_id" value="{{ $listing->public_id }}">
+                                <input type="hidden" name="quantity" value="1">
+                                <button type="submit" @disabled(!$inStock)
+                                        class="w-full h-9 rounded-lg text-xs font-semibold bg-[#E89725] hover:bg-[#d88919] disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed text-[#0E1B2E] inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer active:scale-[0.99]">
+                                    <span class="material-symbols-outlined text-[16px]">add_shopping_cart</span>
+                                    <span>{{ $isAr ? 'أضف للسلة' : 'Add to cart' }}</span>
+                                </button>
+                            </form>
+                        </div>
+                    </article>
+                @empty
+                    <div class="col-span-full py-12 px-6 text-center rounded-2xl bg-white border border-slate-200 space-y-2.5">
+                        <span class="material-symbols-outlined text-3xl text-slate-300">inventory_2</span>
+                        <h3 class="text-sm font-semibold text-[#0E1B2E]">{{ $isAr ? 'لا توجد منتجات تطابق الفلاتر الحالية' : 'No items match your filters' }}</h3>
+                        <a href="{{ $baseUrl }}" class="inline-flex items-center text-xs font-medium text-[#b45309] hover:underline">
+                            {{ $isAr ? 'عرض كل منتجات المتجر' : 'Reset all filters' }}
+                        </a>
+                    </div>
+                @endforelse
+            </div>
+
+            <!-- Pagination -->
+            <div class="pt-2">
+                {{ $listings->links() }}
+            </div>
+        </section>
     </div>
 </div>
 @endsection

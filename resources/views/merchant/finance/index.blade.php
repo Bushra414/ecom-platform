@@ -48,7 +48,7 @@
         <div class="p-5 rounded-2xl bg-[#132238] border border-[#1e3557]">
             <div class="text-xs text-[#8B9EB7] font-semibold flex items-center justify-between">
                 <span>{{ app()->getLocale() === 'ar' ? 'إجمالي عمولة المنصة' : 'Platform Commission' }}</span>
-                <span class="text-[10px] text-[#E89725] bg-[#E89725]/10 px-1.5 py-0.5 rounded font-mono">5.00%</span>
+                <span class="text-[10px] text-[#E89725] bg-[#E89725]/10 px-1.5 py-0.5 rounded font-mono">{{ number_format($activeCommissionRate ?? 10, 2) }}%</span>
             </div>
             <div class="text-2xl font-black text-[#E89725] mt-2">{{ number_format($totalCommission, 2) }} <span class="text-xs text-[#8B9EB7] font-normal">EGP</span></div>
             <div class="text-[11px] text-[#5D7290] mt-1">{{ app()->getLocale() === 'ar' ? 'محسوبة على كافة المبيعات' : 'Calculated on all sales' }}</div>

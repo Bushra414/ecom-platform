@@ -1358,9 +1358,9 @@ class StoreCatalogService
      *     popular: array<int, array{term: string, count: int, url: string}>
      * }
      */
-    public function getSuggestions(string $query, int $limit = 6): array
+    public function getSuggestions(string $query, int $limit = 6, ?string $categorySlug = null): array
     {
-        return $this->searchSuggestions()->getSuggestions($query, $limit);
+        return $this->searchSuggestions()->getSuggestions($query, $limit, $categorySlug);
     }
 
     /**

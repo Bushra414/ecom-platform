@@ -56,7 +56,7 @@ class DriverAuthController extends Controller
         ]);
 
         $normalized = OtpService::normalizePhone($validated['phone']);
-        $this->otpService->verifyChallenge($normalized, $validated['otp_code']);
+        $this->otpService->verifyChallenge($normalized, $validated['otp_code'], 'driver_login');
 
         $user = User::query()
             ->where('phone', $normalized)
@@ -73,8 +73,20 @@ class DriverAuthController extends Controller
                 'locale' => $request->header('Accept-Language', 'ar') === 'en' ? 'en' : 'ar',
                 'status' => 'active',
             ]);
-        } elseif ($user->phone_verified_at === null) {
-            $user->forceFill(['phone_verified_at' => now()])->save();
+        } else {
+            if (($user->status ?? 'active') !== 'active') {
+                return response()->json([
+                    'message' => 'Your account is suspended or inactive.',
+                ], 403);
+            }
+            if ($user->hasAnyRole(['admin', 'super_admin'])) {
+                return response()->json([
+                    'message' => 'Admin accounts cannot authenticate via driver OTP login.',
+                ], 403);
+            }
+            if ($user->phone_verified_at === null) {
+                $user->forceFill(['phone_verified_at' => now()])->save();
+            }
         }
 
         foreach (['web', 'sanctum'] as $guard) {

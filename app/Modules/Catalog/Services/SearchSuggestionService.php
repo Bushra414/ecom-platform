@@ -3,9 +3,16 @@
 namespace App\Modules\Catalog\Services;
 
 use App\Modules\Catalog\Enums\CatalogStatus;
+use App\Modules\Catalog\Models\Brand;
+use App\Modules\Catalog\Models\Category;
 use App\Modules\Catalog\Models\Product;
 use App\Modules\Listings\Enums\ListingStatus;
 use App\Modules\Listings\Models\Listing;
+use App\Modules\Stores\Enums\StoreStatus;
+use App\Modules\Stores\Enums\StoreVerificationStatus;
+use App\Modules\Stores\Enums\StoreVisibility;
+use App\Modules\Stores\Models\Store;
+use App\Services\ProductImageResolver;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -141,14 +148,16 @@ class SearchSuggestionService
      * @return array{
      *     brands: array<int, array<string, mixed>>,
      *     categories: array<int, array<string, mixed>>,
+     *     stores: array<int, array<string, mixed>>,
      *     products: array<int, array<string, mixed>>,
      *     terms: array<int, array<string, string>>,
      *     popular: array<int, array{term: string, count: int, url: string}>
      * }
      */
-    public function getSuggestions(string $query, int $limit = 6): array
+    public function getSuggestions(string $query, int $limit = 6, ?string $categorySlug = null): array
     {
         $q = trim($query);
+        $catFilter = $categorySlug !== null && trim($categorySlug) !== '' ? trim($categorySlug) : null;
         $isAr = app()->getLocale() === 'ar';
         $locale = $isAr ? 'ar' : 'en';
         $lp = $isAr ? 'ar.' : '';
@@ -157,19 +166,21 @@ class SearchSuggestionService
             return [
                 'brands' => [],
                 'categories' => [],
+                'stores' => [],
                 'products' => [],
                 'terms' => [],
                 'popular' => $this->getPopularSearchTerms('', 6, $locale),
             ];
         }
 
-        $normalizedKey = 'search_suggestions:'.$locale.':'.$limit.':'.md5(mb_strtolower($q));
+        $normalizedKey = 'search_suggestions:'.$locale.':'.$limit.':'.($catFilter ?? 'all').':'.md5(mb_strtolower($q));
 
-        return Cache::remember($normalizedKey, now()->addMinutes(5), function () use ($q, $limit, $isAr, $locale, $lp): array {
+        return Cache::remember($normalizedKey, now()->addMinutes(5), function () use ($q, $limit, $catFilter, $isAr, $locale, $lp): array {
             if (! Schema::hasTable('products')) {
                 return [
                     'brands' => [],
                     'categories' => [],
+                    'stores' => [],
                     'products' => [],
                     'terms' => [],
                     'popular' => [],
@@ -183,7 +194,7 @@ class SearchSuggestionService
                 ->where('listings.status', ListingStatus::Active->value);
 
             $likePrefix = $q.'%';
-            $products = Product::query()
+            $productsQuery = Product::query()
                 ->select(['products.id', 'products.public_id', 'products.slug', 'products.name_en', 'products.name_ar', 'products.brand_id', 'products.primary_category_id'])
                 ->selectSub($minPriceSubquery, 'min_listing_price')
                 ->where('catalog_status', CatalogStatus::Active)
@@ -192,31 +203,122 @@ class SearchSuggestionService
                     $pq->where('name_en', 'like', "%{$q}%")
                         ->orWhere('name_ar', 'like', "%{$q}%")
                         ->orWhere('model', 'like', "%{$q}%");
-                })
+                });
+
+            if ($catFilter !== null) {
+                $productsQuery->whereHas('primaryCategory', function ($cq) use ($catFilter): void {
+                    $cq->where('slug', $catFilter)
+                        ->orWhereHas('parent', fn ($pq) => $pq->where('slug', $catFilter));
+                });
+            }
+
+            $rawProducts = $productsQuery
                 ->with(['brand:id,name,slug', 'primaryCategory:id,slug'])
                 ->orderByRaw('CASE WHEN products.name_en LIKE ? OR products.name_ar LIKE ? THEN 0 ELSE 1 END', [$likePrefix, $likePrefix])
                 ->orderByDesc('products.id')
                 ->take($limit)
-                ->get()
-                ->map(function (Product $p) use ($isAr, $lp): array {
+                ->get();
+
+            $productIds = $rawProducts->pluck('id')->all();
+            $mediaByProduct = [];
+            if ($productIds !== []) {
+                $mediaRows = DB::table('listing_media')
+                    ->join('listings', 'listings.id', '=', 'listing_media.listing_id')
+                    ->join('product_variants', 'product_variants.id', '=', 'listings.product_variant_id')
+                    ->whereIn('product_variants.product_id', $productIds)
+                    ->where('listings.status', ListingStatus::Active->value)
+                    ->select('product_variants.product_id', 'listing_media.object_key', 'listing_media.variants')
+                    ->orderBy('listing_media.sort_order')
+                    ->get();
+
+                foreach ($mediaRows as $row) {
+                    if (! isset($mediaByProduct[$row->product_id])) {
+                        $mediaByProduct[$row->product_id] = $row;
+                    }
+                }
+            }
+
+            $products = $rawProducts
+                ->map(function (Product $p) use ($isAr, $lp, $mediaByProduct): array {
                     $catSlug = $p->primaryCategory?->slug ?? 'electronics';
+                    $firstMedia = $mediaByProduct[$p->id] ?? null;
+                    $variants = $firstMedia && is_string($firstMedia->variants)
+                        ? json_decode($firstMedia->variants, true)
+                        : null;
+                    $thumbnail = $firstMedia
+                        ? ProductImageResolver::resolveVariant($firstMedia->object_key, 'thumbnail', is_array($variants) ? $variants : null)
+                        : (self::CATEGORY_FALLBACK_IMAGES[$catSlug] ?? self::CATEGORY_FALLBACK_IMAGES['electronics']);
 
                     return [
                         'public_id' => $p->public_id,
                         'title' => $isAr ? ($p->name_ar ?: ($p->name_en ?? '')) : ($p->name_en ?: ($p->name_ar ?? '')),
                         'brand' => $p->brand?->name ?? 'Shaabyati',
                         'price' => (float) ($p->min_listing_price ?? 0),
-                        'thumbnail' => self::CATEGORY_FALLBACK_IMAGES[$catSlug] ?? self::CATEGORY_FALLBACK_IMAGES['electronics'],
+                        'thumbnail' => $thumbnail,
                         'url' => route($lp.'products.show', $p->slug ?: $p->public_id),
                     ];
                 })
                 ->all();
 
+            $categories = Category::query()
+                ->where('is_active', true)
+                ->where(function ($cq) use ($q): void {
+                    $cq->where('name_en', 'like', "%{$q}%")
+                        ->orWhere('name_ar', 'like', "%{$q}%");
+                })
+                ->orderBy('sort_order')
+                ->take(3)
+                ->get(['name_en', 'name_ar', 'slug'])
+                ->map(fn (Category $c): array => [
+                    'name' => $isAr ? ($c->name_ar ?: $c->name_en) : ($c->name_en ?: $c->name_ar),
+                    'slug' => $c->slug,
+                    'url' => route($lp.'search.index', ['category' => $c->slug]),
+                ])
+                ->all();
+
+            $brands = Brand::query()
+                ->where('name', 'like', "%{$q}%")
+                ->orderBy('name')
+                ->take(3)
+                ->get(['name', 'slug'])
+                ->map(fn (Brand $b): array => [
+                    'name' => $b->name,
+                    'slug' => $b->slug,
+                    'url' => route($lp.'search.index', ['brands' => [$b->slug]]),
+                ])
+                ->all();
+
+            $stores = Store::query()
+                ->leftJoin('markets', 'markets.id', '=', 'stores.market_id')
+                ->where('stores.status', StoreStatus::Active->value)
+                ->where('stores.verification_status', StoreVerificationStatus::Verified->value)
+                ->where('stores.visibility', StoreVisibility::Public->value)
+                ->where(function ($sq) use ($q): void {
+                    $sq->where('stores.name_en', 'like', "%{$q}%")
+                        ->orWhere('stores.name_ar', 'like', "%{$q}%");
+                })
+                ->select([
+                    'stores.slug',
+                    'stores.name_en',
+                    'stores.name_ar',
+                    'markets.name_en as market_name_en',
+                    'markets.name_ar as market_name_ar',
+                ])
+                ->take(2)
+                ->get()
+                ->map(fn ($s): array => [
+                    'name' => $isAr ? ($s->name_ar ?: $s->name_en) : ($s->name_en ?: $s->name_ar),
+                    'district' => $isAr ? ($s->market_name_ar ?: ($s->market_name_en ?? '')) : ($s->market_name_en ?: ($s->market_name_ar ?? '')),
+                    'url' => route($lp.'shops.show', ['slug' => $s->slug]),
+                ])
+                ->all();
+
             $popular = $this->getPopularSearchTerms($q, 4, $locale);
 
             return [
-                'brands' => [],
-                'categories' => [],
+                'brands' => $brands,
+                'categories' => $categories,
+                'stores' => $stores,
                 'products' => $products,
                 'terms' => [],
                 'popular' => $popular,

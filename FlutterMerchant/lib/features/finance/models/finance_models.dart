@@ -168,6 +168,7 @@ class SettlementBatch {
   final double netPayout;
   final String status;
   final String? payoutReference;
+  final String? handoutCode;
   final String? rejectionReason;
   final String? adjustmentNotes;
   final String? createdAt;
@@ -186,6 +187,7 @@ class SettlementBatch {
     required this.netPayout,
     required this.status,
     this.payoutReference,
+    this.handoutCode,
     this.rejectionReason,
     this.adjustmentNotes,
     this.createdAt,
@@ -207,6 +209,7 @@ class SettlementBatch {
       netPayout: parseFinanceDouble(json['net_payout']),
       status: (json['status'] ?? 'pending').toString(),
       payoutReference: json['payout_reference']?.toString(),
+      handoutCode: json['handout_code']?.toString(),
       rejectionReason: json['rejection_reason']?.toString(),
       adjustmentNotes: json['adjustment_notes']?.toString(),
       createdAt: json['created_at']?.toString(),

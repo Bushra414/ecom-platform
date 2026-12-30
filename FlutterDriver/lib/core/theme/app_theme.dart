@@ -19,6 +19,8 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
+      splashFactory: NoSplash.splashFactory,
+      highlightColor: Colors.transparent,
       scaffoldBackgroundColor: tokens.surfaceCanvas,
       colorScheme: ColorScheme.fromSeed(
         seedColor: AppColors.accent,

@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Admin\Concerns\StreamsPrivateDocuments;
 use App\Http\Controllers\Controller;
+use App\Modules\Delivery\Enums\DriverAccountStatus;
+use App\Modules\Delivery\Enums\DriverVerificationStatus;
 use App\Modules\Delivery\Enums\VehicleVerificationStatus;
 use App\Modules\Delivery\Models\Driver;
 use App\Modules\Delivery\Models\DriverVehicle;
@@ -10,11 +13,22 @@ use App\Services\Images\ImageUploadService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class DriverVehicleController extends Controller
 {
+    use StreamsPrivateDocuments;
+
     public function store(Request $request, Driver $driver): RedirectResponse
     {
+        if ($driver->vehicles()->exists()) {
+            return back()->withErrors([
+                'vehicle' => app()->getLocale() === 'ar'
+                    ? 'يُسمح لكل مندوب بمركبة واحدة فقط حالياً.'
+                    : 'Each driver is limited to one vehicle.',
+            ]);
+        }
+
         $validated = $request->validate([
             'vehicle_type_id' => ['required', 'exists:vehicle_types,id'],
             'plate_number' => ['required', 'string', 'max:32'],
@@ -74,6 +88,22 @@ class DriverVehicleController extends Controller
             'rejection_reason' => null,
         ]);
 
+        $driver = $vehicle->driver;
+        if ($driver !== null) {
+            $driverUpdates = [];
+            if ($driver->active_vehicle_id === null) {
+                $driverUpdates['active_vehicle_id'] = $vehicle->id;
+            }
+            if ($driver->verification_status === DriverVerificationStatus::Verified
+                && $driver->account_status === DriverAccountStatus::Active
+                && in_array($driver->availability_status, [null, 'offline'], true)) {
+                $driverUpdates['availability_status'] = 'online';
+            }
+            if ($driverUpdates !== []) {
+                $driver->update($driverUpdates);
+            }
+        }
+
         return back()->with('success', app()->getLocale() === 'ar'
             ? 'تم توثيق واعتماد المركبة بنجاح.'
             : 'Vehicle verified successfully.');
@@ -104,5 +134,21 @@ class DriverVehicleController extends Controller
         return back()->with('success', app()->getLocale() === 'ar'
             ? 'تم إيقاف المركبة مؤقتاً.'
             : 'Vehicle suspended.');
+    }
+
+    public function previewDocument(DriverVehicle $vehicle, string $documentType): BinaryFileResponse
+    {
+        $columnMap = [
+            'registration_doc' => 'registration_doc_key',
+            'insurance_doc' => 'insurance_doc_key',
+            'vehicle_photo' => 'vehicle_photo_key',
+        ];
+
+        $column = $columnMap[$documentType] ?? null;
+        if ($column === null) {
+            abort(404);
+        }
+
+        return $this->streamStoredDocument($vehicle->{$column});
     }
 }

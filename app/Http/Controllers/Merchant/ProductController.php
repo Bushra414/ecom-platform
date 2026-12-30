@@ -11,9 +11,11 @@ use App\Modules\Catalog\Models\Brand;
 use App\Modules\Catalog\Models\Category;
 use App\Modules\Catalog\Models\Product;
 use App\Modules\Catalog\Models\ProductVariant;
+use App\Modules\Catalog\Services\BarcodeLookupService;
 use App\Modules\Catalog\Services\CategoryHierarchyService;
 use App\Modules\Catalog\Services\CategorySpecificationService;
 use App\Modules\Catalog\Services\ColorEngineService;
+use App\Modules\Catalog\Services\GtinValidator;
 use App\Modules\Listings\Actions\CreateListing;
 use App\Modules\Listings\Actions\DuplicateListing;
 use App\Modules\Listings\Actions\UpdateMerchantListing;
@@ -268,15 +270,42 @@ class ProductController extends Controller
             'stock_quantity' => ['nullable', 'integer', 'min:0'],
             'condition' => ['required', 'string', 'in:new,used,refurbished,open_box'],
             'seller_sku' => ['nullable', 'string', 'max:100'],
-            'gtin' => ['nullable', 'string', 'max:20', 'unique:product_variants,gtin'],
+            'gtin' => ['nullable', 'string', 'max:20'],
             'warranty_type' => ['nullable', 'string', 'in:none,seller,manufacturer,platform'],
             'warranty_months' => ['nullable', 'integer', 'min:1', 'max:120'],
             'colors' => ['nullable'],
             'attributes' => ['nullable', 'array'],
             'images.*' => ['nullable', 'image', 'max:5120'],
-        ], [
-            'gtin.unique' => __('هذا الباركود الدولي (GTIN) مسجل بالفعل لمنتج موجود في الكتالوج. يرجى البحث عنه وربطه بمتجرك مباشرة.'),
         ]);
+
+        // Server-side GTIN format, check-digit & conflict check
+        $normalizedGtin = null;
+        if ($request->filled('gtin')) {
+            $gtinValidator = app(GtinValidator::class);
+            $gtinCheck = $gtinValidator->validate((string) $request->input('gtin'));
+            if (! $gtinCheck['valid']) {
+                return redirect()->back()
+                    ->withInput()
+                    ->withErrors(['gtin' => $gtinCheck['error']]);
+            }
+            $normalizedGtin = $gtinCheck['normalized'];
+            $existingVariant = ProductVariant::query()->where('gtin', $normalizedGtin)->first();
+            if ($existingVariant) {
+                app(BarcodeLookupService::class)->recordConflict(
+                    merchant: $merchant,
+                    rawGtin: $normalizedGtin,
+                    existingVariant: $existingVariant,
+                    store: $activeStore,
+                    actor: $request->user(),
+                    attemptedProductName: (string) ($request->input('name_en') ?: $request->input('name_ar')),
+                    source: 'manual',
+                );
+
+                return redirect()->back()
+                    ->withInput()
+                    ->withErrors(['gtin' => __('هذا الباركود الدولي (GTIN) مسجل بالفعل لمنتج موجود في الكتالوج. تم تسجيل تعارض للمراجعة — يمكنك البحث عن المنتج وربطه بمتجرك مباشرة.')]);
+            }
+        }
 
         // Parse and validate colors array with independent stock
         [$colors, $totalColorStock] = $this->parseColorPayload($request->input('colors'));
@@ -327,7 +356,7 @@ class ProductController extends Controller
             'description_ar' => $request->input('description_ar'),
             'description_en' => $request->input('description_en'),
             'sku' => $request->input('seller_sku'),
-            'gtin' => $request->input('gtin'),
+            'gtin' => $normalizedGtin,
         ];
         if ($request->has('attributes')) {
             if ($targetCategory) {
@@ -481,6 +510,40 @@ class ProductController extends Controller
 
         return localized_redirect('merchant.products.index')
             ->with('success', $successMsg);
+    }
+
+    /**
+     * AJAX Barcode Lookup in Shared Platform Catalog
+     */
+    public function barcodeLookup(Request $request, BarcodeLookupService $barcodeLookup): JsonResponse
+    {
+        $validated = $request->validate([
+            'barcode' => ['required', 'string', 'max:64'],
+            'report_conflict' => ['nullable', 'boolean'],
+            'attempted_product_name' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $merchant = $this->getMerchant($request);
+        $activeStore = $this->getActiveStore($request, $merchant);
+
+        $result = $barcodeLookup->lookup((string) $validated['barcode'], $activeStore);
+
+        if (! empty($validated['report_conflict']) && $result['scenario'] === 'found' && $merchant) {
+            $conflict = $barcodeLookup->recordConflict(
+                merchant: $merchant,
+                rawGtin: (string) $validated['barcode'],
+                existingVariant: null,
+                store: $activeStore,
+                actor: $request->user(),
+                attemptedProductName: $validated['attempted_product_name'] ?? null,
+                source: 'manual',
+            );
+            $result['scenario'] = 'conflict';
+            $result['conflict_id'] = $conflict->public_id;
+            $result['message'] = __('تم تسجيل تعارض الباركود للمراجعة من قِبل الإدارة.');
+        }
+
+        return response()->json($result);
     }
 
     /**

@@ -149,21 +149,66 @@
                     </div>
                 </div>
 
-                <!-- 2. Store Fulfillment & Shipping Methods -->
+                <!-- 2. Unified Delivery Method & Order Items -->
+                @php
+                    $unifiedFulfillment = old('unified_fulfillment');
+                    if (! $unifiedFulfillment) {
+                        $firstStore = collect($quote['stores'])->first();
+                        $unifiedFulfillment = $firstStore ? old("fulfillments.{$firstStore['store_id']}", $firstStore['fulfillment_type']) : 'courier_delivery';
+                    }
+                    $allStorePickup = collect($quote['stores'])->isNotEmpty()
+                        && collect($quote['stores'])->every(fn ($sg): bool => old("fulfillments.{$sg['store_id']}", $sg['fulfillment_type']) === 'store_pickup');
+                    if ($allStorePickup) {
+                        $unifiedFulfillment = 'store_pickup';
+                    }
+                @endphp
                 <div class="bg-surface-container-lowest border border-outline-variant/30 rounded-3xl p-6 shadow-sm space-y-5">
                     <h2 class="text-lg font-extrabold text-[#0E1B2E] flex items-center gap-2">
                         <span class="w-7 h-7 rounded-lg bg-[#0E1B2E] text-[#E89725] text-xs font-bold flex items-center justify-center">2</span>
-                        <span>{{ $isAr ? 'طريقة الاستلام لكل متجر' : 'Fulfillment per Store Shipment' }}</span>
+                        <span>{{ $isAr ? 'طريقة الاستلام' : 'Delivery Method' }}</span>
                     </h2>
 
-                    <div class="space-y-4">
+                    <!-- Single Unified Choice for All Stores -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <label class="flex items-start gap-2.5 p-3.5 rounded-2xl border-2 bg-white cursor-pointer hover:border-[#E89725] transition {{ $unifiedFulfillment === 'courier_delivery' ? 'border-[#E89725] bg-[#E89725]/5' : 'border-outline-variant/40' }}" data-unified-card="courier_delivery">
+                            <input type="radio"
+                                   name="unified_fulfillment"
+                                   value="courier_delivery"
+                                   class="checkout-unified-fulfillment mt-1 text-[#E89725] focus:ring-[#E89725]"
+                                   {{ $unifiedFulfillment === 'courier_delivery' ? 'checked' : '' }}>
+                            <div class="text-xs">
+                                <span class="font-bold text-[#0E1B2E] block">{{ $isAr ? 'توصيل لباب المنزل' : 'Courier Doorstep Delivery' }}</span>
+                                <span class="text-on-surface-variant">{{ $isAr ? 'رسوم توصيل واحدة لجميع المتاجر في طلبك' : 'One delivery fee for all stores in this order' }}</span>
+                            </div>
+                        </label>
+
+                        <label class="flex items-start gap-2.5 p-3.5 rounded-2xl border-2 bg-white cursor-pointer hover:border-[#E89725] transition {{ $unifiedFulfillment === 'store_pickup' ? 'border-[#E89725] bg-[#E89725]/5' : 'border-outline-variant/40' }}" data-unified-card="store_pickup">
+                            <input type="radio"
+                                   name="unified_fulfillment"
+                                   value="store_pickup"
+                                   class="checkout-unified-fulfillment mt-1 text-[#E89725] focus:ring-[#E89725]"
+                                   {{ $unifiedFulfillment === 'store_pickup' ? 'checked' : '' }}>
+                            <div class="text-xs">
+                                <span class="font-bold text-[#0E1B2E] block">{{ $isAr ? 'استلام مجاني من المحل' : 'Free Store Counter Pickup' }}</span>
+                                <span class="text-on-surface-variant">{{ $isAr ? 'استلم برمز الاستلام بدون رسوم توصيل' : 'Collect directly in market with pickup code (EGP 0 shipping)' }}</span>
+                            </div>
+                        </label>
+                    </div>
+
+                    <!-- Stores & Items Summary -->
+                    <div class="space-y-3 pt-1">
                         @foreach($quote['stores'] as $storeGroup)
                             @php
                                 $storeId = $storeGroup['store_id'];
                                 $storeName = $isAr ? $storeGroup['store_name_ar'] : $storeGroup['store_name_en'];
-                                $currentFulfillment = old("fulfillments.{$storeId}", $storeGroup['fulfillment_type']);
                             @endphp
-                            <div class="rounded-2xl border border-outline-variant/30 p-4 sm:p-5 space-y-4 bg-surface-container-low/30">
+                            <input type="hidden"
+                                   name="fulfillments[{{ $storeId }}]"
+                                   value="{{ $unifiedFulfillment }}"
+                                   data-store-id="{{ $storeId }}"
+                                   class="checkout-store-fulfillment">
+
+                            <div class="rounded-2xl border border-outline-variant/30 p-4 space-y-2.5 bg-surface-container-low/30">
                                 <div class="flex flex-wrap items-center justify-between gap-2">
                                     <div>
                                         <p class="font-bold text-sm text-[#0E1B2E]">{{ $storeName }}</p>
@@ -171,22 +216,14 @@
                                             {{ $storeGroup['items']->sum('quantity') }} {{ $isAr ? 'منتج' : 'item(s)' }} · {{ $quote['currency'] }} {{ number_format($storeGroup['subtotal'], 2) }}
                                         </p>
                                     </div>
-                                    <span data-store-shipping="{{ $storeId }}" class="text-xs font-bold px-3 py-1 rounded-full bg-[#0E1B2E] text-[#E89725]">
-                                        @if($storeGroup['fulfillment_type'] === 'store_pickup')
+                                    @if($unifiedFulfillment === 'store_pickup')
+                                        <span data-store-shipping="{{ $storeId }}" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700">
                                             {{ $isAr ? 'مجاني (استلام من المتجر)' : 'FREE (Store Pickup)' }}
-                                        @else
-                                            {{ $quote['currency'] }} {{ number_format($storeGroup['shipping_fee'], 2) }}
-                                            @if($storeGroup['distance_km'])
-                                                ({{ number_format($storeGroup['distance_km'], 1) }} km
-                                                @if(!empty($storeGroup['duration_minutes']))
-                                                    · ~{{ round((float) $storeGroup['duration_minutes']) }} min
-                                                @endif)
-                                            @endif
-                                        @endif
-                                    </span>
+                                        </span>
+                                    @endif
                                 </div>
 
-                                <div class="space-y-1.5 py-1 border-y border-outline-variant/20">
+                                <div class="space-y-1.5 pt-2 border-t border-outline-variant/20">
                                     @foreach($storeGroup['items'] as $it)
                                         @php
                                             $prod = $it['product'];
@@ -209,34 +246,6 @@
                                             <span class="font-semibold">{{ $quote['currency'] }} {{ number_format($it['line_total'], 2) }}</span>
                                         </div>
                                     @endforeach
-                                </div>
-
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                    <label class="flex items-start gap-2.5 p-3 rounded-xl border border-outline-variant/40 bg-white cursor-pointer hover:border-[#E89725] transition">
-                                        <input type="radio"
-                                               name="fulfillments[{{ $storeId }}]"
-                                               value="courier_delivery"
-                                               data-store-id="{{ $storeId }}"
-                                               class="checkout-store-fulfillment mt-1 text-[#E89725] focus:ring-[#E89725]"
-                                               {{ $currentFulfillment === 'courier_delivery' ? 'checked' : '' }}>
-                                        <div class="text-xs">
-                                            <span class="font-bold text-[#0E1B2E] block">{{ $isAr ? 'توصيل لباب المنزل' : 'Courier Doorstep Delivery' }}</span>
-                                            <span class="text-on-surface-variant">{{ $isAr ? 'تسعير ديناميكي حسب المسافة أو السعر القياسي' : 'Dynamic distance pricing or standard delivery fee' }}</span>
-                                        </div>
-                                    </label>
-
-                                    <label class="flex items-start gap-2.5 p-3 rounded-xl border border-outline-variant/40 bg-white cursor-pointer hover:border-[#E89725] transition">
-                                        <input type="radio"
-                                               name="fulfillments[{{ $storeId }}]"
-                                               value="store_pickup"
-                                               data-store-id="{{ $storeId }}"
-                                               class="checkout-store-fulfillment mt-1 text-[#E89725] focus:ring-[#E89725]"
-                                               {{ $currentFulfillment === 'store_pickup' ? 'checked' : '' }}>
-                                        <div class="text-xs">
-                                            <span class="font-bold text-[#0E1B2E] block">{{ $isAr ? 'استلام مجاني من المحل' : 'Free Store Counter Pickup' }}</span>
-                                            <span class="text-on-surface-variant">{{ $isAr ? 'استلم برمز الاستلام بدون رسوم توصيل' : 'Collect directly in market with pickup code (EGP 0 shipping)' }}</span>
-                                        </div>
-                                    </label>
                                 </div>
                             </div>
                         @endforeach
@@ -319,11 +328,6 @@
                         <span id="checkout-rate" class="font-mono font-semibold text-[#0E1B2E]">{{ number_format((float) ($quote['rate_per_km'] ?? 11), 2) }} {{ $quote['currency'] }}/km</span>
                     </div>
 
-                    <div id="checkout-gross-row" class="{{ ($quote['gross_delivery_cost'] ?? 0) > 0 ? '' : 'hidden' }} flex items-center justify-between text-xs">
-                        <span class="text-on-surface-variant">{{ $isAr ? 'التكلفة الإجمالية للتوصيل' : 'Gross Delivery Cost' }}</span>
-                        <span id="checkout-gross-delivery" class="font-semibold text-slate-600">{{ $quote['currency'] }} {{ number_format((float) ($quote['gross_delivery_cost'] ?? 0), 2) }}</span>
-                    </div>
-
                     <div id="checkout-subsidy-row" class="{{ ($quote['platform_subsidy'] ?? 0) > 0 ? '' : 'hidden' }} flex items-center justify-between text-xs text-emerald-700">
                         <span>
                             {{ $isAr ? 'دعم شعبياتي للتوصيل' : 'Shaabyati Delivery Subsidy' }}
@@ -338,13 +342,26 @@
 
                     <div class="flex items-center justify-between">
                         <span class="text-on-surface-variant">{{ $isAr ? 'مساهمة العميل في التوصيل' : 'Your Delivery Fee' }}</span>
-                        <span id="checkout-shipping" class="font-bold text-[#0E1B2E]">
-                            {{ $quote['shipping_fee'] == 0 ? ($isAr ? 'مجاني (استلام من المتجر)' : 'FREE (Store Pickup)') : $quote['currency'].' '.number_format($quote['shipping_fee'], 2) }}
+                        <span id="checkout-shipping" class="font-bold {{ $quote['shipping_fee'] == 0 ? 'text-emerald-700' : 'text-[#0E1B2E]' }}">
+                            @if($quote['shipping_fee'] == 0)
+                                {{ !empty($quote['free_shipping_applied']) ? ($isAr ? 'مجاني' : 'FREE') : ($isAr ? 'مجاني (استلام من المتجر)' : 'FREE (Store Pickup)') }}
+                            @else
+                                {{ $quote['currency'].' '.number_format($quote['shipping_fee'], 2) }}
+                            @endif
                         </span>
                     </div>
+                    @php
+                        $codFeeAmount = (float) ($quote['cod_fee'] ?? 12.0);
+                        $appliedCodFee = $selectedPayment === 'cash_on_delivery' ? $codFeeAmount : 0.0;
+                    @endphp
+                    <div id="checkout-cod-row" data-cod-fee="{{ $codFeeAmount }}" class="flex items-center justify-between text-sm {{ $appliedCodFee > 0 ? '' : 'hidden' }}">
+                        <span class="text-on-surface-variant">{{ $isAr ? 'رسوم الدفع عند الاستلام' : 'COD Fee' }}</span>
+                        <span id="checkout-cod-fee" class="font-bold text-[#0E1B2E]">{{ $quote['currency'] }} {{ number_format($codFeeAmount, 2) }}</span>
+                    </div>
+
                     <div class="flex items-center justify-between pt-3 border-t border-outline-variant/30 text-base">
                         <span class="font-extrabold text-[#0E1B2E]">{{ $isAr ? 'الإجمالي المستحق' : 'Grand Total' }}</span>
-                        <span id="checkout-total" class="font-extrabold text-[#E89725] text-xl">{{ $quote['currency'] }} {{ number_format($quote['total_amount'], 2) }}</span>
+                        <span id="checkout-total" data-base-total="{{ $quote['total_amount'] }}" class="font-extrabold text-[#E89725] text-xl">{{ $quote['currency'] }} {{ number_format($quote['total_amount'] + $appliedCodFee, 2) }}</span>
                     </div>
                 </div>
 

@@ -6,12 +6,16 @@ use App\Http\Controllers\Controller;
 use App\Modules\Delivery\Enums\DriverAccountStatus;
 use App\Modules\Delivery\Enums\DriverVerificationStatus;
 use App\Modules\Delivery\Enums\VehicleVerificationStatus;
+use App\Modules\Delivery\Models\DeliveryAssignment;
 use App\Modules\Delivery\Models\DeliveryMatchingConfig;
 use App\Modules\Delivery\Models\DeliveryPriceEstimate;
 use App\Modules\Delivery\Models\DeliveryPricingConfig;
+use App\Modules\Delivery\Models\DeliveryTransaction;
 use App\Modules\Delivery\Models\Driver;
 use App\Modules\Delivery\Models\DriverVehicle;
+use App\Modules\Delivery\Models\FinancialDiscrepancy;
 use App\Modules\Delivery\Models\VehicleType;
+use App\Services\Finance\Money;
 use Illuminate\View\View;
 
 class DeliveryOverviewController extends Controller
@@ -39,13 +43,31 @@ class DeliveryOverviewController extends Controller
         $recentEstimatesCount = DeliveryPriceEstimate::count();
         $recentEstimates = DeliveryPriceEstimate::with(['vehicleType', 'pricingConfig'])->latest()->take(5)->get();
 
+        $activeDeliveriesCount = DeliveryAssignment::query()
+            ->whereIn('status', ['accepted', 'arrived_pickup', 'collected', 'in_transit', 'arrived_destination'])
+            ->count();
+
+        $outstandingDriverCod = Money::toFloat(
+            DeliveryTransaction::query()
+                ->where('handoff_status', '!=', 'settled')
+                ->get()
+                ->sum(fn (DeliveryTransaction $tx): int => $tx->outstandingPiasters())
+        );
+
+        $openDiscrepanciesCount = FinancialDiscrepancy::query()
+            ->where('status', '!=', 'resolved')
+            ->count();
+
         return view('admin.delivery.overview', compact(
             'driverStats',
             'vehicleStats',
             'activePricingConfigs',
             'activeMatchingConfig',
             'recentEstimatesCount',
-            'recentEstimates'
+            'recentEstimates',
+            'activeDeliveriesCount',
+            'outstandingDriverCod',
+            'openDiscrepanciesCount',
         ));
     }
 }

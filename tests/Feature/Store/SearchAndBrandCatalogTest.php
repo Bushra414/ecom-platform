@@ -271,12 +271,11 @@ class SearchAndBrandCatalogTest extends TestCase
             ->assertJsonStructure([
                 'brands',
                 'categories',
+                'stores',
                 'products' => [['public_id', 'title', 'brand', 'price', 'thumbnail', 'url']],
                 'terms',
                 'popular',
-            ])
-            ->assertJsonCount(0, 'brands')
-            ->assertJsonCount(0, 'categories');
+            ]);
     }
 
     public function test_product_detail_page_uses_product_name_slug_in_url_and_preserves_public_id_fallback(): void

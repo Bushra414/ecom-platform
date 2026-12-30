@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Delivery\Models\Driver;
 use App\Modules\Merchants\Models\Merchant;
 use App\Modules\Negotiations\Models\Negotiation;
 use Illuminate\Support\Facades\Broadcast;
@@ -33,5 +34,12 @@ Broadcast::channel('merchant.{merchantPublicId}.negotiations', function ($user, 
     return $user->merchantMemberships()
         ->where('merchant_id', $merchant->id)
         ->where('status', 'active')
+        ->exists();
+});
+
+Broadcast::channel('driver.{driverPublicId}', function ($user, string $driverPublicId): bool {
+    return Driver::query()
+        ->where('public_id', $driverPublicId)
+        ->where('user_id', $user->id)
         ->exists();
 });

@@ -8,6 +8,7 @@ import '../../../core/localization/app_strings.dart';
 import '../../../core/localization/locale_provider.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_response.dart';
+import '../../../core/notifications/push_notification_service.dart';
 import '../../../core/storage/token_storage.dart';
 import '../models/user_model.dart';
 
@@ -57,11 +58,15 @@ class AuthNotifier extends StateNotifier<AuthState> {
   final Dio _dio;
   final TokenStorage _storage;
   final Future<void> Function(String locale)? onLocaleSynced;
+  final Future<void> Function(String locale)? onAuthenticated;
+  final Future<void> Function()? onBeforeLogout;
 
   AuthNotifier(
     this._dio,
     this._storage, {
     this.onLocaleSynced,
+    this.onAuthenticated,
+    this.onBeforeLogout,
   }) : super(const AuthState(status: AuthStatus.initial)) {
     checkAuth();
   }
@@ -128,6 +133,9 @@ class AuthNotifier extends StateNotifier<AuthState> {
         }
         if (!mounted) return;
         state = state.copyWith(user: freshUser);
+        if (onAuthenticated != null) {
+          await onAuthenticated!(freshUser.locale);
+        }
       }
     } on DioException catch (e) {
       if (!mounted) return;
@@ -186,6 +194,9 @@ class AuthNotifier extends StateNotifier<AuthState> {
         user: user,
         token: token,
       );
+      if (onAuthenticated != null) {
+        await onAuthenticated!(user.locale);
+      }
       return true;
     } on DioException catch (e) {
       final apiErr = ApiException.fromDioException(e, isArabic: isAr);
@@ -253,6 +264,9 @@ class AuthNotifier extends StateNotifier<AuthState> {
         user: user,
         token: token,
       );
+      if (onAuthenticated != null) {
+        await onAuthenticated!(user.locale);
+      }
       return true;
     } on DioException catch (e) {
       final apiErr = ApiException.fromDioException(e, isArabic: isAr);
@@ -286,6 +300,9 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   Future<void> logout() async {
     try {
+      await onBeforeLogout?.call();
+    } catch (_) {}
+    try {
       await _dio.post(ApiEndpoints.logout);
     } catch (_) {}
     await _storage.deleteToken();
@@ -305,11 +322,18 @@ class AuthNotifier extends StateNotifier<AuthState> {
 }
 
 final authProvider = StateNotifierProvider<AuthNotifier, AuthState>((ref) {
+  final pushService = ref.watch(pushNotificationServiceProvider);
   final notifier = AuthNotifier(
     ref.watch(dioProvider),
     ref.watch(sharedPreferencesProvider),
     onLocaleSynced: (code) async {
       await ref.read(localeProvider.notifier).setLocale(code);
+    },
+    onAuthenticated: (locale) async {
+      await pushService.registerCurrentDevice(locale: locale);
+    },
+    onBeforeLogout: () async {
+      await pushService.unregisterCurrentDevice();
     },
   );
 

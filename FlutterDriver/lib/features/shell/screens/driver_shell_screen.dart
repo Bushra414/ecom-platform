@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -9,7 +10,14 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/shaabyati_tokens.dart';
 import '../../../core/theme/theme_provider.dart';
 import '../../../core/widgets/server_url_dialog.dart';
+import '../../../core/widgets/shaabyati_captain_app_bar.dart';
+import '../../../core/widgets/shaabyati_pressable.dart';
 import '../../auth/providers/driver_auth_provider.dart';
+import '../../dispatch/providers/dispatch_provider.dart';
+import '../../dispatch/screens/active_delivery_screen.dart';
+import '../../dispatch/screens/deliveries_tab.dart';
+import '../../dispatch/screens/driver_home_tab.dart';
+import '../../earnings/screens/earnings_tab_screen.dart';
 
 class DriverShellScreen extends ConsumerStatefulWidget {
   const DriverShellScreen({super.key});
@@ -20,148 +28,206 @@ class DriverShellScreen extends ConsumerStatefulWidget {
 
 class _DriverShellScreenState extends ConsumerState<DriverShellScreen> {
   int _index = 0;
+  DateTime? _lastBackPressAt;
+
+  void _openNotificationsSheet(AppStrings strings) {
+    context.push('/notifications');
+  }
+
+  void _handlePop(bool didPop, AppStrings strings) {
+    if (didPop) return;
+    if (_index != 0) {
+      setState(() => _index = 0);
+      return;
+    }
+    final now = DateTime.now();
+    if (_lastBackPressAt == null ||
+        now.difference(_lastBackPressAt!) > const Duration(seconds: 2)) {
+      _lastBackPressAt = now;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(strings.pressBackAgainToExit),
+            duration: const Duration(seconds: 2),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      return;
+    }
+    SystemNavigator.pop();
+  }
 
   @override
   Widget build(BuildContext context) {
     final isAr = ref.watch(localeProvider).languageCode == 'ar';
     final strings = AppStrings(isAr);
     final tokens = context.tokens;
+    final auth = ref.watch(driverAuthProvider);
+    final driver = auth.driver;
+    final hasActiveDelivery =
+        ref.watch(activeDeliveryProvider).assignment != null ||
+            ref.watch(driverDashboardProvider).valueOrNull?.activeAssignment !=
+                null;
 
-    return Scaffold(
-      backgroundColor: tokens.surfaceCanvas,
-      appBar: AppBar(
-        title: Text(strings.appTitle),
-      ),
-      body: IndexedStack(
-        index: _index,
-        children: [
-          _DriverHomeTab(strings: strings),
-          _PlaceholderTab(
-            icon: Icons.local_shipping_outlined,
-            title: strings.navDeliveries,
-            subtitle: isAr
-                ? 'ستُفعل المهام النشطة وسجل التوصيلات في المرحلتين الثانية والثالثة.'
-                : 'Active deliveries and assignment history will unlock in Phases 2–3.',
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) => _handlePop(didPop, strings),
+      child: Scaffold(
+        backgroundColor: tokens.surfaceCanvas,
+        appBar: ShaabyatiCaptainAppBar(
+          strings: strings,
+          driverName: driver?.localizedName(isAr) ?? auth.userName,
+          photoUrl: driver?.photoUrl,
+          onNotificationsTap: () => _openNotificationsSheet(strings),
+          onAvatarTap: () => setState(() => _index = 4),
+        ),
+        body: IndexedStack(
+          index: _index,
+          children: [
+            DriverHomeTab(
+              strings: strings,
+              onOpenActiveDelivery: () => setState(() => _index = 1),
+              onOpenTrips: () => setState(() => _index = 2),
+            ),
+            ActiveDeliveryScreen(
+              strings: strings,
+              onBackToHome: () => setState(() => _index = 0),
+            ),
+            DeliveriesTab(strings: strings),
+            EarningsTabScreen(strings: strings),
+            _DriverAccountTab(strings: strings),
+          ],
+        ),
+        bottomNavigationBar: Container(
+          decoration: BoxDecoration(
+            color: tokens.shellNeutral,
+            border: Border(top: BorderSide(color: tokens.borderSubtle)),
           ),
-          _PlaceholderTab(
-            icon: Icons.account_balance_wallet_outlined,
-            title: strings.navEarnings,
-            subtitle: isAr
-                ? 'ستُعرض الأرباح وتحصيل الكاش والتسويات في المرحلة الرابعة.'
-                : 'Driver compensation, cash held, and reconciliation will unlock in Phase 4.',
+          child: SafeArea(
+            top: false,
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: tokens.space4,
+                vertical: tokens.space8,
+              ),
+              child: Row(
+                children: [
+                  _NavTabItem(
+                    key: const ValueKey<String>('nav-tab-home'),
+                    icon: Icons.home_outlined,
+                    selectedIcon: Icons.home_rounded,
+                    label: strings.navHome,
+                    selected: _index == 0,
+                    onTap: () => setState(() => _index = 0),
+                  ),
+                  _NavTabItem(
+                    key: const ValueKey<String>('nav-tab-active'),
+                    icon: Icons.local_shipping_outlined,
+                    selectedIcon: Icons.local_shipping_rounded,
+                    label: strings.navActive,
+                    selected: _index == 1,
+                    showBadgeDot: hasActiveDelivery,
+                    onTap: () => setState(() => _index = 1),
+                  ),
+                  _NavTabItem(
+                    key: const ValueKey<String>('nav-tab-trips'),
+                    icon: Icons.route_outlined,
+                    selectedIcon: Icons.route_rounded,
+                    label: strings.navTrips,
+                    selected: _index == 2,
+                    onTap: () => setState(() => _index = 2),
+                  ),
+                  _NavTabItem(
+                    key: const ValueKey<String>('nav-tab-wallet'),
+                    icon: Icons.account_balance_wallet_outlined,
+                    selectedIcon: Icons.account_balance_wallet_rounded,
+                    label: strings.navWallet,
+                    selected: _index == 3,
+                    onTap: () => setState(() => _index = 3),
+                  ),
+                  _NavTabItem(
+                    key: const ValueKey<String>('nav-tab-profile'),
+                    icon: Icons.person_outline_rounded,
+                    selectedIcon: Icons.person_rounded,
+                    label: strings.navProfile,
+                    selected: _index == 4,
+                    onTap: () => setState(() => _index = 4),
+                  ),
+                ],
+              ),
+            ),
           ),
-          _PlaceholderTab(
-            icon: Icons.notifications_outlined,
-            title: strings.navNotifications,
-            subtitle: isAr
-                ? 'ستُفعّل تنبيهات المهام والتسويات في المرحلة الخامسة.'
-                : 'Dispatch and verification notifications will unlock in Phase 5.',
-          ),
-          _DriverAccountTab(strings: strings),
-        ],
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
-        destinations: [
-          NavigationDestination(
-            icon: const Icon(Icons.home_outlined),
-            selectedIcon: const Icon(Icons.home_rounded),
-            label: strings.navHome,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.local_shipping_outlined),
-            selectedIcon: const Icon(Icons.local_shipping_rounded),
-            label: strings.navDeliveries,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.account_balance_wallet_outlined),
-            selectedIcon: const Icon(Icons.account_balance_wallet_rounded),
-            label: strings.navEarnings,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.notifications_outlined),
-            selectedIcon: const Icon(Icons.notifications_rounded),
-            label: strings.navNotifications,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.person_outline_rounded),
-            selectedIcon: const Icon(Icons.person_rounded),
-            label: strings.navAccount,
-          ),
-        ],
+        ),
       ),
     );
   }
 }
 
-class _DriverHomeTab extends ConsumerWidget {
-  const _DriverHomeTab({required this.strings});
+class _NavTabItem extends StatelessWidget {
+  const _NavTabItem({
+    super.key,
+    required this.icon,
+    required this.selectedIcon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.showBadgeDot = false,
+  });
 
-  final AppStrings strings;
+  final IconData icon;
+  final IconData selectedIcon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final bool showBadgeDot;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final tokens = context.tokens;
-    final auth = ref.watch(driverAuthProvider);
-    final driver = auth.driver;
+    final color = selected ? tokens.brandAccent : tokens.textSecondary;
 
-    return RefreshIndicator(
-      onRefresh: () => ref.read(driverAuthProvider.notifier).checkAuth(),
-      child: ListView(
-        padding: EdgeInsets.all(tokens.space16),
-        children: [
-          Container(
-            padding: EdgeInsets.all(tokens.space16),
-            decoration: BoxDecoration(
-              color: tokens.surfaceElevated,
-              borderRadius: BorderRadius.circular(tokens.radiusLg),
-              border: Border.all(color: tokens.borderSubtle),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  driver != null
-                      ? driver.localizedName(strings.isAr)
-                      : (auth.userName ?? strings.appTitle),
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                    color: tokens.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  driver == null
-                      ? strings.onboardingTitle
-                      : (driver.canGoOnline
-                          ? (strings.isAr
-                              ? 'حسابك معتمد وجاهز للاستلام'
-                              : 'Verified & Ready for Dispatch')
-                          : strings.verificationPendingTitle),
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: driver?.canGoOnline == true
-                        ? AppColors.success
-                        : AppColors.warning,
-                  ),
-                ),
-                if (driver == null || !driver.canGoOnline) ...[
-                  SizedBox(height: tokens.space12),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      onPressed: () => context.push('/onboarding'),
-                      child: Text(strings.completeOnboardingAction),
+    return Expanded(
+      child: ShaabyatiPressable(
+        onPressed: onTap,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Padding(
+              padding: EdgeInsets.symmetric(vertical: tokens.space4),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(selected ? selectedIcon : icon, size: 22, color: color),
+                  SizedBox(height: tokens.space4),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                      color: color,
                     ),
                   ),
                 ],
-              ],
+              ),
             ),
-          ),
-        ],
+            if (showBadgeDot)
+              Positioned(
+                top: 2,
+                right: 16,
+                child: Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: tokens.brandAccent,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -179,6 +245,9 @@ class _DriverAccountTab extends ConsumerWidget {
     final themeMode = ref.watch(themeModeProvider);
     final apiUrl = ref.watch(apiBaseUrlProvider);
 
+    final showOnboarding = !(auth.driver?.canGoOnline ?? false);
+    final driver = auth.driver;
+
     return ListView(
       padding: EdgeInsets.all(tokens.space16),
       children: [
@@ -188,13 +257,46 @@ class _DriverAccountTab extends ConsumerWidget {
             borderRadius: BorderRadius.circular(tokens.radiusLg),
             side: BorderSide(color: tokens.borderSubtle),
           ),
-          leading: Icon(Icons.verified_user_outlined, color: tokens.brandAccentText),
-          title: Text(strings.onboardingTitle),
-          subtitle: Text(auth.driver?.verificationStatus ?? 'incomplete'),
-          trailing: const Icon(Icons.chevron_right_rounded),
-          onTap: () => context.push('/onboarding'),
+          leading: CircleAvatar(
+            backgroundColor: tokens.brandAccent.withValues(alpha: 0.16),
+            backgroundImage: (driver?.photoUrl != null &&
+                    driver!.photoUrl!.isNotEmpty)
+                ? NetworkImage(driver.photoUrl!)
+                : null,
+            child: (driver?.photoUrl == null || driver!.photoUrl!.isEmpty)
+                ? Icon(Icons.person_rounded, color: tokens.brandAccentText)
+                : null,
+          ),
+          title: Text(
+            driver != null
+                ? driver.localizedName(strings.isAr)
+                : strings.editProfileTitle,
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+          subtitle: Text(
+            driver?.phone.isNotEmpty == true
+                ? '${driver!.phone} • ${strings.editProfileTitle}'
+                : strings.editProfileTitle,
+          ),
+          trailing: const Icon(Icons.edit_outlined),
+          onTap: () => context.push('/account/edit-profile'),
         ),
         SizedBox(height: tokens.space12),
+        if (showOnboarding) ...[
+          ListTile(
+            tileColor: tokens.surfaceElevated,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(tokens.radiusLg),
+              side: BorderSide(color: tokens.borderSubtle),
+            ),
+            leading: Icon(Icons.verified_user_outlined, color: tokens.brandAccentText),
+            title: Text(strings.onboardingTitle),
+            subtitle: Text(auth.driver?.verificationStatus ?? 'incomplete'),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => context.push('/onboarding'),
+          ),
+          SizedBox(height: tokens.space12),
+        ],
         ListTile(
           tileColor: tokens.surfaceElevated,
           shape: RoundedRectangleBorder(
@@ -240,6 +342,18 @@ class _DriverAccountTab extends ConsumerWidget {
           onTap: () =>
               showServerUrlDialog(context: context, ref: ref, strings: strings),
         ),
+        SizedBox(height: tokens.space12),
+        ListTile(
+          tileColor: tokens.surfaceElevated,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(tokens.radiusLg),
+            side: BorderSide(color: tokens.borderSubtle),
+          ),
+          leading: Icon(Icons.support_agent_outlined, color: tokens.brandAccentText),
+          title: Text(strings.supportTitle),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: () => context.push('/support'),
+        ),
         SizedBox(height: tokens.space24),
         SizedBox(
           width: double.infinity,
@@ -251,49 +365,6 @@ class _DriverAccountTab extends ConsumerWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _PlaceholderTab extends StatelessWidget {
-  const _PlaceholderTab({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.tokens;
-    return Center(
-      child: Padding(
-        padding: EdgeInsets.all(tokens.space24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 48, color: tokens.brandAccentText),
-            SizedBox(height: tokens.space12),
-            Text(
-              title,
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-                color: tokens.textPrimary,
-              ),
-            ),
-            SizedBox(height: tokens.space8),
-            Text(
-              subtitle,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: tokens.textSecondary),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

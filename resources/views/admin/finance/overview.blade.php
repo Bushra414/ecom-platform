@@ -13,6 +13,7 @@
         <div class="flex items-center gap-2 text-xs">
             <a href="{{ route($lp.'admin.finance.merchant-statement') }}" class="px-3 py-2 rounded-xl bg-[#132238] border border-[#1e3557] text-white">Merchant Statements</a>
             <a href="{{ route($lp.'admin.finance.delivery-statement') }}" class="px-3 py-2 rounded-xl bg-[#132238] border border-[#1e3557] text-white">Delivery Statement</a>
+            <a href="{{ route($lp.'admin.finance.ledger') }}" class="px-3 py-2 rounded-xl bg-[#132238] border border-[#1e3557] text-white">Ledger & Discrepancies</a>
             <a href="{{ route($lp.'admin.finance.export', ['type' => 'commissions']) }}" class="px-3 py-2 rounded-xl bg-[#E89725] text-[#0E1B2E] font-bold">Export Ledger CSV</a>
         </div>
     </div>

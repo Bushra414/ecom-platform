@@ -377,4 +377,10 @@ class AppStrings {
   String get deleteAccountWarning => isAr
       ? 'سيتم حذف حسابك نهائياً ولا يمكن التراجع عن هذا الإجراء.'
       : 'Your account will be permanently deleted. This action cannot be undone.';
+
+  String get pressBackAgainToExit =>
+      isAr ? 'اضغط رجوع مرة أخرى للخروج' : 'Press back again to exit';
+  String get continueWithGoogle =>
+      isAr ? 'المتابعة باستخدام Google' : 'Continue with Google';
+  String get orDivider => isAr ? 'أو' : 'OR';
 }

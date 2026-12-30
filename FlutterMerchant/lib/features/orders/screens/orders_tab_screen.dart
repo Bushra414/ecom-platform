@@ -306,7 +306,7 @@ class _OrderCard extends StatelessWidget {
                 ],
                 const Spacer(),
                 Text(
-                  '${order.totalAmount.toStringAsFixed(0)} EGP',
+                  '${order.totalAmount.toStringAsFixed(2)} EGP',
                   style: const TextStyle(
                     color: AppColors.accent,
                     fontWeight: FontWeight.w800,

@@ -11,6 +11,8 @@ import '../../../core/widgets/shaabyati_toast.dart';
 import '../../merchant/providers/merchant_context_provider.dart';
 import '../models/product_models.dart';
 import '../providers/products_provider.dart';
+import 'barcode_scanner_sheet.dart';
+import 'bulk_import_screen.dart';
 import 'inventory_sheets.dart';
 
 enum _ProductsSubTab { listings, inventory, proposals, promos }
@@ -62,6 +64,36 @@ class _ProductsTabScreenState extends ConsumerState<ProductsTabScreen> {
               ListTile(
                 leading: CircleAvatar(
                   backgroundColor: AppColors.accent.withValues(alpha: 0.16),
+                  child: const Icon(Icons.qr_code_scanner,
+                      color: AppColors.accent),
+                ),
+                title: Text(
+                  isAr ? 'مسح أو إدخال الباركود' : 'Scan or Enter Barcode',
+                ),
+                subtitle: Text(
+                  isAr
+                      ? 'ابحث عن المنتج فوراً باستخدام الكاميرا أو رقم الباركود.'
+                      : 'Find existing products instantly using camera or barcode.',
+                  style: TextStyle(color: tokens.textMuted, fontSize: 12),
+                ),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  showModalBottomSheet<void>(
+                    context: context,
+                    isScrollControlled: true,
+                    backgroundColor: tokens.surfaceElevated,
+                    shape: const RoundedRectangleBorder(
+                      borderRadius:
+                          BorderRadius.vertical(top: Radius.circular(24)),
+                    ),
+                    builder: (_) => BarcodeScannerSheet(isAr: isAr),
+                  );
+                },
+              ),
+              const Divider(height: 16),
+              ListTile(
+                leading: CircleAvatar(
+                  backgroundColor: AppColors.accent.withValues(alpha: 0.16),
                   child: const Icon(Icons.search, color: AppColors.accent),
                 ),
                 title: Text(widget.strings.claimExistingTitle),
@@ -89,6 +121,30 @@ class _ProductsTabScreenState extends ConsumerState<ProductsTabScreen> {
                 onTap: () {
                   Navigator.pop(sheetContext);
                   context.push('/products/create');
+                },
+              ),
+              const Divider(height: 16),
+              ListTile(
+                leading: CircleAvatar(
+                  backgroundColor: AppColors.info.withValues(alpha: 0.16),
+                  child: const Icon(Icons.upload_file, color: AppColors.info),
+                ),
+                title: Text(
+                  isAr ? 'إضافة منتجات بالجملة' : 'Add Products in Bulk',
+                ),
+                subtitle: Text(
+                  isAr
+                      ? 'ارفع ملف Excel أو CSV وأضف منتجاتك دفعة واحدة.'
+                      : 'Upload an Excel or CSV file to add multiple products at once.',
+                  style: TextStyle(color: tokens.textMuted, fontSize: 12),
+                ),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => BulkImportScreen(isAr: isAr),
+                    ),
+                  );
                 },
               ),
               const SizedBox(height: 4),
@@ -680,14 +736,38 @@ class _ListingCard extends ConsumerWidget {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    '${item.price.toStringAsFixed(0)} EGP · ${isAr ? 'المتاح' : 'Stock'}: ${item.stockQuantity}',
+                    '${item.price.toStringAsFixed(2)} EGP · ${isAr ? 'المتاح' : 'Stock'}: ${item.stockQuantity}',
                     style: const TextStyle(
                       color: AppColors.accent,
                       fontWeight: FontWeight.w700,
                       fontSize: 13,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const Divider(height: 16),
+              ListTile(
+                leading: CircleAvatar(
+                  backgroundColor: AppColors.info.withValues(alpha: 0.16),
+                  child: const Icon(Icons.upload_file, color: AppColors.info),
+                ),
+                title: Text(
+                  isAr ? 'إضافة منتجات بالجملة' : 'Add Products in Bulk',
+                ),
+                subtitle: Text(
+                  isAr
+                      ? 'ارفع ملف Excel أو CSV وأضف منتجاتك دفعة واحدة.'
+                      : 'Upload an Excel or CSV file to add multiple products at once.',
+                  style: TextStyle(color: tokens.textMuted, fontSize: 12),
+                ),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => BulkImportScreen(isAr: isAr),
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 4),
                   Row(
                     children: [
                       Container(
@@ -728,10 +808,25 @@ class _ListingCard extends ConsumerWidget {
                 value: item.status == 'active',
                 activeThumbColor: AppColors.accent,
                 onChanged: (_) async {
-                  await ref
-                      .read(productsRepositoryProvider)
-                      .toggleListingStatus(item.id);
-                  ref.invalidate(storeListingsProvider);
+                  try {
+                    await ref
+                        .read(productsRepositoryProvider)
+                        .toggleListingStatus(item.id);
+                    ref.invalidate(storeListingsProvider);
+                  } on DioException catch (e) {
+                    if (context.mounted) {
+                      final msg = (e.response?.data is Map
+                              ? e.response?.data['message']?.toString()
+                              : null) ??
+                          e.message ??
+                          'Failed';
+                      ShaabyatiToast.show(
+                        context,
+                        message: msg,
+                        type: ShaabyatiToastType.error,
+                      );
+                    }
+                  }
                 },
               ),
             PopupMenuButton<String>(
@@ -749,13 +844,30 @@ class _ListingCard extends ConsumerWidget {
                     currentStock: item.stockQuantity,
                   );
                 } else if (action == 'duplicate') {
-                  await repo.duplicateListing(item.id);
-                  ref.invalidate(storeListingsProvider);
-                  if (context.mounted) {
-                    ShaabyatiToast.show(
-                      context,
-                      message: isAr ? 'تم نسخ المنتج كمسودة' : 'Duplicated as draft',
-                    );
+                  try {
+                    await repo.duplicateListing(item.id);
+                    ref.invalidate(storeListingsProvider);
+                    if (context.mounted) {
+                      ShaabyatiToast.show(
+                        context,
+                        message: isAr
+                            ? 'تم نسخ المنتج كمسودة'
+                            : 'Duplicated as draft',
+                      );
+                    }
+                  } on DioException catch (e) {
+                    if (context.mounted) {
+                      final msg = (e.response?.data is Map
+                              ? e.response?.data['message']?.toString()
+                              : null) ??
+                          e.message ??
+                          'Failed';
+                      ShaabyatiToast.show(
+                        context,
+                        message: msg,
+                        type: ShaabyatiToastType.error,
+                      );
+                    }
                   }
                 } else if (action == 'delete') {
                   final confirmed = await showDialog<bool>(
@@ -783,14 +895,29 @@ class _ListingCard extends ConsumerWidget {
                     ),
                   );
                   if (confirmed == true) {
-                    await repo.deleteListing(item.id);
-                    ref.invalidate(storeListingsProvider);
-                    ref.invalidate(storeInventoryProvider);
-                    if (context.mounted) {
-                      ShaabyatiToast.show(
-                        context,
-                        message: isAr ? 'تم حذف المنتج' : 'Product deleted',
-                      );
+                    try {
+                      await repo.deleteListing(item.id);
+                      ref.invalidate(storeListingsProvider);
+                      ref.invalidate(storeInventoryProvider);
+                      if (context.mounted) {
+                        ShaabyatiToast.show(
+                          context,
+                          message: isAr ? 'تم حذف المنتج' : 'Product deleted',
+                        );
+                      }
+                    } on DioException catch (e) {
+                      if (context.mounted) {
+                        final msg = (e.response?.data is Map
+                                ? e.response?.data['message']?.toString()
+                                : null) ??
+                            e.message ??
+                            'Failed';
+                        ShaabyatiToast.show(
+                          context,
+                          message: msg,
+                          type: ShaabyatiToastType.error,
+                        );
+                      }
                     }
                   }
                 }

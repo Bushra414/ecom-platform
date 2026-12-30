@@ -5,6 +5,7 @@ namespace App\Modules\Identity\Otp\Services;
 use App\Modules\Identity\Otp\Contracts\SmsProvider;
 use App\Modules\Identity\Otp\Enums\OtpStatus;
 use App\Modules\Identity\Otp\Models\OtpChallenge;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
@@ -51,10 +52,10 @@ class OtpService
     {
         $phone = self::normalizePhone($rawPhone);
 
-        // Enforce 60-second resend cooldown
+        // Enforce 60-second resend cooldown across ALL recent challenges (prevents exhausted bypass)
         $recent = OtpChallenge::where('phone', $phone)
+            ->where('purpose', $purpose)
             ->where('created_at', '>=', now()->subSeconds(60))
-            ->where('status', OtpStatus::Pending)
             ->first();
 
         if ($recent) {
@@ -92,55 +93,62 @@ class OtpService
      *
      * @throws ValidationException
      */
-    public function verifyChallenge(string $rawPhone, string $code): OtpChallenge
+    public function verifyChallenge(string $rawPhone, string $code, ?string $purpose = null): OtpChallenge
     {
         $phone = self::normalizePhone($rawPhone);
 
-        /** @var OtpChallenge|null $challenge */
-        $challenge = OtpChallenge::where('phone', $phone)
-            ->where('status', OtpStatus::Pending)
-            ->latest()
-            ->first();
+        return DB::transaction(function () use ($phone, $code, $purpose): OtpChallenge {
+            $query = OtpChallenge::where('phone', $phone)
+                ->where('status', OtpStatus::Pending)
+                ->latest();
 
-        if (! $challenge) {
-            throw ValidationException::withMessages([
-                'code' => ['No active verification request found for this phone number.'],
-            ]);
-        }
-
-        if ($challenge->isExpired()) {
-            $challenge->update(['status' => OtpStatus::Expired]);
-
-            throw ValidationException::withMessages([
-                'code' => ['The verification code has expired. Please request a new one.'],
-            ]);
-        }
-
-        if ($challenge->isExhausted()) {
-            $challenge->update(['status' => OtpStatus::Exhausted]);
-
-            throw ValidationException::withMessages([
-                'code' => ['Maximum verification attempts exceeded. Please request a new code.'],
-            ]);
-        }
-
-        if (! Hash::check($code, $challenge->code_hash)) {
-            $challenge->increment('attempts');
-
-            if ($challenge->attempts >= $challenge->max_attempts) {
-                $challenge->update(['status' => OtpStatus::Exhausted]);
+            if ($purpose !== null) {
+                $query->where('purpose', $purpose);
             }
 
-            throw ValidationException::withMessages([
-                'code' => ['The verification code entered is incorrect.'],
+            /** @var OtpChallenge|null $challenge */
+            $challenge = $query->lockForUpdate()->first();
+
+            if (! $challenge) {
+                throw ValidationException::withMessages([
+                    'code' => ['No active verification request found for this phone number.'],
+                ]);
+            }
+
+            if ($challenge->isExpired()) {
+                $challenge->update(['status' => OtpStatus::Expired]);
+
+                throw ValidationException::withMessages([
+                    'code' => ['The verification code has expired. Please request a new one.'],
+                ]);
+            }
+
+            if ($challenge->isExhausted()) {
+                $challenge->update(['status' => OtpStatus::Exhausted]);
+
+                throw ValidationException::withMessages([
+                    'code' => ['Maximum verification attempts exceeded. Please request a new code.'],
+                ]);
+            }
+
+            if (! Hash::check($code, $challenge->code_hash)) {
+                $challenge->increment('attempts');
+
+                if ($challenge->fresh()->attempts >= $challenge->max_attempts) {
+                    $challenge->update(['status' => OtpStatus::Exhausted]);
+                }
+
+                throw ValidationException::withMessages([
+                    'code' => ['The verification code entered is incorrect.'],
+                ]);
+            }
+
+            $challenge->update([
+                'status' => OtpStatus::Verified,
+                'verified_at' => now(),
             ]);
-        }
 
-        $challenge->update([
-            'status' => OtpStatus::Verified,
-            'verified_at' => now(),
-        ]);
-
-        return $challenge;
+            return $challenge;
+        });
     }
 }

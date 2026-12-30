@@ -4,13 +4,6 @@
 
 @section('content')
 <div class="space-y-6">
-    <!-- Notifications -->
-    @if(session('success'))
-        <div class="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs flex items-center justify-between">
-            <span>{{ session('success') }}</span>
-        </div>
-    @endif
-
     <!-- Header -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
@@ -26,10 +19,13 @@
                 <span class="text-white font-medium">{{ app()->getLocale() === 'ar' ? 'تسعير التوصيل' : 'Pricing' }}</span>
             </div>
             <h1 class="text-2xl font-bold tracking-tight text-white flex items-center gap-2.5">
-                {{ app()->getLocale() === 'ar' ? 'إعدادات ومحددات تسعير التوصيل' : 'Delivery Pricing Configurations' }}
+                {{ app()->getLocale() === 'ar' ? 'تسعير التوزيع (تقديرات المناديب)' : 'Dispatch Pricing (Driver Estimates)' }}
             </h1>
             <p class="text-xs text-[#8B9EB7] mt-0.5">
-                {{ app()->getLocale() === 'ar' ? 'ضبط معاملات التكلفة التقديرية (سعر الوقود، أجر البداية، التعويض الزمني، ومصاريف المناولة) مع الحفظ التاريخي لكل إصدار.' : 'Configure price estimation parameters with versioning and audit history.' }}
+                {{ app()->getLocale() === 'ar' ? 'تُستخدم هذه القيم لحساب تقديرات التوزيع للمناديب فقط.' : 'Used for driver dispatch estimates only.' }}
+                <a href="{{ route((app()->getLocale() === 'ar' ? 'ar.' : '').'admin.settings.index') }}" class="text-[#E89725] hover:underline font-semibold">
+                    {{ app()->getLocale() === 'ar' ? 'لتعديل رسوم شحن العميل (11 ج.م/كم والدعم) انتقل إلى الإعدادات ←' : 'To edit customer checkout shipping (11 EGP/km & subsidies), go to Settings →' }}
+                </a>
             </p>
         </div>
 

@@ -30,13 +30,25 @@ class Merchant extends Model
         'logo_key',
         'verification_status',
         'status',
+        'preferred_payout_method',
+        'payout_instapay_encrypted',
+        'payout_bank_name',
+        'payout_bank_account_holder',
+        'payout_bank_account_encrypted',
         'onboarding_progress',
+    ];
+
+    protected $hidden = [
+        'payout_instapay_encrypted',
+        'payout_bank_account_encrypted',
     ];
 
     protected $casts = [
         'business_type' => BusinessType::class,
         'verification_status' => VerificationStatus::class,
         'status' => MerchantStatus::class,
+        'payout_instapay_encrypted' => 'encrypted',
+        'payout_bank_account_encrypted' => 'encrypted',
         'onboarding_progress' => 'array',
     ];
 
@@ -104,6 +116,42 @@ class Merchant extends Model
     public function financialLedgers(): HasMany
     {
         return $this->hasMany(MerchantFinancialLedger::class);
+    }
+
+    public function maskedPayoutDestination(): ?string
+    {
+        $method = $this->preferred_payout_method ?: 'cash';
+
+        if ($method === 'cash') {
+            return 'Cash pickup / handoff';
+        }
+
+        if ($method === 'instapay') {
+            $raw = $this->payout_instapay_encrypted;
+            if (empty($raw)) {
+                return null;
+            }
+            $at = strpos($raw, '@');
+            if ($at !== false) {
+                $prefix = substr($raw, 0, min(2, $at));
+
+                return $prefix.'***'.substr($raw, $at);
+            }
+
+            return str_repeat('*', max(0, strlen($raw) - 4)).substr($raw, -4);
+        }
+
+        if ($method === 'bank_transfer') {
+            $raw = $this->payout_bank_account_encrypted;
+            if (empty($raw)) {
+                return $this->payout_bank_name;
+            }
+            $last4 = substr($raw, -4);
+
+            return trim(($this->payout_bank_name ? $this->payout_bank_name.' ' : '').'****'.$last4);
+        }
+
+        return null;
     }
 
     public function initialStore(): ?Store

@@ -29,6 +29,7 @@ class _ClaimProductScreenState extends ConsumerState<ClaimProductScreen> {
 
   bool _searching = false;
   bool _submitting = false;
+  String? _searchError;
   List<CanonicalProductSummary> _results = const [];
   CanonicalProductSummary? _selectedProduct;
   ProductVariantSummary? _selectedVariant;
@@ -51,7 +52,10 @@ class _ClaimProductScreenState extends ConsumerState<ClaimProductScreen> {
   }
 
   Future<void> _runSearch(String query) async {
-    setState(() => _searching = true);
+    setState(() {
+      _searching = true;
+      _searchError = null;
+    });
     try {
       final list = await ref
           .read(productsRepositoryProvider)
@@ -59,8 +63,13 @@ class _ClaimProductScreenState extends ConsumerState<ClaimProductScreen> {
       if (mounted) {
         setState(() => _results = list);
       }
-    } catch (_) {
-      if (mounted) setState(() => _results = const []);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _results = const [];
+          _searchError = e.toString();
+        });
+      }
     } finally {
       if (mounted) setState(() => _searching = false);
     }
@@ -155,7 +164,28 @@ class _ClaimProductScreenState extends ConsumerState<ClaimProductScreen> {
                 ),
                 if (_searching) const LinearProgressIndicator(),
                 Expanded(
-                  child: _results.isEmpty && !_searching
+                  child: _searchError != null && !_searching
+                      ? Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                isAr
+                                    ? 'تعذر البحث في الكتالوج، تحقق من الاتصال'
+                                    : 'Failed to search catalog. Check your connection.',
+                                style: TextStyle(color: tokens.textMuted),
+                                textAlign: TextAlign.center,
+                              ),
+                              const SizedBox(height: 12),
+                              OutlinedButton(
+                                onPressed: () =>
+                                    _runSearch(_searchController.text),
+                                child: Text(isAr ? 'إعادة المحاولة' : 'Retry'),
+                              ),
+                            ],
+                          ),
+                        )
+                      : _results.isEmpty && !_searching
                       ? Center(
                           child: Text(
                             isAr
@@ -347,6 +377,22 @@ class _ClaimProductScreenState extends ConsumerState<ClaimProductScreen> {
                       labelText: strings.compareAtPriceLabel,
                       border: const OutlineInputBorder(),
                     ),
+                    validator: (v) {
+                      final raw = (v ?? '').trim();
+                      if (raw.isEmpty) return null;
+                      final compareAt = double.tryParse(raw);
+                      final price =
+                          double.tryParse(_priceController.text.trim());
+                      if (compareAt == null || compareAt <= 0) {
+                        return isAr ? 'أدخل سعراً صالحاً' : 'Enter valid price';
+                      }
+                      if (price != null && compareAt <= price) {
+                        return isAr
+                            ? 'يجب أن يكون أكبر من سعر البيع'
+                            : 'Must be greater than selling price';
+                      }
+                      return null;
+                    },
                   ),
                   const SizedBox(height: 12),
                   TextFormField(

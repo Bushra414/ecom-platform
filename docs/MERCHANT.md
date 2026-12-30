@@ -21,8 +21,10 @@
   - **Duplicate Offer (`/duplicate`):** Clone an existing offer (`DuplicateListing`) for another variant/condition.
   - **Bilingual Color Engine & Discounts:** `ColorEngineService` swatch normalization + `MerchantDiscount` promotional pricing.
 - **Inventory Audit (`/merchant/inventory/*`):** Read-only stock overview and `InventoryMovement` history (stock quantities are updated through product/offer edits or order reservations).
-- **Orders, 6-Digit OTP & Disputes (`/merchant/orders/*`):** Suborder list/detail, status transitions (`OrderFulfillmentService`), **6-digit Delivery OTP** verification (`verifyDeliveryOtp`), and refund dispute responses (`respondToDispute`).
-- **Financial Ledger (`/merchant/finance`):** Immutable `MerchantFinancialLedger` showing COD `CommissionObligation` vs Online `OrderCredit` (`5%` default `PlatformCommissionConfig`).
+- **Orders, 6-Digit OTP & Disputes (`/merchant/orders/*`):** Suborder list/detail, **Courier Pickup Handoff Code** card on `/merchant/orders/{order}` (driver phone, plate, status, decrypted 6-digit code, Copy button), status transitions (`OrderFulfillmentService`), **6-digit Delivery OTP** verification (`verifyDeliveryOtp`), and refund dispute responses (`respondToDispute`).
+- **Bulk CSV/XLSX Product Import & Barcode Lookup (`/merchant/products/bulk/*`):** Template download, queued import validation/analysis (`AnalyzeBulkProductImportJob`), per-row match/decision review (`use_existing` / `create_new` / `skip`), confirmed execution (`ExecuteBulkProductImportJob`), error-report download, and GTIN/barcode conflict detection.
+- **Spec Edit Fix:** `DuplicateListing::mapSavedAttributes()` returns English option values for `select` fields and extracts numeric values for `measurement`/`number` fields so edit forms remain populated.
+- **Financial Ledger (`/merchant/finance`):** Immutable `MerchantFinancialLedger` showing `CommissionObligation` (in-store cash) vs `OrderCredit` (courier COD & online; `10.00%` global default `PlatformCommissionConfig`), plus auto-created `Settlement` batches with `MCH-XXXXXX` handout codes.
 
 ---
 
@@ -32,6 +34,6 @@
 - **Products, Inventory & Promos (Phase 3):** Canonical product claim, new product proposal with dynamic category attributes & image upload, listing edit/delete/toggle, audited inventory adjustments & movement history, and promotional discount campaigns (`MerchantDiscount`).
 - **Orders & Fulfillment (Phase 4):** Business/store-scoped order inbox with status counts, parcel `WeightRange` confirmation on courier orders, status transitions, and store pickup OTP verification.
 - **Negotiations, Chat & Real-Time Alerts (Phase 5):** Customer negotiation inbox & chat with offer/counteroffer/accept/reject, Laravel Reverb WebSocket live updates, in-app notification center, and FCM push registration.
-- **Finance, Settlements & Disputes (Phase 6):** Read-only server-verified Finance tab (`Overview`, `Ledger`, `Settlements`, and `SettlementDetailScreen`) plus Refunds & Disputes inbox/detail with merchant accept/contest responses and evidence photo upload (`max: 3`).
+- **Finance, Settlements & Disputes (Phase 6):** Read-only server-verified Finance tab (`Overview`, `Ledger`, `Settlements`, and `SettlementDetailScreen` displaying the **Cash Handout Code Ready** `MCH-XXXXXX` banner when a settlement is `approved`) plus Refunds & Disputes inbox/detail with merchant accept/contest responses and evidence photo upload (`max: 3`).
 - **Analytics, Team, Account Settings & Support (Phase 7):** Business/store analytics (`Today`/`7D`/`30D`/`90D` KPIs, sales series, top/low-activity products, store comparison, category performance), Team & Staff management limited to `owner` and `staff` (equal operational access, 6-digit phone OTP verification required to add staff), Account & Notification Preferences (`PATCH /api/v1/me`), and bilingual Help & Support center.
-- **Remaining:** Bulk CSV/Excel catalog import (web/mobile).
+- **Barcode Scanner & Bulk Import (`FlutterMerchant/`):** Camera barcode scanner sheet (`barcode_scanner_sheet.dart`) wired to `POST /api/v1/merchant/catalog/barcode-lookup` and bulk import management screen (`bulk_import_screen.dart`), plus double-back-to-exit in `merchant_shell_screen.dart`.

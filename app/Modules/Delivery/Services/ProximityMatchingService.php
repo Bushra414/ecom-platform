@@ -28,7 +28,8 @@ class ProximityMatchingService
         float $merchantLng,
         ?DeliveryMatchingConfig $config = null,
         ?float $requiredWeightKg = null,
-        array $driverCoordinatesOverride = []
+        array $driverCoordinatesOverride = [],
+        bool $allowSyntheticFallback = true
     ): Collection {
         $config = $config ?? DeliveryMatchingConfig::where('is_active', true)->first() ?? $this->getDefaultConfig();
 
@@ -41,6 +42,13 @@ class ProximityMatchingService
         $drivers = Driver::query()
             ->where('verification_status', DriverVerificationStatus::Verified)
             ->where('account_status', DriverAccountStatus::Active)
+            ->when(! $allowSyntheticFallback, function ($q) use ($config): void {
+                $maxAge = max(1, (int) $config->max_location_age_minutes);
+                $q->whereIn('availability_status', ['online', 'available'])
+                    ->whereNotNull('current_lat')
+                    ->whereNotNull('current_lng')
+                    ->where('last_location_at', '>=', now()->subMinutes($maxAge));
+            })
             ->with(['vehicles' => function ($vq) use ($requiredWeightKg) {
                 $vq->where('verification_status', VehicleVerificationStatus::Verified)
                     ->whereHas('vehicleType', function ($tq) use ($requiredWeightKg) {
@@ -57,16 +65,21 @@ class ProximityMatchingService
         $candidates = collect();
 
         foreach ($drivers as $driver) {
-            // Determine driver location: from override map, or mock coordinates near Cairo if preview
+            // Determine driver location: override map -> real fresh GPS -> synthetic preview fallback
             if (isset($driverCoordinatesOverride[$driver->id])) {
                 $driverLat = $driverCoordinatesOverride[$driver->id]['lat'];
                 $driverLng = $driverCoordinatesOverride[$driver->id]['lng'];
-            } else {
+            } elseif ($driver->current_lat !== null && $driver->current_lng !== null) {
+                $driverLat = (float) $driver->current_lat;
+                $driverLng = (float) $driver->current_lng;
+            } elseif ($allowSyntheticFallback) {
                 // Deterministic synthetic offset based on driver ID for preview/testing when driver app is not yet live
                 $offsetLat = (($driver->id * 17) % 50 - 25) * 0.003;
                 $offsetLng = (($driver->id * 23) % 50 - 25) * 0.003;
                 $driverLat = $merchantLat + $offsetLat;
                 $driverLng = $merchantLng + $offsetLng;
+            } else {
+                continue;
             }
 
             $distanceKm = $this->distanceService->calculateDistanceKm($merchantLat, $merchantLng, $driverLat, $driverLng);

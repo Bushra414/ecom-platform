@@ -15,12 +15,71 @@
         </a>
     </div>
 
-    @if(session('success'))
-        <div class="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs">{{ session('success') }}</div>
-    @endif
     @if($errors->any())
         <div class="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs">{{ $errors->first() }}</div>
     @endif
+
+    <!-- Weekly Settlement & Schedule Controls -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs">
+        <form method="POST" action="{{ route($lp.'admin.settlements.generate-weekly') }}" class="p-4 rounded-2xl bg-[#132238] border border-[#1e3557] space-y-2">
+            @csrf
+            <h2 class="font-bold text-white">Weekly Settlement Run (Cairo)</h2>
+            <p class="text-[#8B9EB7]">
+                Period: <span class="font-mono text-white">{{ $weeklyPeriod['period_start_cairo']->toDateString() }} → {{ $weeklyPeriod['period_end_cairo']->toDateString() }}</span><br>
+                Scheduled Payout: <span class="font-mono text-emerald-400">{{ $weeklyPeriod['scheduled_for']->toDateString() }}</span>
+            </p>
+            <button type="submit" class="w-full py-2 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-[#0E1B2E] font-bold">
+                Generate Weekly Batches
+            </button>
+        </form>
+
+        <form method="POST" action="{{ route($lp.'admin.settlements.suspension.update') }}" class="p-4 rounded-2xl bg-[#132238] border {{ ($suspension['suspended_all'] || !empty($suspension['suspended_methods'])) ? 'border-rose-500/40' : 'border-[#1e3557]' }} space-y-2">
+            @csrf
+            <div class="flex items-center justify-between">
+                <h2 class="font-bold text-white">Payout Suspension</h2>
+                <span class="px-2 py-0.5 rounded font-bold {{ ($suspension['suspended_all'] || !empty($suspension['suspended_methods'])) ? 'bg-rose-500/20 text-rose-300' : 'bg-emerald-500/20 text-emerald-300' }}">
+                    {{ $suspension['suspended_all'] ? 'ALL SUSPENDED' : (!empty($suspension['suspended_methods']) ? strtoupper(implode(', ', $suspension['suspended_methods'])) : 'ACTIVE') }}
+                </span>
+            </div>
+            @if($suspension['suspended_all'] || !empty($suspension['suspended_methods']))
+                <input type="hidden" name="action" value="resume">
+                <input type="text" name="reason" placeholder="Resume notes (optional)" class="w-full py-1.5 px-2.5 rounded-lg bg-[#0a1424] border border-[#1e3557] text-white">
+                <button type="submit" class="w-full py-2 rounded-xl bg-emerald-500 text-[#0E1B2E] font-bold">Resume Payouts</button>
+            @else
+                <input type="hidden" name="action" value="suspend">
+                <div class="flex flex-wrap gap-3 text-[#8B9EB7]">
+                    <label class="flex items-center gap-1"><input type="checkbox" name="suspended_all" value="1"> All</label>
+                    <label class="flex items-center gap-1"><input type="checkbox" name="methods[]" value="instapay"> InstaPay</label>
+                    <label class="flex items-center gap-1"><input type="checkbox" name="methods[]" value="bank_transfer"> Bank</label>
+                    <label class="flex items-center gap-1"><input type="checkbox" name="methods[]" value="cash"> Cash</label>
+                </div>
+                <input type="text" name="reason" required placeholder="Suspension reason..." class="w-full py-1.5 px-2.5 rounded-lg bg-[#0a1424] border border-[#1e3557] text-white">
+                <button type="submit" class="w-full py-2 rounded-xl bg-rose-500/20 text-rose-300 border border-rose-500/40 font-bold">Suspend Payouts</button>
+            @endif
+        </form>
+
+        <div class="p-4 rounded-2xl bg-[#132238] border border-[#1e3557] space-y-2">
+            <h2 class="font-bold text-white">Payout Holidays ({{ $holidays->count() }})</h2>
+            <form method="POST" action="{{ route($lp.'admin.settlements.holidays.store') }}" class="grid grid-cols-2 gap-1.5">
+                @csrf
+                <input type="date" name="date" required class="py-1 px-2 rounded bg-[#0a1424] border border-[#1e3557] text-white">
+                <label class="flex items-center gap-1 text-[#8B9EB7] px-1"><input type="checkbox" name="is_recurring_annual" value="1"> Annual</label>
+                <input type="text" name="name_en" required placeholder="Holiday (EN)" class="py-1 px-2 rounded bg-[#0a1424] border border-[#1e3557] text-white">
+                <input type="text" name="name_ar" required placeholder="الإجازة (AR)" class="py-1 px-2 rounded bg-[#0a1424] border border-[#1e3557] text-white">
+                <button type="submit" class="col-span-2 py-1.5 rounded-lg bg-[#182a45] border border-[#1e3557] text-white font-bold">Add Holiday</button>
+            </form>
+            @foreach($holidays as $h)
+                <div class="flex items-center justify-between text-[11px] bg-[#0a1424] px-2 py-1 rounded border border-[#1e3557]">
+                    <span class="text-white font-mono">{{ $h->date->toDateString() }} — {{ $h->name_en }}</span>
+                    <form method="POST" action="{{ route($lp.'admin.settlements.holidays.destroy', $h) }}">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="text-rose-400 hover:underline font-bold">Remove</button>
+                    </form>
+                </div>
+            @endforeach
+        </div>
+    </div>
 
     <!-- Generate / Preview Settlement Batch -->
     <form method="POST" action="{{ route($lp.'admin.settlements.preview') }}" class="p-5 rounded-2xl bg-[#132238] border border-[#1e3557] grid grid-cols-1 md:grid-cols-5 gap-3 text-xs items-end">

@@ -44,6 +44,20 @@ class ApiEndpoints {
   static const String categories = '/categories';
   static const String brands = '/brands';
   static const String merchantCatalogSearch = '/merchant/catalog/search';
+  static const String merchantBarcodeLookup = '/merchant/catalog/barcode-lookup';
+  static const String merchantBulkImports = '/merchant/bulk-imports';
+  static String merchantBulkImportTemplate(String storeId) =>
+      '/merchant/stores/$storeId/bulk-imports/template';
+  static String merchantStoreBulkImports(String storeId) =>
+      '/merchant/stores/$storeId/bulk-imports';
+  static String merchantBulkImport(String importId) =>
+      '/merchant/bulk-imports/$importId';
+  static String merchantBulkImportRow(String importId, int rowId) =>
+      '/merchant/bulk-imports/$importId/rows/$rowId';
+  static String merchantBulkImportConfirm(String importId) =>
+      '/merchant/bulk-imports/$importId/confirm';
+  static String merchantBulkImportErrorReport(String importId) =>
+      '/merchant/bulk-imports/$importId/error-report';
   static String merchantCategoryAttributes(int categoryId) =>
       '/merchant/categories/$categoryId/attributes';
   static String merchantCatalogProposals(String merchantId) =>
@@ -111,10 +125,12 @@ class ApiEndpoints {
   static String merchantNegotiationReject(String id) =>
       '/merchant/negotiations/$id/reject';
 
-  // Notifications
+  // Notifications & Push Devices
   static const String notifications = '/notifications';
   static String notificationRead(String id) => '/notifications/$id/read';
   static const String notificationsReadAll = '/notifications/read-all';
+  static const String devices = '/devices';
+  static String device(String deviceIdOrToken) => '/devices/$deviceIdOrToken';
 
   // Finance & Settlements (Phase 6 - read-only)
   static String merchantBusinessFinanceOverview(String merchantId) =>

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/localization/app_strings.dart';
 import '../../../core/localization/locale_provider.dart';
+import '../../../core/widgets/shaabyati_toast.dart';
 import '../providers/home_provider.dart';
 import '../widgets/shaabyati_bottom_nav.dart';
 import '../../account/screens/account_screen.dart';
@@ -58,12 +60,42 @@ class CustomerNavShell extends ConsumerWidget {
   }
 }
 
-class MainShellScreen extends ConsumerWidget {
+class MainShellScreen extends ConsumerStatefulWidget {
   const MainShellScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MainShellScreen> createState() => _MainShellScreenState();
+}
+
+class _MainShellScreenState extends ConsumerState<MainShellScreen> {
+  DateTime? _lastBackPressAt;
+
+  void _handlePop(bool didPop, int currentIndex, AppStrings strings) {
+    if (didPop) return;
+    if (currentIndex != 0) {
+      ref.read(activeNavIndexProvider.notifier).state = 0;
+      return;
+    }
+    final now = DateTime.now();
+    if (_lastBackPressAt == null ||
+        now.difference(_lastBackPressAt!) > const Duration(seconds: 2)) {
+      _lastBackPressAt = now;
+      ShaabyatiToast.show(
+        context,
+        message: strings.pressBackAgainToExit,
+        type: ShaabyatiToastType.info,
+        duration: const Duration(seconds: 2),
+      );
+      return;
+    }
+    SystemNavigator.pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final currentIndex = ref.watch(activeNavIndexProvider);
+    final locale = ref.watch(localeProvider);
+    final strings = AppStrings(locale.languageCode == 'ar');
 
     final pages = const [
       CustomerHomeScreen(),
@@ -74,12 +106,9 @@ class MainShellScreen extends ConsumerWidget {
     ];
 
     return PopScope(
-      canPop: currentIndex == 0,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && currentIndex != 0) {
-          ref.read(activeNavIndexProvider.notifier).state = 0;
-        }
-      },
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) =>
+          _handlePop(didPop, currentIndex, strings),
       child: Material(
         type: MaterialType.transparency,
         child: IndexedStack(

@@ -138,6 +138,23 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     }
   }
 
+  Future<void> _submitGoogle() async {
+    FocusScope.of(context).unfocus();
+    final success = await ref.read(authProvider.notifier).signInWithGoogle();
+    if (success && mounted) {
+      ref.read(authFormDraftProvider.notifier).state = const AuthFormDraft();
+      await ref.read(cartProvider.notifier).syncLocalItemsToServer();
+      if (!mounted) return;
+      final target = widget.redirectTo;
+      if (target != null && target.isNotEmpty) {
+        context.go('/home');
+        context.push(target);
+      } else {
+        context.go('/home');
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authProvider);
@@ -492,6 +509,51 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                               ),
                             )
                           : Text(strings.registerButton),
+                    ),
+                    const SizedBox(height: 16),
+
+                    Row(
+                      children: [
+                        const Expanded(child: Divider()),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          child: Text(
+                            strings.orDivider,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: isDark ? AppColors.textMutedDark : AppColors.textMutedLight,
+                            ),
+                          ),
+                        ),
+                        const Expanded(child: Divider()),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+
+                    OutlinedButton.icon(
+                      onPressed: isLoading ? null : _submitGoogle,
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(48),
+                        side: BorderSide(
+                          color: isDark ? AppColors.borderDark : AppColors.borderLight,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      icon: const Text(
+                        'G',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF4285F4),
+                        ),
+                      ),
+                      label: Text(
+                        strings.continueWithGoogle,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
                     ),
                     const SizedBox(height: 16),
 

@@ -11,10 +11,6 @@
         <p class="text-xs text-[#8B9EB7]">Merchant: {{ $store->merchant?->display_name }} · District: {{ $store->market?->name ?? '—' }} · Status: {{ $store->status?->value }}</p>
     </div>
 
-    @if(session('success'))
-        <div class="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs">{{ session('success') }}</div>
-    @endif
-
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
         <form method="POST" action="{{ route($lp.'admin.stores.suspend', $store) }}" class="p-4 rounded-xl bg-[#132238] border border-[#1e3557] space-y-2">
             @csrf

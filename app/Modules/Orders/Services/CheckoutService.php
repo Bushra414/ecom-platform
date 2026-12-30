@@ -35,6 +35,12 @@ use Illuminate\Validation\ValidationException;
 
 class CheckoutService
 {
+    public const MAX_CUSTOMER_DELIVERY_FEE = 30.0;
+
+    public const COD_FEE = 12.0;
+
+    public const FREE_SHIPPING_THRESHOLD = 2000.0;
+
     public function __construct(
         private readonly CartService $cartService,
         private readonly RouteDistanceService $routeDistanceService,
@@ -183,7 +189,7 @@ class CheckoutService
                 $durationMinutes = $this->routeDistanceService->estimateDurationMinutes($storeDistKm);
 
                 $storePricingMap[$sid] = [
-                    'shipping_fee' => $storeFee,
+                    'shipping_fee' => 0.0,
                     'quote_mode' => 'customer_distance_model',
                     'distance_km' => round($storeDistKm, 3),
                     'duration_minutes' => $durationMinutes,
@@ -205,7 +211,7 @@ class CheckoutService
                 ];
             }
         } elseif ($courierCount > 0) {
-            $grossDeliveryCost = round($courierCount * $fallbackCourierFee, 2);
+            $grossDeliveryCost = round($fallbackCourierFee, 2);
             $tierResult = $this->customerDeliveryPricingService->applyTierToGrossCost(
                 $grossDeliveryCost,
                 $courierSubtotal
@@ -229,7 +235,7 @@ class CheckoutService
                 $remainingFee = round($remainingFee - $storeFee, 2);
 
                 $storePricingMap[$sid] = [
-                    'shipping_fee' => $storeFee,
+                    'shipping_fee' => 0.0,
                     'quote_mode' => 'standard_flat_rate',
                     'distance_km' => null,
                     'duration_minutes' => null,
@@ -272,8 +278,24 @@ class CheckoutService
             ->values()
             ->all();
 
+        $settings = app(PlatformSettingsService::class);
+        $maxCustomerFee = (float) $settings->get('delivery.max_customer_fee', self::MAX_CUSTOMER_DELIVERY_FEE);
+        $codFeeRate = (float) $settings->get('delivery.cod_fee', self::COD_FEE);
+        $freeShippingThreshold = (float) $settings->get('delivery.free_shipping_threshold', self::FREE_SHIPPING_THRESHOLD);
+
         $subtotal = (float) $summary['subtotal'];
-        $shippingTotal = round($customerContribution, 2);
+        $courierSubtotal = (float) $quotedStores
+            ->where('fulfillment_type', FulfillmentType::CourierDelivery->value)
+            ->sum('subtotal');
+        $freeShippingApplied = $courierCount > 0 && $freeShippingThreshold > 0 && $courierSubtotal >= $freeShippingThreshold;
+        $shippingTotal = $freeShippingApplied
+            ? 0.0
+            : ($maxCustomerFee > 0
+                ? round(min($customerContribution, $maxCustomerFee), 2)
+                : round($customerContribution, 2));
+        if ($courierCount > 0 && $grossDeliveryCost > $shippingTotal) {
+            $platformSubsidy = round($grossDeliveryCost - $shippingTotal, 2);
+        }
         $quoteToken = (string) Str::ulid();
         $fingerprint = $this->buildQuoteFingerprint($quotedStores->all(), $address, $configVersion);
 
@@ -321,6 +343,10 @@ class CheckoutService
             'weight_violation_message' => $weightViolationMessage,
             'discount_amount' => 0.0,
             'total_amount' => round($subtotal + $shippingTotal, 2),
+            'cod_fee' => round(max(0.0, $codFeeRate), 2),
+            'customer_delivery_fee_cap' => round(max(0.0, $maxCustomerFee), 2),
+            'free_shipping_threshold' => round(max(0.0, $freeShippingThreshold), 2),
+            'free_shipping_applied' => $freeShippingApplied,
             'allowed_payment_methods' => $allowedPaymentMethods,
             'active_pricing_config' => $activePricingConfig,
             'active_vehicle_type' => $activeVehicleType,
@@ -389,6 +415,8 @@ class CheckoutService
                             : 'Delivery pricing or cart contents changed since your quote was generated. Please review the updated total and submit again.'],
                     ]);
                 }
+
+                Cache::forget("checkout_quote:{$quoteToken}");
             }
 
             if ($quote['stores']->isEmpty()) {
@@ -555,7 +583,6 @@ class CheckoutService
                 }
 
                 $orderSubtotal += $storeSubtotal;
-                $orderShipping += $shippingFee;
 
                 $preparedStores[] = [
                     'store' => $group['store'],
@@ -590,6 +617,9 @@ class CheckoutService
                 ];
             }
 
+            $orderShipping = round((float) ($quote['shipping_fee'] ?? 0.0), 4);
+            $codFee = $paymentMethod === PaymentMethod::CashOnDelivery ? (float) ($quote['cod_fee'] ?? self::COD_FEE) : 0.0;
+
             $deliverySnapshot = [
                 'distance_source' => $quote['distance_source'],
                 'rate_per_km' => $quote['rate_per_km'],
@@ -600,6 +630,10 @@ class CheckoutService
                 'subsidy_amount' => $quote['subsidy_amount'],
                 'customer_contribution' => $quote['customer_contribution'],
                 'customer_delivery_contribution' => $quote['customer_delivery_contribution'],
+                'customer_delivery_fee_cap' => (float) ($quote['customer_delivery_fee_cap'] ?? self::MAX_CUSTOMER_DELIVERY_FEE),
+                'free_shipping_threshold' => (float) ($quote['free_shipping_threshold'] ?? self::FREE_SHIPPING_THRESHOLD),
+                'free_shipping_applied' => (bool) ($quote['free_shipping_applied'] ?? false),
+                'cod_fee' => $codFee,
                 'total_weight_kg' => $quote['total_weight_kg'],
                 'max_weight_kg' => $quote['max_weight_kg'],
                 'applied_subsidy_rule' => $quote['applied_subsidy_rule'],
@@ -629,7 +663,7 @@ class CheckoutService
                 'applied_subsidy_rule_id' => $quote['applied_subsidy_rule_id'],
                 'delivery_pricing_snapshot_json' => $deliverySnapshot,
                 'discount_amount' => 0,
-                'total_amount' => round($orderSubtotal + $orderShipping, 4),
+                'total_amount' => round($orderSubtotal + $orderShipping + $codFee, 4),
                 'shipping_address' => $addressSnapshot,
                 'customer_notes' => $customerNotes,
             ]);
@@ -756,7 +790,7 @@ class CheckoutService
                     '%s:%s:%s',
                     (string) ($cartItem->listing_id ?? ''),
                     (string) ($cartItem->quantity ?? ''),
-                    (string) ($cartItem->unit_price ?? ''),
+                    (string) ($cartItem->unit_price_snapshot ?? ''),
                 );
             })->sort()->values()->all();
 

@@ -82,6 +82,9 @@ class AdminSettingsController extends Controller
         $validated = $request->validate([
             'rate_per_km' => ['required', 'numeric', 'min:1', 'max:500'],
             'max_weight_kg' => ['required', 'numeric', 'min:1', 'max:500'],
+            'max_customer_fee' => ['nullable', 'numeric', 'min:0', 'max:5000'],
+            'cod_fee' => ['nullable', 'numeric', 'min:0', 'max:1000'],
+            'free_shipping_threshold' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
             'subsidies_enabled' => ['nullable', 'boolean'],
             'reason' => ['nullable', 'string', 'max:500'],
         ]);
@@ -91,6 +94,15 @@ class AdminSettingsController extends Controller
 
         $settings->set('delivery.rate_per_km', (float) $validated['rate_per_km'], $user, $reason);
         $settings->set('delivery.max_weight_kg', (float) $validated['max_weight_kg'], $user, $reason);
+        if (array_key_exists('max_customer_fee', $validated) && $validated['max_customer_fee'] !== null) {
+            $settings->set('delivery.max_customer_fee', (float) $validated['max_customer_fee'], $user, $reason);
+        }
+        if (array_key_exists('cod_fee', $validated) && $validated['cod_fee'] !== null) {
+            $settings->set('delivery.cod_fee', (float) $validated['cod_fee'], $user, $reason);
+        }
+        if (array_key_exists('free_shipping_threshold', $validated) && $validated['free_shipping_threshold'] !== null) {
+            $settings->set('delivery.free_shipping_threshold', (float) $validated['free_shipping_threshold'], $user, $reason);
+        }
         $settings->set('delivery.subsidies_enabled', $request->boolean('subsidies_enabled'), $user, $reason);
 
         return back()->with('success', __('Delivery pricing settings updated.'));

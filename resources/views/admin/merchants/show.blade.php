@@ -14,10 +14,6 @@
         <a href="{{ route($lp.'admin.merchants.verification.show', $merchant) }}" class="px-4 py-2 rounded-xl bg-[#132238] border border-[#1e3557] text-xs font-bold text-[#E89725]">KYC & Documents</a>
     </div>
 
-    @if(session('success'))
-        <div class="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs">{{ session('success') }}</div>
-    @endif
-
     <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
         <div class="p-4 rounded-xl bg-[#132238] border border-[#1e3557]"><span class="text-[#8B9EB7] block">Stores</span><span class="text-white font-mono font-bold">{{ $merchant->stores->count() }}</span></div>
         <div class="p-4 rounded-xl bg-[#132238] border border-[#1e3557]"><span class="text-[#8B9EB7] block">Active / Total Listings</span><span class="text-white font-mono font-bold">{{ $activeListingsCount }} / {{ $listingsCount }}</span></div>

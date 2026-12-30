@@ -229,54 +229,71 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (sheetCtx) => Padding(
-        padding: EdgeInsets.only(
-          left: 20,
-          right: 20,
-          top: 16,
-          bottom: MediaQuery.of(sheetCtx).viewInsets.bottom + 24,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              strings.verifyPickupOtpBtn,
-              style: Theme.of(context)
-                  .textTheme
-                  .titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w700),
+      builder: (sheetCtx) {
+        String? otpError;
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) => Padding(
+            padding: EdgeInsets.only(
+              left: 20,
+              right: 20,
+              top: 16,
+              bottom: MediaQuery.of(sheetCtx).viewInsets.bottom + 24,
             ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: otpController,
-              keyboardType: TextInputType.number,
-              maxLength: 6,
-              decoration: InputDecoration(
-                labelText: isAr ? 'رمز الاستلام (6 أرقام)' : '6-Digit Pickup OTP',
-                border: const OutlineInputBorder(),
-              ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  strings.verifyPickupOtpBtn,
+                  style: Theme.of(context)
+                      .textTheme
+                      .titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: otpController,
+                  keyboardType: TextInputType.number,
+                  maxLength: 6,
+                  onChanged: (_) {
+                    if (otpError != null) setSheetState(() => otpError = null);
+                  },
+                  decoration: InputDecoration(
+                    labelText:
+                        isAr ? 'رمز الاستلام (6 أرقام)' : '6-Digit Pickup OTP',
+                    errorText: otpError,
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                ElevatedButton(
+                  onPressed: () {
+                    final code = otpController.text.trim();
+                    if (code.length != 6) {
+                      setSheetState(() {
+                        otpError = isAr
+                            ? 'أدخل جميع الأرقام الستة'
+                            : 'Enter all 6 digits';
+                      });
+                      return;
+                    }
+                    Navigator.pop(sheetCtx, code);
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.accent,
+                    foregroundColor: AppColors.primary,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                  ),
+                  child: Text(
+                    isAr ? 'تأكيد التسليم' : 'Confirm Pickup',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 12),
-            ElevatedButton(
-              onPressed: () {
-                if (otpController.text.trim().length == 6) {
-                  Navigator.pop(sheetCtx, otpController.text.trim());
-                }
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.accent,
-                foregroundColor: AppColors.primary,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-              ),
-              child: Text(
-                isAr ? 'تأكيد التسليم' : 'Confirm Pickup',
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
-            ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
     otpController.dispose();
 
@@ -359,6 +376,11 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
                 children: [
                 // Header Card
+                if (_acting)
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: 10),
+                    child: LinearProgressIndicator(minHeight: 3),
+                  ),
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
@@ -521,7 +543,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                               ),
                             ),
                             Text(
-                              '${item.totalPrice.toStringAsFixed(0)} EGP',
+                              '${item.totalPrice.toStringAsFixed(2)} EGP',
                               style:
                                   const TextStyle(fontWeight: FontWeight.w700),
                             ),
@@ -536,7 +558,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                               style:
                                   const TextStyle(fontWeight: FontWeight.w800)),
                           Text(
-                            '${order.totalAmount.toStringAsFixed(0)} EGP',
+                            '${order.totalAmount.toStringAsFixed(2)} EGP',
                             style: const TextStyle(
                               color: AppColors.accent,
                               fontWeight: FontWeight.w800,
@@ -613,19 +635,101 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                 ],
 
                 if (order.isCourierDelivery &&
-                    (order.status == 'handed_to_courier' ||
+                    (order.driver != null ||
+                        order.status == 'handed_to_courier' ||
                         order.status == 'out_for_delivery')) ...[
                   const SizedBox(height: 12),
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: AppColors.info.withValues(alpha: 0.12),
+                      color: (order.driver != null
+                              ? AppColors.success
+                              : AppColors.info)
+                          .withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: (order.driver != null
+                                ? AppColors.success
+                                : AppColors.info)
+                            .withValues(alpha: 0.35),
+                      ),
                     ),
-                    child: Text(
-                      strings.awaitingDriverDeliveryNote,
-                      style: const TextStyle(fontSize: 12),
-                    ),
+                    child: order.driver != null
+                        ? Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                isAr
+                                    ? 'تم تعيين المندوب: ${order.driver!.localizedName(isAr)}'
+                                    : 'Driver Assigned: ${order.driver!.localizedName(isAr)}',
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                [
+                                  if (order.driver!.phone != null)
+                                    order.driver!.phone!,
+                                  if (order.driver!.vehiclePlate != null)
+                                    order.driver!.vehiclePlate!,
+                                  if (order.driver!.assignmentStatus != null)
+                                    order.driver!.assignmentStatus!
+                                        .replaceAll('_', ' '),
+                                ].join(' • '),
+                                style: const TextStyle(fontSize: 12),
+                              ),
+                              if (order.driver!.pickupHandoffCode != null) ...[
+                                const SizedBox(height: 10),
+                                Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 10,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.accent.withValues(alpha: 0.16),
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                      color: AppColors.accent.withValues(alpha: 0.5),
+                                    ),
+                                  ),
+                                  child: Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text(
+                                        isAr
+                                            ? 'رمز تسليم الطلب للمندوب'
+                                            : 'Driver Pickup Handoff Code',
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      Text(
+                                        order.driver!.pickupHandoffCode!,
+                                        style: const TextStyle(
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.w900,
+                                          letterSpacing: 3,
+                                          color: AppColors.accent,
+                                          fontFeatures: [
+                                            FontFeature.tabularFigures(),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ],
+                          )
+                        : Text(
+                            strings.awaitingDriverDeliveryNote,
+                            style: const TextStyle(fontSize: 12),
+                          ),
                   ),
                 ],
 

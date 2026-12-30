@@ -10,12 +10,26 @@
         <p class="text-xs text-[#8B9EB7] mt-0.5">{{ app()->getLocale() === 'ar' ? 'إعدادات المنصة الدائمة، عمولة التجار (10%)، تسعير التوصيل (11 ج.م/كم)، وقواعد الدعم.' : 'Persistent platform settings, 10% merchant commission, 11 EGP/km delivery pricing, subsidy rules, and audit history.' }}</p>
     </div>
 
-    @if(session('success'))
-        <div class="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs">{{ session('success') }}</div>
-    @endif
     @if($errors->any())
         <div class="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs">{{ $errors->first() }}</div>
     @endif
+
+    <!-- Fleet & Dispatch Configuration Shortcuts -->
+    <div class="p-4 rounded-2xl bg-[#132238] border border-[#1e3557] flex flex-wrap items-center gap-2 text-xs">
+        <span class="text-[#8B9EB7] font-semibold mr-2">{{ app()->getLocale() === 'ar' ? 'إعدادات الأسطول والتشغيل:' : 'Fleet & Dispatch Config:' }}</span>
+        <a href="{{ route($lp.'admin.vehicle-types.index') }}" class="px-3 py-1.5 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white hover:border-[#E89725] transition">
+            {{ app()->getLocale() === 'ar' ? 'فئات المركبات' : 'Vehicle Categories' }}
+        </a>
+        <a href="{{ route($lp.'admin.delivery.pricing.index') }}" class="px-3 py-1.5 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white hover:border-[#E89725] transition">
+            {{ app()->getLocale() === 'ar' ? 'تسعير التوزيع (تقديري للمندوب)' : 'Dispatch Pricing (Driver Estimates)' }}
+        </a>
+        <a href="{{ route($lp.'admin.delivery.matching.index') }}" class="px-3 py-1.5 rounded-xl bg-[#0a1424] border border-[#1e3557] text-white hover:border-[#E89725] transition">
+            {{ app()->getLocale() === 'ar' ? 'مطابقة المناديب' : 'Driver Matching' }}
+        </a>
+        <a href="{{ route($lp.'admin.delivery.overview') }}" class="px-3 py-1.5 rounded-xl bg-[#0a1424] border border-[#1e3557] text-[#8B9EB7] hover:text-white hover:border-[#E89725] transition">
+            {{ app()->getLocale() === 'ar' ? 'ملخص عمليات التوصيل' : 'Delivery Overview' }}
+        </a>
+    </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <!-- A. Marketplace Settings -->
@@ -68,6 +82,18 @@
                     <div>
                         <label class="block text-[#8B9EB7] mb-1">Max Delivery Weight (kg)</label>
                         <input type="number" step="0.1" name="max_weight_kg" value="{{ $grouped['delivery']['delivery.max_weight_kg']['value'] ?? 20.00 }}" class="w-full py-2 px-3 rounded-lg bg-[#0a1424] border border-[#1e3557] text-white">
+                    </div>
+                    <div>
+                        <label class="block text-[#8B9EB7] mb-1">Max Customer Delivery Fee (EGP)</label>
+                        <input type="number" step="0.01" min="0" name="max_customer_fee" value="{{ $grouped['delivery']['delivery.max_customer_fee']['value'] ?? 30.00 }}" class="w-full py-2 px-3 rounded-lg bg-[#0a1424] border border-[#1e3557] text-white">
+                    </div>
+                    <div>
+                        <label class="block text-[#8B9EB7] mb-1">COD Fee (EGP)</label>
+                        <input type="number" step="0.01" min="0" name="cod_fee" value="{{ $grouped['delivery']['delivery.cod_fee']['value'] ?? 12.00 }}" class="w-full py-2 px-3 rounded-lg bg-[#0a1424] border border-[#1e3557] text-white">
+                    </div>
+                    <div class="col-span-2">
+                        <label class="block text-[#8B9EB7] mb-1">Free Shipping Threshold (EGP, 0 = disabled)</label>
+                        <input type="number" step="0.01" min="0" name="free_shipping_threshold" value="{{ $grouped['delivery']['delivery.free_shipping_threshold']['value'] ?? 2000.00 }}" class="w-full py-2 px-3 rounded-lg bg-[#0a1424] border border-[#1e3557] text-white">
                     </div>
                 </div>
                 <label class="flex items-center gap-2 text-white"><input type="checkbox" name="subsidies_enabled" value="1" @checked($grouped['delivery']['delivery.subsidies_enabled']['value'] ?? true)> Enable Platform-Funded Delivery Subsidies</label>

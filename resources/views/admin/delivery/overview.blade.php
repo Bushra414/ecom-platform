@@ -67,19 +67,19 @@
             </div>
         </a>
 
-        <a href="{{ route((app()->getLocale() === 'ar' ? 'ar.' : '').'admin.vehicle-types.index') }}" class="p-5 rounded-2xl bg-[#132238] border border-[#1e3557] hover:border-[#E89725]/50 transition block">
-            <span class="text-xs text-[#8B9EB7] block mb-1">{{ app()->getLocale() === 'ar' ? 'أسطول المركبات المسجلة' : 'Registered Fleet' }}</span>
-            <div class="flex items-baseline justify-between">
-                <span class="text-2xl font-bold text-white">{{ $vehicleStats['total'] }}</span>
-                <span class="text-xs text-[#8B9EB7]">{{ $vehicleStats['types_count'] }} فئات</span>
+        <a href="{{ route((app()->getLocale() === 'ar' ? 'ar.' : '').'admin.finance.ledger') }}" class="p-5 rounded-2xl bg-[#132238] border {{ ($openDiscrepanciesCount ?? 0) > 0 ? 'border-rose-500/40' : 'border-[#1e3557]' }} hover:border-[#E89725]/50 transition block">
+            <span class="text-xs text-[#8B9EB7] block mb-1">{{ app()->getLocale() === 'ar' ? 'نقدية COD لدى المناديب' : 'Outstanding Driver COD' }}</span>
+            <div class="flex items-baseline justify-between gap-2">
+                <span class="text-2xl font-bold font-mono text-[#E89725]">{{ number_format($outstandingDriverCod ?? 0, 2) }} <span class="text-xs font-normal">EGP</span></span>
+                <span class="text-xs {{ ($openDiscrepanciesCount ?? 0) > 0 ? 'text-rose-400 font-bold' : 'text-[#8B9EB7]' }}">{{ $openDiscrepanciesCount ?? 0 }} {{ app()->getLocale() === 'ar' ? 'فروقات' : 'disc.' }}</span>
             </div>
         </a>
 
-        <a href="{{ route((app()->getLocale() === 'ar' ? 'ar.' : '').'admin.delivery.pricing.index') }}" class="p-5 rounded-2xl bg-[#132238] border border-[#1e3557] hover:border-[#E89725]/50 transition block">
-            <span class="text-xs text-[#8B9EB7] block mb-1">{{ app()->getLocale() === 'ar' ? 'إعدادات التسعير النشطة' : 'Active Pricing Configs' }}</span>
+        <a href="{{ route((app()->getLocale() === 'ar' ? 'ar.' : '').'admin.drivers.index') }}" class="p-5 rounded-2xl bg-[#132238] border border-[#1e3557] hover:border-[#E89725]/50 transition block">
+            <span class="text-xs text-[#8B9EB7] block mb-1">{{ app()->getLocale() === 'ar' ? 'التوصيلات النشطة الآن' : 'Active Deliveries' }}</span>
             <div class="flex items-baseline justify-between">
-                <span class="text-2xl font-bold text-white">{{ $activePricingConfigs->count() }}</span>
-                <span class="text-xs text-emerald-400 font-semibold">جاهز للحساب</span>
+                <span class="text-2xl font-bold text-white">{{ $activeDeliveriesCount ?? 0 }}</span>
+                <span class="text-xs text-[#8B9EB7]">{{ $vehicleStats['total'] }} {{ app()->getLocale() === 'ar' ? 'مركبات' : 'vehicles' }}</span>
             </div>
         </a>
     </div>

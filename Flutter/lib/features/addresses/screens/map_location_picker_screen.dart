@@ -340,10 +340,15 @@ class _MapLocationPickerScreenState
                           child: TextField(
                             controller: _phoneController,
                             keyboardType: TextInputType.phone,
+                            textDirection: TextDirection.ltr,
+                            maxLength: 14,
                             decoration: InputDecoration(
+                              counterText: '',
                               labelText: isAr
                                   ? 'رقم الهاتف'
-                                  : 'Phone (01xxxxxxxxx)',
+                                  : 'Phone Number',
+                              hintText: '01012345678',
+                              prefixIcon: const Icon(Icons.phone_outlined, size: 18),
                               border: const OutlineInputBorder(),
                               isDense: true,
                             ),

@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Merchant;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Merchant\Concerns\HasActiveStore;
+use App\Modules\Delivery\Models\DeliveryAssignment;
+use App\Modules\Delivery\Models\DeliveryAssignmentStop;
 use App\Modules\Negotiations\Models\Negotiation;
 use App\Modules\Negotiations\Services\NegotiationService;
 use App\Modules\Orders\Enums\WeightRange;
@@ -108,7 +110,31 @@ class OrderController extends Controller
             'financialLedgers',
             'negotiations.messages.sender:id,public_id,first_name,last_name',
             'negotiations.offers',
+            'driver.activeVehicle',
         ]);
+
+        $driverAssignment = null;
+        $driverStop = null;
+        $pickupHandoffCode = null;
+        if ($suborder->fulfillment_type === 'courier_delivery') {
+            $driverStop = DeliveryAssignmentStop::query()
+                ->with('assignment.driver.activeVehicle')
+                ->where('suborder_id', $suborder->id)
+                ->latest('id')
+                ->first();
+            $driverAssignment = $driverStop?->assignment
+                ?? DeliveryAssignment::query()
+                    ->with('driver.activeVehicle')
+                    ->where('suborder_id', $suborder->id)
+                    ->whereIn('status', ['accepted', 'arrived_pickup', 'collected', 'in_transit', 'arrived_destination', 'delivered'])
+                    ->latest('id')
+                    ->first();
+            if ($driverAssignment && in_array($driverAssignment->status, ['accepted', 'arrived_pickup', 'collected', 'in_transit', 'arrived_destination', 'delivered'], true)) {
+                $pickupHandoffCode = $driverStop
+                    ? $driverStop->revealPickupCode()
+                    : $driverAssignment->revealPickupCode();
+            }
+        }
 
         $commissionRate = app(OrderFulfillmentService::class)->resolveCommissionRate($suborder);
         $hasAllCosts = $suborder->items->isNotEmpty()
@@ -122,7 +148,10 @@ class OrderController extends Controller
             'merchant',
             'activeStore',
             'commissionRate',
-            'totalCostBasis'
+            'totalCostBasis',
+            'driverAssignment',
+            'driverStop',
+            'pickupHandoffCode'
         ));
     }
 
@@ -175,6 +204,14 @@ class OrderController extends Controller
 
         if (! $merchant || $suborder->merchant_id !== $merchant->id) {
             abort(403);
+        }
+
+        if ($suborder->fulfillment_type !== 'store_pickup') {
+            return redirect()->back()->withErrors([
+                'delivery_otp' => app()->getLocale() === 'ar'
+                    ? 'تأكيد رمز التسليم لطلبات التوصيل يتم عبر تطبيق المندوب فقط.'
+                    : 'Delivery OTP verification for courier orders must be completed by the driver.',
+            ]);
         }
 
         $request->validate([

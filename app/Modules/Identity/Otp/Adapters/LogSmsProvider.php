@@ -9,8 +9,14 @@ class LogSmsProvider implements SmsProvider
 {
     public function sendOtp(string $phone, string $code): bool
     {
-        Log::info("SMS OTP dispatched to {$phone}: [Code: {$code}]");
+        if (app()->environment('local', 'testing')) {
+            Log::info("SMS OTP dispatched to {$phone}: [Code: {$code}]");
 
-        return true;
+            return true;
+        }
+
+        Log::warning('LogSmsProvider is active in a non-local environment; OTP code was not logged.');
+
+        return false;
     }
 }

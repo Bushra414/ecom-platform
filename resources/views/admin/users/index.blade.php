@@ -13,10 +13,6 @@
         <a href="{{ route($lp.'admin.mfa.setup') }}" class="px-4 py-2 rounded-xl bg-[#E89725] text-[#0E1B2E] font-bold text-xs">Configure My TOTP MFA</a>
     </div>
 
-    @if(session('success'))
-        <div class="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs">{{ session('success') }}</div>
-    @endif
-
     <div class="rounded-2xl bg-[#132238] border border-[#1e3557] overflow-x-auto">
         <table class="w-full text-xs text-left">
             <thead class="bg-[#0a1424] text-[#8B9EB7]">

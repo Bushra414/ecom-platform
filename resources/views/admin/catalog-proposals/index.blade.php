@@ -15,9 +15,17 @@
             </h1>
             <p class="text-xs text-[#8B9EB7] mt-0.5">{{ app()->getLocale() === 'ar' ? 'مراجعة مقترحات المنتجات والربط بالكتالوج الموحد ودمج التكرارات.' : 'Review merchant product proposals, match canonical items, and merge duplicates.' }}</p>
         </div>
-        <a href="{{ route($lp.'admin.catalog_proposals.merge') }}" class="px-4 py-2 rounded-xl bg-[#182a45] hover:bg-[#1e3557] border border-[#1e3557] text-xs font-bold text-[#E89725] transition">
-            {{ app()->getLocale() === 'ar' ? 'دمج المنتجات المكررة' : 'Merge Duplicate Products' }}
-        </a>
+        <div class="flex items-center gap-2">
+            <a href="{{ route($lp.'admin.catalog_proposals.barcode-conflicts') }}" class="px-4 py-2 rounded-xl bg-[#182a45] hover:bg-[#1e3557] border border-[#1e3557] text-xs font-bold text-amber-300 transition">
+                {{ app()->getLocale() === 'ar' ? 'تعارضات الباركود' : 'Barcode Conflicts' }}
+            </a>
+            <a href="{{ route($lp.'admin.catalog_proposals.bulk-imports') }}" class="px-4 py-2 rounded-xl bg-[#182a45] hover:bg-[#1e3557] border border-[#1e3557] text-xs font-bold text-sky-300 transition">
+                {{ app()->getLocale() === 'ar' ? 'الإضافة بالجملة' : 'Bulk Imports' }}
+            </a>
+            <a href="{{ route($lp.'admin.catalog_proposals.merge') }}" class="px-4 py-2 rounded-xl bg-[#182a45] hover:bg-[#1e3557] border border-[#1e3557] text-xs font-bold text-[#E89725] transition">
+                {{ app()->getLocale() === 'ar' ? 'دمج المنتجات المكررة' : 'Merge Duplicate Products' }}
+            </a>
+        </div>
     </div>
 
     <div class="flex items-center gap-2 border-b border-[#1e3557] pb-3 overflow-x-auto text-sm">

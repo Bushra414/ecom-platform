@@ -1,17 +1,22 @@
-# shaabyati_customer
+# shaabyati_customer (`Flutter/`)
 
-A new Flutter project.
+Shaabyati Customer Mobile Application built with Flutter, Riverpod, GoRouter, Dio, Google Sign-In, and Firebase Cloud Messaging.
 
-## Getting Started
+## Highlights
 
-This project is a starting point for a Flutter application.
+- Bilingual Arabic (RTL) & English (LTR) 5-tab shell (`Explore`, `Categories`, `Cart`, `Orders`, `Profile`) with double-back-to-exit.
+- Email/phone auth, password recovery, and **Google Sign-In / Sign-Up** (`POST /api/v1/auth/google`).
+- Markets, Stores, Categories, Search & Product Details with variant switching and multi-store comparison.
+- Cart, Checkout (`delivery.max_customer_fee`, `delivery.cod_fee`, `delivery.free_shipping_threshold`), Google Maps Address Book (standardized phone validation), Orders, Price Negotiations (safe controller disposal), Wishlist, Reviews, and FCM push notifications.
 
-A few resources to get you started if this is your first Flutter project:
+## Local Development
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+```bash
+cd Flutter
+flutter pub get
+flutter analyze --no-pub
+flutter test --no-pub
+flutter run --dart-define=API_URL=http://127.0.0.1:8000/api/v1
+```
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+See [../docs/CUSTOMER_APP.md](../docs/CUSTOMER_APP.md) for the full feature map.

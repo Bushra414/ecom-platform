@@ -1,12 +1,17 @@
 <?php
 
 use App\Modules\Catalog\Http\Controllers\Api\CatalogController;
+use App\Modules\Catalog\Http\Controllers\Api\MerchantBulkImportController;
 use App\Modules\Catalog\Http\Controllers\Api\MerchantCatalogController;
 use App\Modules\Catalog\Http\Controllers\Api\MobileHomeController;
 use App\Modules\Catalog\Http\Controllers\Api\MobileProductDetailController;
 use App\Modules\Catalog\Http\Controllers\Api\ProductReviewController;
 use App\Modules\Catalog\Http\Controllers\Api\WishlistController;
 use App\Modules\Delivery\Http\Controllers\Api\DriverAuthController;
+use App\Modules\Delivery\Http\Controllers\Api\DriverDeliveryController;
+use App\Modules\Delivery\Http\Controllers\Api\DriverDispatchController;
+use App\Modules\Delivery\Http\Controllers\Api\DriverFinanceController;
+use App\Modules\Delivery\Http\Controllers\Api\DriverNotificationController;
 use App\Modules\Delivery\Http\Controllers\Api\DriverOnboardingController;
 use App\Modules\Identity\Http\Controllers\Api\AuthController;
 use App\Modules\Identity\Http\Controllers\Api\CustomerNotificationController;
@@ -112,6 +117,7 @@ Route::prefix('v1')->group(function (): void {
     Route::middleware('throttle:10,1')->group(function (): void {
         Route::post('/auth/register', [AuthController::class, 'register'])->name('api.v1.auth.register');
         Route::post('/auth/login', [AuthController::class, 'login'])->name('api.v1.auth.login');
+        Route::post('/auth/google', [AuthController::class, 'google'])->name('api.v1.auth.google');
         Route::post('/auth/forgot-password', [PasswordResetController::class, 'forgot'])->name('api.v1.auth.forgot-password');
         Route::post('/auth/verify-reset-code', [PasswordResetController::class, 'verifyCode'])->name('api.v1.auth.verify-reset-code');
         Route::post('/auth/reset-password', [PasswordResetController::class, 'reset'])->name('api.v1.auth.reset-password');
@@ -125,12 +131,16 @@ Route::prefix('v1')->group(function (): void {
         Route::delete('/me', [ProfileController::class, 'destroy'])->name('api.v1.me.destroy');
         Route::post('/devices', [DeviceController::class, 'store'])->name('api.v1.devices.store');
         Route::delete('/devices/{device}', [DeviceController::class, 'destroy'])->name('api.v1.devices.destroy');
+        Route::get('/notifications', [CustomerNotificationController::class, 'index'])->name('api.v1.notifications.index');
+        Route::patch('/notifications/{notification}/read', [CustomerNotificationController::class, 'markRead'])->name('api.v1.notifications.read');
+        Route::post('/notifications/read-all', [CustomerNotificationController::class, 'markAllRead'])->name('api.v1.notifications.read-all');
+        Route::delete('/notifications', [CustomerNotificationController::class, 'clearAll'])->name('api.v1.notifications.clear');
         Route::get('/broadcasting/config', function () {
             return response()->json([
                 'data' => [
-                    'key' => (string) config('reverb.apps.apps.0.key', env('REVERB_APP_KEY', '')),
-                    'port' => (int) config('reverb.apps.apps.0.options.port', env('REVERB_PORT', 8080)),
-                    'scheme' => (string) config('reverb.apps.apps.0.options.scheme', env('REVERB_SCHEME', 'http')),
+                    'key' => (string) config('reverb.apps.apps.0.key', ''),
+                    'port' => (int) config('reverb.apps.apps.0.options.port', 8080),
+                    'scheme' => (string) config('reverb.apps.apps.0.options.scheme', 'http'),
                 ],
             ]);
         })->name('api.v1.broadcasting.config');
@@ -168,9 +178,20 @@ Route::prefix('v1')->group(function (): void {
 
             // Catalog Matching & Proposals
             Route::get('/catalog/search', [MerchantCatalogController::class, 'search'])->name('api.v1.merchant.catalog.search');
+            Route::post('/catalog/barcode-lookup', [MerchantCatalogController::class, 'barcodeLookup'])->name('api.v1.merchant.catalog.barcode-lookup');
             Route::get('/categories/{category}/attributes', [MerchantCatalogController::class, 'categoryAttributes'])->name('api.v1.merchant.categories.attributes');
             Route::get('/businesses/{merchant}/catalog/proposals', [MerchantCatalogController::class, 'proposals'])->name('api.v1.merchant.catalog.proposals.index');
             Route::post('/businesses/{merchant}/catalog/proposals', [CatalogController::class, 'propose'])->name('api.v1.merchant.catalog.proposals.store');
+
+            // Add Products in Bulk (Excel/CSV)
+            Route::get('/bulk-imports', [MerchantBulkImportController::class, 'index'])->name('api.v1.merchant.bulk-imports.index');
+            Route::get('/stores/{store}/bulk-imports/template', [MerchantBulkImportController::class, 'template'])->name('api.v1.merchant.bulk-imports.template');
+            Route::post('/stores/{store}/bulk-imports', [MerchantBulkImportController::class, 'store'])->name('api.v1.merchant.bulk-imports.store');
+            Route::get('/bulk-imports/{import}', [MerchantBulkImportController::class, 'show'])->name('api.v1.merchant.bulk-imports.show');
+            Route::patch('/bulk-imports/{import}/rows/{rowId}', [MerchantBulkImportController::class, 'updateRow'])->name('api.v1.merchant.bulk-imports.rows.update');
+            Route::post('/bulk-imports/{import}/confirm', [MerchantBulkImportController::class, 'confirm'])->name('api.v1.merchant.bulk-imports.confirm');
+            Route::get('/bulk-imports/{import}/error-report', [MerchantBulkImportController::class, 'errorReport'])->name('api.v1.merchant.bulk-imports.error-report');
+            Route::delete('/bulk-imports/{import}', [MerchantBulkImportController::class, 'destroy'])->name('api.v1.merchant.bulk-imports.destroy');
 
             // Listings Management
             Route::get('/businesses/{merchant}/listings', [ListingController::class, 'businessIndex'])->name('api.v1.merchant.business-listings.index');
@@ -223,6 +244,8 @@ Route::prefix('v1')->group(function (): void {
             Route::get('/stores/{store}/finance/ledger', [MerchantFinanceController::class, 'storeLedger'])->name('api.v1.merchant.finance.store-ledger');
             Route::get('/businesses/{merchant}/settlements', [MerchantFinanceController::class, 'settlements'])->name('api.v1.merchant.settlements.index');
             Route::get('/settlements/{settlement}', [MerchantFinanceController::class, 'settlementShow'])->name('api.v1.merchant.settlements.show');
+            Route::get('/businesses/{merchant}/payout-preferences', [MerchantFinanceController::class, 'payoutPreferences'])->name('api.v1.merchant.payout-preferences.show');
+            Route::patch('/businesses/{merchant}/payout-preferences', [MerchantFinanceController::class, 'updatePayoutPreferences'])->name('api.v1.merchant.payout-preferences.update');
 
             // Merchant Refunds & Disputes
             Route::get('/businesses/{merchant}/disputes', [MerchantDisputeController::class, 'businessIndex'])->name('api.v1.merchant.disputes.business-index');
@@ -267,12 +290,51 @@ Route::prefix('v1')->group(function (): void {
                 Route::get('/vehicle-types', [DriverOnboardingController::class, 'vehicleTypes'])->name('api.v1.driver.vehicle-types');
                 Route::get('/vehicles', [DriverOnboardingController::class, 'vehicles'])->name('api.v1.driver.vehicles.index');
                 Route::post('/vehicles', [DriverOnboardingController::class, 'storeVehicle'])->name('api.v1.driver.vehicles.store');
+
+                // Phase 2: Availability, GPS & Uber-style Assignment Dispatch
+                Route::get('/dashboard', [DriverDispatchController::class, 'dashboard'])->name('api.v1.driver.dashboard');
+                Route::get('/availability', [DriverDispatchController::class, 'availability'])->name('api.v1.driver.availability.show');
+                Route::post('/availability', [DriverDispatchController::class, 'updateAvailability'])->name('api.v1.driver.availability.update');
+                Route::post('/location', [DriverDispatchController::class, 'updateLocation'])->name('api.v1.driver.location');
+                Route::get('/assignments', [DriverDispatchController::class, 'assignments'])->name('api.v1.driver.assignments.index');
+                Route::get('/assignments/{assignment}', [DriverDispatchController::class, 'showAssignment'])->name('api.v1.driver.assignments.show');
+                Route::post('/assignments/{assignment}/accept', [DriverDispatchController::class, 'acceptAssignment'])->name('api.v1.driver.assignments.accept');
+                Route::post('/assignments/{assignment}/reject', [DriverDispatchController::class, 'rejectAssignment'])->name('api.v1.driver.assignments.reject');
+
+                // Phase 3: Active Delivery Lifecycle & Customer Handover OTP
+                Route::get('/deliveries/active', [DriverDeliveryController::class, 'active'])->name('api.v1.driver.deliveries.active');
+                Route::get('/deliveries', [DriverDeliveryController::class, 'history'])->name('api.v1.driver.deliveries.index');
+                Route::get('/deliveries/{assignment}', [DriverDeliveryController::class, 'show'])->name('api.v1.driver.deliveries.show');
+                Route::post('/deliveries/{assignment}/arrive-pickup', [DriverDeliveryController::class, 'arrivePickup'])->name('api.v1.driver.deliveries.arrive-pickup');
+                Route::post('/deliveries/{assignment}/confirm-collection', [DriverDeliveryController::class, 'confirmCollection'])
+                    ->middleware('throttle:10,1')
+                    ->name('api.v1.driver.deliveries.confirm-collection');
+                Route::post('/deliveries/{assignment}/start', [DriverDeliveryController::class, 'start'])->name('api.v1.driver.deliveries.start');
+                Route::post('/deliveries/{assignment}/arrive-destination', [DriverDeliveryController::class, 'arriveDestination'])->name('api.v1.driver.deliveries.arrive-destination');
+                Route::post('/deliveries/{assignment}/verify-handover', [DriverDeliveryController::class, 'verifyHandover'])
+                    ->middleware('throttle:10,1')
+                    ->name('api.v1.driver.deliveries.verify-handover');
+
+                // Phase 4: Earnings, Transactions & Cash Reconciliation
+                Route::get('/earnings', [DriverFinanceController::class, 'earnings'])->name('api.v1.driver.earnings');
+                Route::get('/transactions', [DriverFinanceController::class, 'transactions'])->name('api.v1.driver.transactions');
+                Route::get('/reconciliation', [DriverFinanceController::class, 'reconciliations'])->name('api.v1.driver.reconciliation.index');
+                Route::post('/reconciliation', [DriverFinanceController::class, 'submitReconciliation'])->name('api.v1.driver.reconciliation.store');
+                Route::get('/reconciliation/{reconciliation}/receipt', [DriverFinanceController::class, 'receipt'])->name('api.v1.driver.reconciliation.receipt');
+
+                // Phase 5: Notifications & FCM Devices
+                Route::get('/notifications', [DriverNotificationController::class, 'index'])->name('api.v1.driver.notifications.index');
+                Route::patch('/notifications/{notification}/read', [DriverNotificationController::class, 'markRead'])->name('api.v1.driver.notifications.read');
+                Route::post('/notifications/read-all', [DriverNotificationController::class, 'markAllRead'])->name('api.v1.driver.notifications.read-all');
+                Route::post('/devices', [DriverNotificationController::class, 'registerDevice'])->name('api.v1.driver.devices.store');
+                Route::delete('/devices/{device}', [DriverNotificationController::class, 'revokeDevice'])->name('api.v1.driver.devices.destroy');
             });
         });
 
         // Admin Moderation & Verification Queues (Admin/Super Admin only)
         Route::prefix('admin')->middleware('role:super_admin|admin')->group(function (): void {
             Route::get('/listings-moderation', [ListingModerationController::class, 'index'])->name('api.v1.admin.listings.index');
+            Route::post('/listings-moderation/batch-decisions', [ListingModerationController::class, 'batchDecide'])->name('api.v1.admin.listings.batch-decide');
             Route::post('/listings-moderation/{listing}/decisions', [ListingModerationController::class, 'decide'])->name('api.v1.admin.listings.decide');
 
             Route::get('/merchants-verification', [VerificationDecisionController::class, 'index'])->name('api.v1.admin.verification.index');

@@ -65,4 +65,53 @@ class ListingModerationController extends Controller
             'message' => $message,
         ]);
     }
+
+    /**
+     * Make a batch moderation decision on multiple pending listings.
+     */
+    public function batchDecide(
+        Request $request,
+        ApproveListing $approveAction,
+        RejectListing $rejectAction
+    ): JsonResponse {
+        $validated = $request->validate([
+            'listing_ids' => ['required', 'array', 'min:1', 'max:200'],
+            'listing_ids.*' => ['string'],
+            'decision' => ['required', 'string', 'in:approved,rejected'],
+            'reason' => ['required_if:decision,rejected', 'nullable', 'string', 'max:1000'],
+        ]);
+
+        $listings = Listing::query()
+            ->with(['variant.product', 'store.merchant'])
+            ->whereIn('public_id', $validated['listing_ids'])
+            ->get();
+
+        $processed = [];
+        $skipped = 0;
+
+        foreach ($listings as $listing) {
+            if ($listing->status !== ListingStatus::PendingReview) {
+                $skipped++;
+
+                continue;
+            }
+
+            if ($validated['decision'] === 'approved') {
+                $approveAction->execute($listing, $request->user(), $validated['reason'] ?? null);
+            } else {
+                $rejectAction->execute($listing, $request->user(), (string) $validated['reason']);
+            }
+
+            $processed[] = $listing->public_id;
+        }
+
+        return response()->json([
+            'data' => [
+                'processed' => count($processed),
+                'skipped' => $skipped,
+                'listing_ids' => $processed,
+            ],
+            'message' => 'Batch listing moderation decision completed.',
+        ]);
+    }
 }

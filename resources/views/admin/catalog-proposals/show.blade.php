@@ -16,9 +16,6 @@
         <span class="px-3 py-1 rounded-full text-xs font-bold bg-[#132238] border border-[#1e3557] text-[#E89725]">{{ strtoupper($proposal->status) }}</span>
     </div>
 
-    @if(session('success'))
-        <div class="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs">{{ session('success') }}</div>
-    @endif
     @if($errors->any())
         <div class="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs">{{ $errors->first() }}</div>
     @endif

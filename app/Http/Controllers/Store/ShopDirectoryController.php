@@ -25,7 +25,7 @@ class ShopDirectoryController extends Controller
             ->where('verification_status', StoreVerificationStatus::Verified)
             ->where('visibility', StoreVisibility::Public)
             ->withCount(['listings' => fn ($l) => $l->where('status', 'active')])
-            ->with(['market.city', 'location', 'categories']);
+            ->with(['market.city', 'location', 'categories', 'media']);
 
         // 1. Keyword search (name, description, district)
         if ($request->filled('q')) {

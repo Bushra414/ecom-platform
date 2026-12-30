@@ -12,6 +12,7 @@ class ApiEndpoints {
   // Customer Authentication (Sanctum)
   static const String login = '/auth/login';
   static const String register = '/auth/register';
+  static const String googleAuth = '/auth/google';
   static const String logout = '/auth/logout';
   static const String forgotPassword = '/auth/forgot-password';
   static const String verifyResetCode = '/auth/verify-reset-code';

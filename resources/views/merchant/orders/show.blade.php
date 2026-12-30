@@ -156,8 +156,70 @@
         @endif
     </div>
 
-    <!-- DELIVERY CONFIRMATION CARD -->
-    @if(in_array($suborder->status, ['out_for_delivery', 'ready_for_pickup', 'handed_to_courier']) && empty($suborder->delivery_otp_verified_at))
+    <!-- ASSIGNED DRIVER & HANDOFF VERIFICATION CODE (Courier Delivery Only) -->
+    @if($suborder->fulfillment_type === 'courier_delivery' && isset($driverAssignment) && $driverAssignment && $driverAssignment->driver && in_array($driverAssignment->status, ['accepted', 'arrived_pickup', 'collected', 'in_transit', 'arrived_destination', 'delivered'], true))
+        @php
+            $assignedDriver = $driverAssignment->driver;
+            $isAr = app()->getLocale() === 'ar';
+            $handoffVerified = ! empty($driverStop?->pickup_code_verified_at ?? $driverAssignment->pickup_code_verified_at ?? null);
+        @endphp
+        <div class="p-6 rounded-2xl bg-[#132238] border-2 {{ $handoffVerified ? 'border-emerald-500/40' : 'border-amber-500/50' }} shadow-lg">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+                <div class="space-y-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="inline-flex items-center gap-1.5 text-sm font-bold {{ $handoffVerified ? 'text-emerald-400' : 'text-amber-400' }}">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                            <span>{{ $isAr ? 'رمز تسليم الشحنة للمندوب' : 'Courier Pickup Handoff Code' }}</span>
+                        </span>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border {{ $handoffVerified ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' : 'bg-amber-500/15 text-amber-400 border-amber-500/30' }}">
+                            {{ $handoffVerified ? ($isAr ? 'تم التحقق والتسليم' : 'Verified') : ($isAr ? 'بانتظار التسليم' : 'Awaiting Pickup') }}
+                        </span>
+                    </div>
+
+                    <div class="text-xs text-[#CBD7E8] flex flex-wrap items-center gap-x-4 gap-y-1">
+                        <span>
+                            {{ $isAr ? 'المندوب:' : 'Courier:' }}
+                            <strong class="text-white">{{ $isAr ? ($assignedDriver->name_ar ?: $assignedDriver->name_en) : ($assignedDriver->name_en ?: $assignedDriver->name_ar) }}</strong>
+                        </span>
+                        @if($assignedDriver->phone)
+                            <a href="tel:{{ $assignedDriver->phone }}" dir="ltr" class="font-mono text-[#E89725] hover:underline">{{ $assignedDriver->phone }}</a>
+                        @endif
+                        @if($assignedDriver->activeVehicle?->plate_number)
+                            <span class="text-[#8B9EB7]">
+                                {{ $isAr ? 'اللوحة:' : 'Plate:' }}
+                                <strong class="text-white font-mono">{{ $assignedDriver->activeVehicle->plate_number }}</strong>
+                            </span>
+                        @endif
+                    </div>
+
+                    <p class="text-xs text-[#8B9EB7]">
+                        {{ $handoffVerified
+                            ? ($isAr ? 'تم التحقق من الرمز وتسليم الشحنة للمندوب بنجاح.' : 'This handoff code has been verified and the parcel was collected by the courier.')
+                            : ($isAr ? 'أعطِ هذا الرمز المكوّن من 6 أرقام للمندوب عند استلام الشحنة من المتجر.' : 'Share this 6-digit code with the courier when handing over the parcel.') }}
+                    </p>
+                </div>
+
+                @if(! empty($pickupHandoffCode))
+                    <div class="flex items-center gap-3 bg-[#0E1B2E] border border-[#1e3557] rounded-2xl px-5 py-3.5 shrink-0">
+                        <div class="text-center">
+                            <div class="text-[10px] uppercase tracking-wider text-[#8B9EB7] mb-0.5">{{ $isAr ? 'رمز الاستلام' : 'Handoff Code' }}</div>
+                            <div id="handoff-code-value" dir="ltr" class="font-mono text-2xl sm:text-3xl font-extrabold tracking-[0.28em] {{ $handoffVerified ? 'text-emerald-400' : 'text-[#E89725]' }}">
+                                {{ $pickupHandoffCode }}
+                            </div>
+                        </div>
+                        <button type="button"
+                                onclick="navigator.clipboard && navigator.clipboard.writeText('{{ $pickupHandoffCode }}'); this.textContent='{{ $isAr ? 'تم النسخ' : 'Copied' }}'; setTimeout(() => this.textContent='{{ $isAr ? 'نسخ' : 'Copy' }}', 1500)"
+                                class="px-3 py-1.5 rounded-lg bg-[#182a45] hover:bg-[#203454] border border-[#27446e] text-xs font-semibold text-white transition">
+                            {{ $isAr ? 'نسخ' : 'Copy' }}
+                        </button>
+                    </div>
+                @endif
+            </div>
+        </div>
+    @endif
+
+    <!-- DELIVERY CONFIRMATION CARD (Store Pickup Only) -->
+    @if($suborder->fulfillment_type === 'store_pickup' && $suborder->status === 'ready_for_pickup' && empty($suborder->delivery_otp_verified_at))
         <div class="p-6 rounded-2xl bg-amber-500/10 border-2 border-amber-500/50 space-y-4 shadow-lg">
             <div class="flex items-start justify-between gap-4">
                 <div>

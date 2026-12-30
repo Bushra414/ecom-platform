@@ -42,6 +42,24 @@ class MerchantPolicy
         return $this->update($user, $merchant);
     }
 
+    public function managePayouts(User $user, Merchant $merchant): bool
+    {
+        if ($user->hasRole('super_admin')) {
+            return true;
+        }
+
+        return $merchant->hasOwner($user);
+    }
+
+    public function manageTeam(User $user, Merchant $merchant): bool
+    {
+        if ($user->hasRole('super_admin')) {
+            return true;
+        }
+
+        return $merchant->hasOwner($user);
+    }
+
     public function delete(User $user, Merchant $merchant): bool
     {
         if ($user->hasRole('super_admin')) {

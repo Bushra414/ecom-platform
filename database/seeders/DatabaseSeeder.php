@@ -13,20 +13,21 @@ class DatabaseSeeder extends Seeder
     use WithoutModelEvents;
 
     /**
-     * Seed the application's database.
+     * Seed the application's database with the complete 77-category taxonomy and testing stores.
      */
     public function run(): void
     {
         $this->call([
             RolesAndPermissionsSeeder::class,
             GeographyAndMarketSeeder::class,
-            CategoryAndBrandSeeder::class,
-            StoreTypeAndCategoryAttributeSeeder::class,
-            MarketplaceSeeder::class,
-            FullCategorySimulationSeeder::class,
+            FullTaxonomySeeder::class,
+            VehicleTypeSeeder::class,
+            DeliveryMatchingConfigSeeder::class,
+            MinimalTestingDatasetSeeder::class,
         ]);
 
-        $user = User::firstOrCreate(
+        // Ensure the sole super_admin account exists on a fresh database without modifying an existing one.
+        $admin = User::query()->firstOrCreate(
             ['email' => 'admin@shoppingstreets.eg'],
             [
                 'public_id' => (string) Str::ulid(),
@@ -38,34 +39,8 @@ class DatabaseSeeder extends Seeder
                 'status' => 'active',
             ]
         );
-        $user->assignRole('super_admin');
-
-        $customer = User::firstOrCreate(
-            ['email' => 'customer@shoppingstreets.eg'],
-            [
-                'public_id' => (string) Str::ulid(),
-                'first_name' => 'Demo',
-                'last_name' => 'Customer',
-                'phone' => '+201000000002',
-                'password_hash' => Hash::make('Customer123!'),
-                'locale' => 'ar',
-                'status' => 'active',
-            ]
-        );
-        $customer->assignRole('customer');
-
-        $merchant = User::firstOrCreate(
-            ['email' => 'merchant@shoppingstreets.eg'],
-            [
-                'public_id' => (string) Str::ulid(),
-                'first_name' => 'Demo',
-                'last_name' => 'Merchant Store',
-                'phone' => '+201000000003',
-                'password_hash' => Hash::make('Merchant123!'),
-                'locale' => 'ar',
-                'status' => 'active',
-            ]
-        );
-        $merchant->assignRole('merchant');
+        if (! $admin->hasRole('super_admin')) {
+            $admin->assignRole('super_admin');
+        }
     }
 }

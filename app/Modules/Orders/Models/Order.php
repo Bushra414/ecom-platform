@@ -3,6 +3,7 @@
 namespace App\Modules\Orders\Models;
 
 use App\Models\User;
+use App\Modules\Delivery\Models\DeliveryAssignment;
 use App\Modules\Delivery\Models\DeliverySubsidyRule;
 use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Enums\PaymentMethod;
@@ -11,7 +12,10 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Throwable;
 
 class Order extends Model
 {
@@ -36,6 +40,14 @@ class Order extends Model
         'total_amount',
         'shipping_address',
         'customer_notes',
+        'delivery_otp_hash',
+        'delivery_otp_encrypted',
+        'delivery_otp_verified_at',
+    ];
+
+    protected $hidden = [
+        'delivery_otp_hash',
+        'delivery_otp_encrypted',
     ];
 
     protected $casts = [
@@ -50,6 +62,7 @@ class Order extends Model
         'discount_amount' => 'decimal:4',
         'total_amount' => 'decimal:4',
         'shipping_address' => 'array',
+        'delivery_otp_verified_at' => 'datetime',
     ];
 
     protected static function boot(): void
@@ -99,6 +112,60 @@ class Order extends Model
         return $this->hasMany(RefundRequest::class);
     }
 
+    public function deliveryAssignments(): HasMany
+    {
+        return $this->hasMany(DeliveryAssignment::class);
+    }
+
+    public function hasDeliveryOtp(): bool
+    {
+        return ! empty($this->delivery_otp_hash);
+    }
+
+    public function generateDeliveryOtp(): string
+    {
+        $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        $this->update([
+            'delivery_otp_hash' => Hash::make($code),
+            'delivery_otp_encrypted' => Crypt::encryptString($code),
+        ]);
+
+        return $code;
+    }
+
+    public function verifyDeliveryOtp(string $otp): bool
+    {
+        if (empty($this->delivery_otp_hash) || ! Hash::check(trim($otp), $this->delivery_otp_hash)) {
+            return false;
+        }
+
+        $this->update(['delivery_otp_verified_at' => now()]);
+
+        return true;
+    }
+
+    public function revealCustomerHandoverOtp(): ?string
+    {
+        if ($this->delivery_otp_verified_at !== null) {
+            return null;
+        }
+
+        $statusVal = $this->status instanceof OrderStatus ? $this->status->value : (string) $this->status;
+        if (! in_array($statusVal, ['ready_for_pickup', 'out_for_delivery'], true)) {
+            return null;
+        }
+
+        if (empty($this->delivery_otp_encrypted)) {
+            return null;
+        }
+
+        try {
+            return Crypt::decryptString($this->delivery_otp_encrypted);
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
     public function scopeOwnedBy(Builder $query, User $user): Builder
     {
         return $query->where('customer_id', $user->id);
@@ -106,45 +173,72 @@ class Order extends Model
 
     public function recalculateStatusFromSuborders(): void
     {
-        $statuses = $this->suborders()->pluck('status')->all();
+        $suborders = $this->suborders()->get(['id', 'status', 'fulfillment_type']);
 
-        if (empty($statuses)) {
+        if ($suborders->isEmpty()) {
             return;
         }
 
         $terminalCancelled = ['cancelled', 'rejected'];
         $terminalDone = ['delivered', 'completed', 'cancelled', 'rejected', 'refunded'];
+        $readyStates = ['ready_for_pickup', 'handed_to_courier'];
 
-        $nonCancelled = collect($statuses)->reject(fn (string $status): bool => in_array($status, $terminalCancelled, true));
+        $statuses = $suborders->pluck('status');
+        $nonCancelled = $suborders->reject(fn (Suborder $s): bool => in_array($s->status, $terminalCancelled, true));
         $paymentUpdates = [];
 
-        if ($nonCancelled->isNotEmpty() && $nonCancelled->every(fn (string $status): bool => $status === 'refunded')) {
+        if ($nonCancelled->isNotEmpty() && $nonCancelled->every(fn (Suborder $s): bool => $s->status === 'refunded')) {
             $paymentUpdates['payment_status'] = 'refunded';
-        } elseif ($nonCancelled->isNotEmpty() && $nonCancelled->every(fn (string $status): bool => in_array($status, ['delivered', 'completed'], true))) {
+        } elseif ($nonCancelled->isNotEmpty() && $nonCancelled->every(fn (Suborder $s): bool => in_array($s->status, ['delivered', 'completed'], true))) {
             if ($this->payment_status === 'pending') {
                 $paymentUpdates['payment_status'] = 'paid';
             }
         }
 
-        if (collect($statuses)->every(fn (string $status): bool => in_array($status, $terminalCancelled, true))) {
+        if ($statuses->every(fn (string $status): bool => in_array($status, $terminalCancelled, true))) {
             $this->update(array_merge(['status' => OrderStatus::Cancelled], $paymentUpdates));
 
             return;
         }
 
-        if (collect($statuses)->every(fn (string $status): bool => in_array($status, $terminalDone, true))) {
+        if ($statuses->every(fn (string $status): bool => in_array($status, $terminalDone, true))) {
             $this->update(array_merge(['status' => OrderStatus::Completed], $paymentUpdates));
 
             return;
         }
 
-        if (collect($statuses)->every(fn (string $status): bool => in_array($status, ['confirmed', ...$terminalCancelled], true))) {
+        $activeCourier = $nonCancelled->filter(
+            fn (Suborder $s): bool => $s->fulfillment_type === 'courier_delivery' && $s->status !== 'refunded'
+        );
+
+        // Unified Out for Delivery: every active courier suborder is out_for_delivery (or delivered)
+        if ($activeCourier->isNotEmpty() && $activeCourier->every(fn (Suborder $s): bool => in_array($s->status, ['out_for_delivery', 'delivered', 'completed'], true))
+            && $activeCourier->contains(fn (Suborder $s): bool => $s->status === 'out_for_delivery')) {
+            if (! $this->hasDeliveryOtp()) {
+                $this->generateDeliveryOtp();
+            }
+            $this->update(array_merge(['status' => OrderStatus::OutForDelivery], $paymentUpdates));
+
+            return;
+        }
+
+        // Unified Ready for Driver Pickup: every active courier suborder has reached ready_for_pickup / handed_to_courier
+        if ($activeCourier->isNotEmpty() && $activeCourier->every(fn (Suborder $s): bool => in_array($s->status, $readyStates, true))) {
+            if (! $this->hasDeliveryOtp()) {
+                $this->generateDeliveryOtp();
+            }
+            $this->update(array_merge(['status' => OrderStatus::ReadyForPickup], $paymentUpdates));
+
+            return;
+        }
+
+        if ($statuses->every(fn (string $status): bool => in_array($status, ['confirmed', ...$terminalCancelled], true))) {
             $this->update(array_merge(['status' => OrderStatus::Confirmed], $paymentUpdates));
 
             return;
         }
 
-        if (collect($statuses)->contains(fn (string $status): bool => $status !== 'pending')) {
+        if ($statuses->contains(fn (string $status): bool => $status !== 'pending')) {
             $this->update(array_merge(['status' => OrderStatus::Processing], $paymentUpdates));
 
             return;

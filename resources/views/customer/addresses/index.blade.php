@@ -109,30 +109,6 @@
         </div>
     </div>
 
-    @if(session('success'))
-        <div class="pl-4 pr-3 py-3 rounded-xl bg-emerald-950/40 border border-emerald-500/20 border-l-2 border-l-emerald-500 text-emerald-200 text-xs flex items-center justify-between gap-3">
-            <div class="flex items-center gap-2.5">
-                <span class="material-symbols-outlined text-base text-emerald-400">check_circle</span>
-                <span class="font-medium">{{ session('success') }}</span>
-            </div>
-            <button type="button" onclick="this.parentElement.remove()" class="text-emerald-400 hover:text-white transition-colors">✕</button>
-        </div>
-    @endif
-
-    @if($errors->any())
-        <div class="pl-4 pr-3 py-3 rounded-xl bg-red-950/40 border border-red-500/20 border-l-2 border-l-red-500 text-red-200 text-xs space-y-1">
-            <div class="flex items-center gap-2 font-semibold">
-                <span class="material-symbols-outlined text-base text-red-400">error</span>
-                <span>{{ __('Please check the form for errors:') }}</span>
-            </div>
-            <ul class="list-disc list-inside space-y-0.5 pt-1 text-[11px] text-red-300">
-                @foreach($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-        </div>
-    @endif
-
     <!-- Addresses Main Outer Card (Stitch Tabbed Layout) -->
     <div class="bg-[#0d1c2d] border border-[#1c2d42] rounded-2xl shadow-xl overflow-hidden">
         <!-- Segmented Address Tabs -->
@@ -423,9 +399,9 @@
         </div>
 
         <!-- ============================================================= -->
-        <!-- STEP 2: Detailed Address Form (Seamless Slide-In) -->
+        <!-- STEP 2: Compact Full-Address Form -->
         <!-- ============================================================= -->
-        <div id="modal-step-2" class="hidden flex-1 overflow-y-auto p-5 sm:p-6 bg-[#091426]">
+        <div id="modal-step-2" class="hidden flex-1 overflow-y-auto px-6 py-5 bg-[#091426]">
             <form id="address-details-form" method="POST" action="{{ route($lp.'customer.addresses.store') }}" class="space-y-4">
                 @csrf
                 <input type="hidden" name="_method" id="form-method-input" value="POST">
@@ -433,72 +409,98 @@
                 <input type="hidden" name="longitude" id="input-longitude" value="31.2618">
                 <input type="hidden" name="plus_code" id="input-plus-code" value="">
 
-                <!-- Pinned Coordinates Banner -->
-                <div class="p-3 rounded-xl bg-[#0d1c2d] border border-[#1c2d42] flex items-center justify-between">
-                    <div class="flex items-center gap-2 text-xs flex-wrap">
-                        <span class="material-symbols-outlined text-emerald-400 text-base">pin_drop</span>
-                        <span class="text-slate-300 font-medium" id="pinned-summary-text">Al Ganzouri, Daher - Cairo</span>
-                        <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-[#10243E] text-[#FEA619] border border-[#FEA619]/30" dir="ltr" id="pinned-plus-code-badge">8G4P2QC9+XX</span>
-                        <span class="text-slate-500 font-mono text-[10px] hidden" id="pinned-coords-text">(30.0552, 31.2618)</span>
+                <!-- Pinned Location Confirmation Strip -->
+                <div class="px-3.5 py-2.5 rounded-xl bg-[#0d1c2d] border border-[#1e3557] flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-2.5 text-xs min-w-0">
+                        <span class="w-6 h-6 rounded-lg bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-center shrink-0">
+                            <span class="material-symbols-outlined text-emerald-400 text-[15px]">pin_drop</span>
+                        </span>
+                        <span class="text-slate-200 font-medium truncate" id="pinned-summary-text">{{ $isAr ? 'تم تحديد الموقع على الخريطة' : 'Location pinned on map' }}</span>
+                        <span class="hidden sm:inline-flex px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold bg-[#10243E] text-[#fea619] border border-[#fea619]/30 shrink-0" dir="ltr" id="pinned-plus-code-badge">8G4P2QC9+XX</span>
+                        <span class="hidden" id="pinned-coords-text">(30.0552, 31.2618)</span>
                     </div>
-                    <button type="button" id="btn-back-to-map" class="text-xs text-[#fea619] hover:underline font-semibold cursor-pointer">
-                        {{ $isAr ? 'تعديل النقطة على الخريطة' : 'Re-pin on Map' }}
+                    <button type="button" id="btn-back-to-map" class="text-xs text-[#fea619] hover:text-[#f5b041] hover:underline underline-offset-2 font-semibold shrink-0 cursor-pointer transition-colors">
+                        {{ $isAr ? 'تعديل النقطة' : 'Re-pin' }}
                     </button>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                    <!-- Title & Quick Selector -->
-                    <div>
-                        <label class="block text-slate-300 font-semibold mb-1">
-                            {{ $isAr ? 'الاسم المختصر للعنوان *' : 'Address Title *' }}
-                        </label>
-                        <input type="text" name="title" id="input-title" required placeholder="{{ $isAr ? 'المنزل، العمل...' : 'Home, Office...' }}"
-                               class="w-full rounded-xl bg-[#051424] border border-[#1c2d42] px-3.5 py-2.5 text-white outline-none focus:border-[#fea619] transition-colors">
-                        <div class="flex items-center gap-1.5 mt-1.5">
-                            <button type="button" onclick="document.getElementById('input-title').value='{{ __('customer.addresses.home') }}'"
-                                    class="px-2 py-0.5 rounded bg-[#142336] hover:bg-[#1e314b] text-[10px] text-slate-300 transition-colors">
-                                {{ __('customer.addresses.home') }}
-                            </button>
-                            <button type="button" onclick="document.getElementById('input-title').value='{{ __('customer.addresses.work') }}'"
-                                    class="px-2 py-0.5 rounded bg-[#142336] hover:bg-[#1e314b] text-[10px] text-slate-300 transition-colors">
-                                {{ __('customer.addresses.work') }}
-                            </button>
+                <!-- Row 1: Title, Recipient, Phone (aligned h-5 labels + h-10 inputs) -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+                    <div class="space-y-1.5">
+                        <div class="h-5 flex items-center justify-between gap-2">
+                            <label for="input-title" class="text-[#cbd5e1] font-medium whitespace-nowrap">
+                                {{ $isAr ? 'التسمية' : 'Title' }} <span class="text-rose-400">*</span>
+                            </label>
+                            <div class="flex items-center gap-1 shrink-0">
+                                <button type="button" onclick="document.getElementById('input-title').value='{{ __('customer.addresses.home') }}'"
+                                        class="px-1.5 py-0.5 rounded bg-[#142336] hover:bg-[#1e3557] border border-[#1e3557] text-[10px] leading-none text-slate-300 hover:text-white transition-colors cursor-pointer">
+                                    {{ __('customer.addresses.home') }}
+                                </button>
+                                <button type="button" onclick="document.getElementById('input-title').value='{{ __('customer.addresses.work') }}'"
+                                        class="px-1.5 py-0.5 rounded bg-[#142336] hover:bg-[#1e3557] border border-[#1e3557] text-[10px] leading-none text-slate-300 hover:text-white transition-colors cursor-pointer">
+                                    {{ $isAr ? 'العمل' : 'Work' }}
+                                </button>
+                            </div>
                         </div>
+                        <input type="text" name="title" id="input-title" required placeholder="{{ $isAr ? 'المنزل، العمل...' : 'Home, Work...' }}"
+                               class="w-full h-10 rounded-lg bg-[#0d1c2d] border border-[#1e3557] px-3 text-xs text-white placeholder-slate-500 outline-none focus:border-[#fea619] focus:ring-1 focus:ring-[#fea619]/30 transition-colors">
                     </div>
 
-                    <!-- Recipient Name -->
-                    <div>
-                        <label class="block text-slate-300 font-semibold mb-1">
-                            {{ __('customer.addresses.recipient') }} <span class="text-red-400">*</span>
-                        </label>
+                    <div class="space-y-1.5">
+                        <div class="h-5 flex items-center">
+                            <label for="input-recipient" class="text-[#cbd5e1] font-medium">
+                                {{ __('customer.addresses.recipient') }} <span class="text-rose-400">*</span>
+                            </label>
+                        </div>
                         <input type="text" name="recipient_name" id="input-recipient" required value="{{ auth()->user()->name }}"
-                               class="w-full rounded-xl bg-[#051424] border border-[#1c2d42] px-3.5 py-2.5 text-white outline-none focus:border-[#fea619] transition-colors">
+                               class="w-full h-10 rounded-lg bg-[#0d1c2d] border border-[#1e3557] px-3 text-xs text-white placeholder-slate-500 outline-none focus:border-[#fea619] focus:ring-1 focus:ring-[#fea619]/30 transition-colors">
                     </div>
 
-                    <!-- Mobile Phone with Flag -->
-                    <div>
-                        <label class="block text-slate-300 font-semibold mb-1">
-                            {{ __('customer.addresses.phone') }} <span class="text-red-400">*</span>
-                        </label>
-                        <div class="relative flex items-center bg-[#051424] border border-[#1c2d42] rounded-xl px-3 py-2 focus-within:border-[#fea619] transition-colors">
-                            <span class="flex items-center gap-1 text-xs text-slate-300 me-2 pe-2 border-e border-[#1c2d42] font-semibold">
-                                <span>🇪🇬</span>
-                                <span dir="ltr">+20</span>
+                    <div class="space-y-1.5">
+                        <div class="h-5 flex items-center">
+                            <label for="input-phone" class="text-[#cbd5e1] font-medium">
+                                {{ __('customer.addresses.phone') }} <span class="text-rose-400">*</span>
+                            </label>
+                        </div>
+                        <div class="h-10 flex items-center bg-[#0d1c2d] border border-[#1e3557] rounded-lg overflow-hidden focus-within:border-[#fea619] focus-within:ring-1 focus-within:ring-[#fea619]/30 transition-colors">
+                            <span class="h-full flex items-center px-2.5 text-[11px] font-mono text-[#8B9EB7] bg-[#0a1626] border-e border-[#1e3557] shrink-0" dir="ltr">
+                                +20
                             </span>
-                            <input type="text" name="phone" id="input-phone" required dir="ltr"
-                                   value="{{ Str::replaceFirst('+20', '', auth()->user()->phone ?? '') }}"
-                                   placeholder="01012345678"
-                                   class="w-full bg-transparent text-xs text-white font-mono focus:outline-none">
+                            @php
+                                $defaultLocalPhone = preg_replace('/^(?:\+?20|0020)?0?/', '', preg_replace('/\D+/', '', (string) (auth()->user()->phone ?? '')));
+                            @endphp
+                            <input type="tel" inputmode="numeric" name="phone" id="input-phone" required dir="ltr"
+                                   maxlength="14"
+                                   value="{{ $defaultLocalPhone }}"
+                                   placeholder="10 1234 5678"
+                                   class="flex-1 min-w-0 h-full px-3 bg-transparent border-0 outline-none focus:outline-none focus:ring-0 shadow-none text-xs text-white placeholder-slate-500 font-mono">
                         </div>
                     </div>
+                </div>
 
-                    <!-- Governorate Select -->
-                    <div>
-                        <label class="block text-slate-300 font-semibold mb-1">
-                            {{ __('customer.addresses.governorate') }} <span class="text-red-400">*</span>
+                <!-- Row 2: Full Address (auto-filled from map, editable) -->
+                <div class="space-y-1.5 text-xs">
+                    <div class="h-5 flex items-center justify-between gap-2">
+                        <label for="input-street" class="text-[#cbd5e1] font-medium">
+                            {{ $isAr ? 'العنوان الكامل' : 'Full Address' }} <span class="text-rose-400">*</span>
                         </label>
-                        <select name="governorate_id" id="input-gov" required
-                                class="w-full rounded-xl bg-[#051424] border border-[#1c2d42] px-3.5 py-2.5 text-white outline-none focus:border-[#fea619] transition-colors">
+                        <button type="button" id="btn-toggle-area-fields" class="text-[11px] text-[#8B9EB7] hover:text-[#fea619] transition-colors cursor-pointer">
+                            {{ $isAr ? 'تحديد المحافظة/الحي يدوياً' : 'Set area manually' }}
+                        </button>
+                    </div>
+                    <textarea name="street_address" id="input-street" rows="2" required
+                              placeholder="{{ $isAr ? 'الشارع، المنطقة، المدينة، المحافظة...' : 'Street, district, city, governorate...' }}"
+                              class="w-full rounded-lg bg-[#0d1c2d] border border-[#1e3557] px-3 py-2.5 text-xs text-white placeholder-slate-500 outline-none focus:border-[#fea619] focus:ring-1 focus:ring-[#fea619]/30 transition-colors resize-none leading-relaxed"></textarea>
+                </div>
+
+                <!-- Auto-filled Governorate & City / Area (hidden unless toggled or unmatched) -->
+                <div id="area-selects-wrapper" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs pt-0.5">
+                    <div class="space-y-1.5">
+                        <label for="input-gov" class="block text-[#cbd5e1] font-medium">
+                            {{ __('customer.addresses.governorate') }}
+                        </label>
+                        <select name="governorate_id" id="input-gov"
+                                class="w-full h-10 rounded-lg bg-[#0d1c2d] border border-[#1e3557] px-3 text-xs text-white outline-none focus:border-[#fea619] focus:ring-1 focus:ring-[#fea619]/30 transition-colors">
                             <option value="">{{ $isAr ? 'اختر المحافظة...' : 'Select governorate...' }}</option>
                             @foreach($governorates as $gov)
                                 <option value="{{ $gov->id }}">
@@ -508,81 +510,71 @@
                         </select>
                     </div>
 
-                    <!-- City Select -->
-                    <div>
-                        <label class="block text-slate-300 font-semibold mb-1">
+                    <div class="space-y-1.5">
+                        <label for="input-city" class="block text-[#cbd5e1] font-medium">
                             {{ __('customer.addresses.city') }}
                         </label>
                         <select name="city_id" id="input-city"
-                                class="w-full rounded-xl bg-[#051424] border border-[#1c2d42] px-3.5 py-2.5 text-white outline-none focus:border-[#fea619] transition-colors">
+                                class="w-full h-10 rounded-lg bg-[#0d1c2d] border border-[#1e3557] px-3 text-xs text-white outline-none focus:border-[#fea619] focus:ring-1 focus:ring-[#fea619]/30 transition-colors">
                             <option value="">{{ $isAr ? 'اختر المدينة / الحي...' : 'Select city / area...' }}</option>
                         </select>
                     </div>
+                </div>
 
-                    <!-- Landmark -->
-                    <div>
-                        <label class="block text-slate-300 font-semibold mb-1">
-                            {{ __('customer.addresses.landmark') }}
-                        </label>
-                        <input type="text" name="landmark" id="input-landmark" placeholder="{{ $isAr ? 'بجوار مسجد / مستشفى...' : 'Near landmark...' }}"
-                               class="w-full rounded-xl bg-[#051424] border border-[#1c2d42] px-3.5 py-2.5 text-white outline-none focus:border-[#fea619] transition-colors">
-                    </div>
-
-                    <!-- Street Address -->
-                    <div class="sm:col-span-2">
-                        <label class="block text-slate-300 font-semibold mb-1">
-                            {{ __('customer.addresses.street') }} <span class="text-red-400">*</span>
-                        </label>
-                        <input type="text" name="street_address" id="input-street" required placeholder="{{ $isAr ? 'اسم الشارع، رقم العمارة...' : 'Street name, building...' }}"
-                               class="w-full rounded-xl bg-[#051424] border border-[#1c2d42] px-3.5 py-2.5 text-white outline-none focus:border-[#fea619] transition-colors">
-                    </div>
-
-                    <!-- Building, Floor, Apartment -->
-                    <div>
-                        <label class="block text-slate-300 font-semibold mb-1">
+                <!-- Row 3: Building, Floor, Apartment, Landmark -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                    <div class="space-y-1.5">
+                        <label for="input-building" class="block text-[#cbd5e1] font-medium">
                             {{ __('customer.addresses.building') }}
                         </label>
-                        <input type="text" name="building_no" id="input-building"
-                               class="w-full rounded-xl bg-[#051424] border border-[#1c2d42] px-3.5 py-2.5 text-white outline-none focus:border-[#fea619]">
+                        <input type="text" name="building_no" id="input-building" placeholder="{{ $isAr ? 'مثال: 12' : 'e.g. 12' }}"
+                               class="w-full h-10 rounded-lg bg-[#0d1c2d] border border-[#1e3557] px-3 text-xs text-white placeholder-slate-500 outline-none focus:border-[#fea619] focus:ring-1 focus:ring-[#fea619]/30 transition-colors">
                     </div>
 
-                    <div>
-                        <label class="block text-slate-300 font-semibold mb-1">
+                    <div class="space-y-1.5">
+                        <label for="input-floor" class="block text-[#cbd5e1] font-medium">
                             {{ __('customer.addresses.floor') }}
                         </label>
-                        <input type="text" name="floor_no" id="input-floor"
-                               class="w-full rounded-xl bg-[#051424] border border-[#1c2d42] px-3.5 py-2.5 text-white outline-none focus:border-[#fea619]">
+                        <input type="text" name="floor_no" id="input-floor" placeholder="{{ $isAr ? 'مثال: 3' : 'e.g. 3' }}"
+                               class="w-full h-10 rounded-lg bg-[#0d1c2d] border border-[#1e3557] px-3 text-xs text-white placeholder-slate-500 outline-none focus:border-[#fea619] focus:ring-1 focus:ring-[#fea619]/30 transition-colors">
                     </div>
 
-                    <div>
-                        <label class="block text-slate-300 font-semibold mb-1">
+                    <div class="space-y-1.5">
+                        <label for="input-apartment" class="block text-[#cbd5e1] font-medium">
                             {{ __('customer.addresses.apartment') }}
                         </label>
-                        <input type="text" name="apartment_no" id="input-apartment"
-                               class="w-full rounded-xl bg-[#051424] border border-[#1c2d42] px-3.5 py-2.5 text-white outline-none focus:border-[#fea619]">
+                        <input type="text" name="apartment_no" id="input-apartment" placeholder="{{ $isAr ? 'مثال: 5' : 'e.g. 5' }}"
+                               class="w-full h-10 rounded-lg bg-[#0d1c2d] border border-[#1e3557] px-3 text-xs text-white placeholder-slate-500 outline-none focus:border-[#fea619] focus:ring-1 focus:ring-[#fea619]/30 transition-colors">
                     </div>
 
-                    <!-- Is Default Checkbox -->
-                    <div class="flex items-center pt-5">
-                        <label class="inline-flex items-center gap-2 text-white font-medium cursor-pointer">
-                            <input type="checkbox" name="is_default" id="input-default" value="1"
-                                   class="w-4 h-4 rounded text-[#fea619] focus:ring-0 bg-[#051424] border-[#1c2d42]">
-                            <span class="text-xs">{{ __('customer.addresses.set_default') }}</span>
+                    <div class="space-y-1.5">
+                        <label for="input-landmark" class="block text-[#cbd5e1] font-medium">
+                            {{ $isAr ? 'علامة مميزة' : 'Landmark' }}
                         </label>
+                        <input type="text" name="landmark" id="input-landmark" placeholder="{{ $isAr ? 'بجوار...' : 'Near...' }}"
+                               class="w-full h-10 rounded-lg bg-[#0d1c2d] border border-[#1e3557] px-3 text-xs text-white placeholder-slate-500 outline-none focus:border-[#fea619] focus:ring-1 focus:ring-[#fea619]/30 transition-colors">
                     </div>
                 </div>
 
-                <!-- Form Action Buttons -->
-                <div class="pt-4 border-t border-[#1c2d42] flex items-center justify-end gap-3">
-                    <button type="button" id="btn-cancel-form"
-                            class="px-5 py-2.5 rounded-xl border border-[#1c2d42] text-xs font-semibold text-slate-400 hover:text-white transition-colors cursor-pointer">
-                        {{ $isAr ? 'إلغاء' : 'Cancel' }}
-                    </button>
+                <!-- Action Footer -->
+                <div class="pt-4 mt-1 border-t border-[#1e3557] flex flex-wrap items-center justify-between gap-3">
+                    <label class="inline-flex items-center gap-2 text-[#cbd5e1] hover:text-white font-medium cursor-pointer text-xs select-none transition-colors">
+                        <input type="checkbox" name="is_default" id="input-default" value="1"
+                               class="w-4 h-4 rounded text-[#fea619] focus:ring-0 bg-[#0d1c2d] border-[#1e3557] cursor-pointer">
+                        <span>{{ __('customer.addresses.set_default') }}</span>
+                    </label>
 
-                    <button type="submit" id="btn-submit-form"
-                            class="px-6 py-2.5 rounded-xl bg-[#fea619] hover:bg-[#e69512] text-[#091426] text-xs font-bold transition-all shadow-md active:scale-95 cursor-pointer">
-                        {{ __('customer.addresses.save_address') }}
-                    </button>
+                    <div class="flex items-center gap-2.5 ms-auto">
+                        <button type="button" id="btn-cancel-form"
+                                class="h-9 px-4 rounded-lg border border-[#1e3557] hover:border-[#2e4b75] bg-transparent hover:bg-[#132238] text-xs font-medium text-slate-300 hover:text-white transition-colors cursor-pointer">
+                            {{ $isAr ? 'إلغاء' : 'Cancel' }}
+                        </button>
+
+                        <button type="submit" id="btn-submit-form"
+                                class="h-9 px-5 rounded-lg bg-[#fea619] hover:bg-[#e69512] text-[#091426] text-xs font-bold transition-all shadow-sm active:scale-[0.98] cursor-pointer">
+                            {{ __('customer.addresses.save_address') }}
+                        </button>
+                    </div>
                 </div>
             </form>
         </div>
@@ -641,6 +633,18 @@ document.addEventListener('DOMContentLoaded', function () {
     const pinLocationBubble = document.getElementById('pin-location-bubble');
     const mapSearchInput = document.getElementById('map-search-input');
 
+    const areaSelectsWrapper = document.getElementById('area-selects-wrapper');
+    const btnToggleArea = document.getElementById('btn-toggle-area-fields');
+    if (btnToggleArea && areaSelectsWrapper) {
+        btnToggleArea.addEventListener('click', function () {
+            areaSelectsWrapper.classList.toggle('hidden');
+        });
+    }
+
+    function isRawCoordinates(str) {
+        return /^-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?(\s*\(.*\))?$/.test((str || '').trim());
+    }
+
     // Initialize Google Maps Platform Manager
     let customerMapPicker = null;
     if (mapsApiKey && window.GoogleMapPicker) {
@@ -666,11 +670,31 @@ document.addEventListener('DOMContentLoaded', function () {
             summaryLocationId: 'summary-location-text',
             bubbleId: 'pin-location-bubble',
             onLocationChanged: function(data) {
-                if (pinnedSummaryText && data.formattedAddress) {
-                    pinnedSummaryText.textContent = data.formattedAddress;
+                const addr = (data.formattedAddress || '').trim();
+                const hasRealAddress = addr.length > 0 && !isRawCoordinates(addr);
+                if (pinnedSummaryText && hasRealAddress) {
+                    const shortArea = [data.district, data.components?.governorate].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(', ');
+                    pinnedSummaryText.textContent = shortArea
+                        ? (@json($isAr ? 'تم تحديد الموقع · ' : 'Pinned · ') + shortArea)
+                        : @json($isAr ? 'تم تحديد الموقع على الخريطة' : 'Location pinned on map');
                 }
                 if (pinnedPlusCodeBadge && data.plusCode) {
                     pinnedPlusCodeBadge.textContent = data.plusCode;
+                }
+                if (inputStreet && hasRealAddress) {
+                    inputStreet.value = addr;
+                }
+                const areaCandidates = [data.components?.sublocality, data.components?.locality, data.district]
+                    .filter(Boolean)
+                    .map(v => v.toLowerCase());
+                if (areaCandidates.length && inputCity) {
+                    for (let i = 1; i < inputCity.options.length; i++) {
+                        const optText = inputCity.options[i].text.toLowerCase();
+                        if (areaCandidates.some(c => optText.includes(c) || c.includes(optText))) {
+                            inputCity.selectedIndex = i;
+                            break;
+                        }
+                    }
                 }
             }
         });
@@ -713,7 +737,8 @@ document.addEventListener('DOMContentLoaded', function () {
         if (inputPlusCode) inputPlusCode.value = '8G4P2QC9+XX';
         if (pinnedPlusCodeBadge) pinnedPlusCodeBadge.textContent = '8G4P2QC9+XX';
         inputTitle.value = '';
-        inputStreet.value = 'Al Ganzouri, Daher';
+        inputStreet.value = '';
+        if (areaSelectsWrapper) areaSelectsWrapper.classList.add('hidden');
         inputBuilding.value = '';
         inputFloor.value = '';
         inputApartment.value = '';
@@ -732,7 +757,7 @@ document.addEventListener('DOMContentLoaded', function () {
         document.body.classList.add('overflow-hidden');
 
         if (customerMapPicker) {
-            customerMapPicker.setPosition(30.0552, 31.2618, false);
+            customerMapPicker.setPosition(30.0552, 31.2618, true);
             customerMapPicker.refresh();
         }
     }
@@ -750,7 +775,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (pinnedPlusCodeBadge) pinnedPlusCodeBadge.textContent = data.plus_code || '8G4P2QC9+XX';
         inputTitle.value = data.title || '';
         inputRecipient.value = data.recipient_name || '';
-        inputPhone.value = (data.phone || '').replace('+20', '');
+        inputPhone.value = (data.phone || '').replace(/\D+/g, '').replace(/^(?:0020|20)?0?/, '');
         inputStreet.value = data.street_address || '';
         inputBuilding.value = data.building_no || '';
         inputFloor.value = data.floor_no || '';
@@ -817,7 +842,20 @@ document.addEventListener('DOMContentLoaded', function () {
     // Step 1 -> Step 2 transition
     btnConfirmLoc.addEventListener('click', function () {
         stepIndicator.textContent = '| ' + @json(__('customer.addresses.step_2_details'));
-        pinnedSummaryText.textContent = summaryDistrictTitle.textContent.trim() + ' — ' + summaryLocationText.textContent.trim();
+        const resolvedSummary = summaryLocationText.textContent.trim();
+        const resolvedDistrict = summaryDistrictTitle.textContent.trim();
+        const hasRealSummary = resolvedSummary.length > 0 && !isRawCoordinates(resolvedSummary);
+        pinnedSummaryText.textContent = resolvedDistrict
+            ? (@json($isAr ? 'تم تحديد الموقع · ' : 'Pinned · ') + resolvedDistrict)
+            : @json($isAr ? 'تم تحديد الموقع على الخريطة' : 'Location pinned on map');
+        if (hasRealSummary && (!inputStreet.value.trim() || isRawCoordinates(inputStreet.value))) {
+            inputStreet.value = resolvedSummary;
+        } else if (isRawCoordinates(inputStreet.value)) {
+            inputStreet.value = '';
+        }
+        if (areaSelectsWrapper) {
+            areaSelectsWrapper.classList.toggle('hidden', !!inputGov.value);
+        }
         pinnedCoordsText.textContent = '(' + inputLat.value + ', ' + inputLng.value + ')';
 
         step1.classList.add('hidden');
@@ -906,7 +944,6 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 });
-</script>
 </script>
 @endpush
 @endsection

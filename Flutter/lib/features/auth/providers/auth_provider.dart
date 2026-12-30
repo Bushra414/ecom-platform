@@ -1,10 +1,12 @@
 import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import '../../../core/constants/api_endpoints.dart';
 import '../../../core/localization/locale_provider.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_response.dart';
+import '../../../core/notifications/push_notification_service.dart';
 import '../../../core/storage/token_storage.dart';
 import '../models/user_model.dart';
 
@@ -55,11 +57,13 @@ class AuthNotifier extends StateNotifier<AuthState> {
   final Dio _dio;
   final TokenStorage _storage;
   final Future<void> Function(String locale)? onLocaleSynced;
+  final Future<void> Function()? onBeforeLogout;
 
   AuthNotifier(
     this._dio,
     this._storage, {
     this.onLocaleSynced,
+    this.onBeforeLogout,
   }) : super(const AuthState(status: AuthStatus.initial)) {
     checkAuth();
   }
@@ -295,6 +299,9 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   Future<void> logout() async {
     try {
+      await onBeforeLogout?.call();
+    } catch (_) {}
+    try {
       await _dio.post(ApiEndpoints.logout);
     } catch (_) {}
 
@@ -362,6 +369,93 @@ class AuthNotifier extends StateNotifier<AuthState> {
     state = const AuthState(status: AuthStatus.unauthenticated);
   }
 
+  Future<bool> signInWithGoogle() async {
+    final isAr = _storage.getLocale() == 'ar';
+    state = state.copyWith(
+      status: AuthStatus.loading,
+      errorMessage: null,
+      fieldErrors: const {},
+    );
+
+    try {
+      const serverClientId = String.fromEnvironment(
+        'GOOGLE_SERVER_CLIENT_ID',
+        defaultValue: '',
+      );
+      final googleSignIn = GoogleSignIn(
+        scopes: const ['email', 'profile'],
+        serverClientId: serverClientId.isEmpty ? null : serverClientId,
+      );
+      final account = await googleSignIn.signIn();
+      if (account == null) {
+        if (!mounted) return false;
+        state = state.copyWith(status: AuthStatus.unauthenticated);
+        return false;
+      }
+
+      final auth = await account.authentication;
+      final idToken = auth.idToken;
+      final accessToken = auth.accessToken;
+      if ((idToken == null || idToken.isEmpty) &&
+          (accessToken == null || accessToken.isEmpty)) {
+        if (!mounted) return false;
+        state = state.copyWith(
+          status: AuthStatus.unauthenticated,
+          errorMessage: isAr
+              ? 'تعذر الحصول على رمز التحقق من Google.'
+              : 'Could not retrieve Google authentication token.',
+        );
+        return false;
+      }
+
+      final response = await _dio.post(
+        ApiEndpoints.googleAuth,
+        data: {
+          if (idToken != null && idToken.isNotEmpty) 'id_token': idToken,
+          if (accessToken != null && accessToken.isNotEmpty)
+            'access_token': accessToken,
+          'device_name': 'flutter-mobile-app',
+          'locale': isAr ? 'ar' : 'en',
+        },
+      );
+
+      final data = response.data['data'] as Map<String, dynamic>;
+      final token = data['token'] as String;
+      final userMap = data['user'] as Map<String, dynamic>;
+      final user = UserModel.fromJson(userMap);
+
+      await _storage.saveToken(token);
+      await _storage.saveUserRaw(jsonEncode(user.toJson()));
+      await _syncLocaleFromUser(user);
+
+      if (!mounted) return true;
+      state = AuthState(
+        status: AuthStatus.authenticated,
+        token: token,
+        user: user,
+      );
+      return true;
+    } on DioException catch (e) {
+      if (!mounted) return false;
+      final apiErr = ApiException.fromDioException(e, isArabic: isAr);
+      state = state.copyWith(
+        status: AuthStatus.unauthenticated,
+        errorMessage: apiErr.message,
+        fieldErrors: apiErr.fieldErrors,
+      );
+      return false;
+    } catch (e) {
+      if (!mounted) return false;
+      state = state.copyWith(
+        status: AuthStatus.unauthenticated,
+        errorMessage: isAr
+            ? 'تعذر تسجيل الدخول عبر Google: $e'
+            : 'Google sign-in failed: $e',
+      );
+      return false;
+    }
+  }
+
   Future<void> handleSessionExpired() async {
     await _storage.deleteToken();
     if (state.status == AuthStatus.unauthenticated) return;
@@ -409,10 +503,12 @@ final authFormDraftProvider =
 final authProvider = StateNotifierProvider<AuthNotifier, AuthState>((ref) {
   final dio = ref.watch(dioProvider);
   final storage = ref.watch(sharedPreferencesProvider);
+  final pushService = ref.watch(pushNotificationServiceProvider);
   final notifier = AuthNotifier(
     dio,
     storage,
     onLocaleSynced: (code) => ref.read(localeProvider.notifier).setLocale(code),
+    onBeforeLogout: () => pushService.unregisterCurrentDevice(),
   );
   ref.listen<int>(unauthorizedEventProvider, (previous, next) {
     if (previous != null && next > previous) {

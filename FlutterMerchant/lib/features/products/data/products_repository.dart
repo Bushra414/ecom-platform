@@ -50,6 +50,80 @@ class ProductsRepository {
         .toList();
   }
 
+  Future<Map<String, dynamic>> lookupBarcode({
+    required String barcode,
+    int? storeId,
+    bool reportConflict = false,
+    String? attemptedProductName,
+    String source = 'camera',
+  }) async {
+    final res = await _dio.post(
+      ApiEndpoints.merchantBarcodeLookup,
+      data: {
+        'barcode': barcode.trim(),
+        if (storeId != null) 'store_id': storeId,
+        'report_conflict': reportConflict,
+        if (attemptedProductName != null)
+          'attempted_product_name': attemptedProductName,
+        'source': source,
+      },
+    );
+    return (res.data?['data'] as Map<String, dynamic>?) ?? const {};
+  }
+
+  Future<List<Map<String, dynamic>>> fetchBulkImports() async {
+    final res = await _dio.get(ApiEndpoints.merchantBulkImports);
+    final raw = (res.data?['data'] as List<dynamic>?) ?? const [];
+    return raw.whereType<Map<String, dynamic>>().toList();
+  }
+
+  Future<Map<String, dynamic>> uploadBulkImportFile({
+    required String storeId,
+    required String filePath,
+    required String fileName,
+  }) async {
+    final formData = FormData.fromMap({
+      'file': await MultipartFile.fromFile(filePath, filename: fileName),
+    });
+    final res = await _dio.post(
+      ApiEndpoints.merchantStoreBulkImports(storeId),
+      data: formData,
+    );
+    return (res.data?['data'] as Map<String, dynamic>?) ?? const {};
+  }
+
+  Future<Map<String, dynamic>> fetchBulkImportDetail({
+    required String importId,
+    String filter = 'all',
+  }) async {
+    final res = await _dio.get(
+      ApiEndpoints.merchantBulkImport(importId),
+      queryParameters: {'filter': filter},
+    );
+    return (res.data?['data'] as Map<String, dynamic>?) ?? const {};
+  }
+
+  Future<Map<String, dynamic>> updateBulkImportRow({
+    required String importId,
+    required int rowId,
+    required String decision,
+    int? selectedVariantId,
+  }) async {
+    final res = await _dio.patch(
+      ApiEndpoints.merchantBulkImportRow(importId, rowId),
+      data: {
+        'decision': decision,
+        if (selectedVariantId != null)
+          'selected_variant_id': selectedVariantId,
+      },
+    );
+    return (res.data?['data'] as Map<String, dynamic>?) ?? const {};
+  }
+
+  Future<void> confirmBulkImport(String importId) async {
+    await _dio.post(ApiEndpoints.merchantBulkImportConfirm(importId));
+  }
+
   Future<List<CategoryAttributeGroup>> fetchCategoryAttributes(
       int categoryId) async {
     final res =

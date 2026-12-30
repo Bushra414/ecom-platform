@@ -513,7 +513,40 @@ document.addEventListener('DOMContentLoaded', function () {
             refreshCheckoutQuote();
         });
 
-        checkoutForm.querySelectorAll('.checkout-store-fulfillment').forEach(function (radio) {
+        checkoutForm.querySelectorAll('.checkout-unified-fulfillment').forEach(function (radio) {
+            radio.addEventListener('change', function () {
+                const chosen = this.value;
+                checkoutForm.querySelectorAll('input[type="hidden"].checkout-store-fulfillment').forEach(function (hidden) {
+                    hidden.value = chosen;
+                });
+                checkoutForm.querySelectorAll('[data-unified-card]').forEach(function (card) {
+                    const active = card.dataset.unifiedCard === chosen;
+                    card.classList.toggle('border-[#E89725]', active);
+                    card.classList.toggle('bg-[#E89725]/5', active);
+                    card.classList.toggle('border-outline-variant/40', !active);
+                });
+                refreshCheckoutQuote();
+            });
+        });
+
+        checkoutForm.querySelectorAll('input[name="payment_method"]').forEach(function (radio) {
+            radio.addEventListener('change', function () {
+                const codRow = document.getElementById('checkout-cod-row');
+                const totalEl = document.getElementById('checkout-total');
+                const formatCurrency = function (v) {
+                    return (isArabic ? 'ج.م ' : 'EGP ') + Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                };
+                const codAmount = codRow ? Number(codRow.dataset.codFee || 12) : 0;
+                const isCod = this.value === 'cash_on_delivery' && this.checked;
+                if (codRow) { codRow.classList.toggle('hidden', !isCod); }
+                if (totalEl) {
+                    const baseTotal = Number(totalEl.dataset.baseTotal || 0);
+                    totalEl.textContent = formatCurrency(baseTotal + (isCod ? codAmount : 0));
+                }
+            });
+        });
+
+        checkoutForm.querySelectorAll('input[type="radio"].checkout-store-fulfillment').forEach(function (radio) {
             radio.addEventListener('change', refreshCheckoutQuote);
         });
 
@@ -524,7 +557,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
             const selectedAddress = Array.from(addressRadios).find(function (r) { return r.checked && r.value !== ''; })?.value || null;
             const fulfillments = {};
-            checkoutForm.querySelectorAll('.checkout-store-fulfillment:checked').forEach(function (r) {
+            checkoutForm.querySelectorAll('.checkout-store-fulfillment:checked, input[type="hidden"].checkout-store-fulfillment').forEach(function (r) {
                 const storeId = r.dataset.storeId;
                 if (storeId) {
                     fulfillments[storeId] = r.value;
@@ -573,10 +606,28 @@ document.addEventListener('DOMContentLoaded', function () {
                 const rateEl = document.getElementById('checkout-rate');
                 const quoteTokenEl = document.getElementById('checkout-quote-token');
 
+                const codRow = document.getElementById('checkout-cod-row');
+                const codAmount = Number(q.cod_fee !== undefined ? q.cod_fee : (codRow ? codRow.dataset.codFee : 12));
+                const activePayment = checkoutForm.querySelector('input[name="payment_method"]:checked')?.value || 'cash_on_delivery';
+                const isCod = activePayment === 'cash_on_delivery';
+                if (codRow) {
+                    codRow.dataset.codFee = String(codAmount);
+                    codRow.classList.toggle('hidden', !isCod);
+                }
                 if (quoteTokenEl && q.quote_token) { quoteTokenEl.value = q.quote_token; }
                 if (subtotalEl) { subtotalEl.textContent = formatCurrency(q.subtotal); }
-                if (shippingEl) { shippingEl.textContent = Number(q.shipping_fee) === 0 ? (isArabic ? 'مجاني (استلام من المتجر)' : 'FREE (Store Pickup)') : formatCurrency(q.shipping_fee); }
-                if (totalEl) { totalEl.textContent = formatCurrency(q.total_amount); }
+                if (shippingEl) {
+                    const isFree = Number(q.shipping_fee) === 0;
+                    shippingEl.classList.toggle('text-emerald-700', isFree);
+                    shippingEl.classList.toggle('text-[#0E1B2E]', !isFree);
+                    shippingEl.textContent = isFree
+                        ? (q.free_shipping_applied ? (isArabic ? 'مجاني' : 'FREE') : (isArabic ? 'مجاني (استلام من المتجر)' : 'FREE (Store Pickup)'))
+                        : formatCurrency(q.shipping_fee);
+                }
+                if (totalEl) {
+                    totalEl.dataset.baseTotal = String(q.total_amount);
+                    totalEl.textContent = formatCurrency(Number(q.total_amount) + (isCod ? codAmount : 0));
+                }
                 if (distanceEl && q.delivery_distance_km !== null && q.delivery_distance_km !== undefined) {
                     distanceEl.textContent = Number(q.delivery_distance_km).toFixed(2) + ' km';
                     if (distanceRow) { distanceRow.classList.remove('hidden'); }
@@ -599,13 +650,10 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (placeOrderBtn) {
                     placeOrderBtn.disabled = q.weight_eligible === false;
                 }
-                if (subsidyRow && subsidyEl && grossRow && grossEl) {
-                    const hasGross = Number(q.gross_delivery_cost || 0) > 0;
+                if (subsidyRow && subsidyEl) {
                     const hasSubsidy = Number(q.platform_subsidy || 0) > 0;
-                    grossRow.classList.toggle('hidden', !hasGross);
                     subsidyRow.classList.toggle('hidden', !hasSubsidy);
                     subsidyEl.textContent = '-' + formatCurrency(q.platform_subsidy || 0);
-                    grossEl.textContent = formatCurrency(q.gross_delivery_cost || 0);
                     if (subsidyTierEl) {
                         if (q.subsidy_tier && hasSubsidy) {
                             const tName = isArabic ? (q.subsidy_tier.name_ar || q.subsidy_tier.name_en) : (q.subsidy_tier.name_en || '');
@@ -686,6 +734,32 @@ function initHeaderSearchAutocomplete() {
 
     const clientCache = new Map();
     const MAX_CACHE_ENTRIES = 50;
+    const RECENT_KEY = 'shaabyati_recent_searches';
+    const MAX_RECENT = 5;
+
+    function getRecentSearches() {
+        try {
+            const raw = localStorage.getItem(RECENT_KEY);
+            const parsed = raw ? JSON.parse(raw) : [];
+            return Array.isArray(parsed) ? parsed.filter(function (s) { return typeof s === 'string' && s.trim() !== ''; }).slice(0, MAX_RECENT) : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function saveRecentSearch(term) {
+        const clean = (term || '').trim();
+        if (!clean) return;
+        try {
+            const list = getRecentSearches().filter(function (s) { return s.toLowerCase() !== clean.toLowerCase(); });
+            list.unshift(clean);
+            localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, MAX_RECENT)));
+        } catch (e) { /* ignore storage errors */ }
+    }
+
+    function clearRecentSearches() {
+        try { localStorage.removeItem(RECENT_KEY); } catch (e) { /* ignore */ }
+    }
 
     function escapeHtml(str) {
         return String(str ?? '')
@@ -704,18 +778,39 @@ function initHeaderSearchAutocomplete() {
         clientCache.set(key, val);
     }
 
+    // Global `/` shortcut to focus desktop search input
+    document.addEventListener('keydown', function (e) {
+        if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+        const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+        if (tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable)) return;
+        const desktopInput = document.querySelector('.md\\:block[data-search-wrapper] input[data-suggestions-url]');
+        if (desktopInput) {
+            e.preventDefault();
+            desktopInput.focus();
+            desktopInput.select();
+        }
+    });
+
     wrappers.forEach(function (wrapper) {
         const input = wrapper.querySelector('input[data-suggestions-url]');
         const dropdown = wrapper.querySelector('[data-search-dropdown]');
         const loader = wrapper.querySelector('[data-search-loader]');
+        const clearBtn = wrapper.querySelector('[data-search-clear]');
+        const kbdHint = wrapper.querySelector('[data-search-kbd]');
+        const scopeSelect = wrapper.querySelector('[data-search-scope]');
         const form = wrapper.querySelector('form');
         if (!input || !dropdown || !form) return;
 
         const suggestionsUrl = input.getAttribute('data-suggestions-url');
         const searchBaseUrl = input.getAttribute('data-search-url') || form.getAttribute('action') || '/search';
         const labels = {
+            recent: dropdown.getAttribute('data-label-recent') || 'Recent searches',
+            clearRecent: dropdown.getAttribute('data-label-clear-recent') || 'Clear',
+            brands: dropdown.getAttribute('data-label-brands') || 'Brands',
+            categories: dropdown.getAttribute('data-label-categories') || 'Categories',
+            stores: dropdown.getAttribute('data-label-stores') || 'Stores',
             products: dropdown.getAttribute('data-label-products') || 'Products',
-            popular: dropdown.getAttribute('data-label-popular') || 'Most Searched',
+            popular: dropdown.getAttribute('data-label-popular') || 'Popular searches',
             viewAll: dropdown.getAttribute('data-label-view-all') || 'View all results for',
             currency: dropdown.getAttribute('data-label-currency') || 'EGP',
         };
@@ -730,6 +825,17 @@ function initHeaderSearchAutocomplete() {
             loader.classList.toggle('flex', isLoading);
         }
 
+        function syncInputAffordances() {
+            const hasValue = input.value.trim().length > 0;
+            if (clearBtn) {
+                clearBtn.classList.toggle('hidden', !hasValue);
+                clearBtn.classList.toggle('inline-flex', hasValue);
+            }
+            if (kbdHint) {
+                kbdHint.classList.toggle('!hidden', hasValue || document.activeElement === input);
+            }
+        }
+
         function closeDropdown() {
             dropdown.classList.add('hidden');
             activeIndex = -1;
@@ -737,45 +843,109 @@ function initHeaderSearchAutocomplete() {
 
         function updateHighlight(items) {
             items.forEach(function (el, idx) {
-                if (idx === activeIndex) {
-                    el.classList.add('bg-slate-100');
-                } else {
-                    el.classList.remove('bg-slate-100');
-                }
+                el.classList.toggle('bg-slate-100', idx === activeIndex);
             });
+        }
+
+        function activeCategory() {
+            return scopeSelect ? scopeSelect.value.trim() : '';
+        }
+
+        function buildViewAllUrl(query) {
+            const sep = searchBaseUrl.indexOf('?') === -1 ? '?' : '&';
+            const cat = activeCategory();
+            return searchBaseUrl + sep + 'q=' + encodeURIComponent(query) + (cat ? '&category=' + encodeURIComponent(cat) : '');
         }
 
         function renderSuggestions(data, query) {
             const products = Array.isArray(data.products) ? data.products : [];
+            const categories = Array.isArray(data.categories) ? data.categories : [];
+            const brands = Array.isArray(data.brands) ? data.brands : [];
+            const stores = Array.isArray(data.stores) ? data.stores : [];
             const popular = Array.isArray(data.popular) ? data.popular : [];
+            const recent = !query ? getRecentSearches() : [];
 
-            if (!query && !popular.length) {
+            if (!query && !popular.length && !recent.length) {
                 closeDropdown();
                 return;
             }
 
             const html = [];
 
-            // 1. Most Searched (trending / matching popular queries)
-            if (popular.length) {
+            // 1. Recent Searches (when input is empty)
+            if (!query && recent.length) {
                 html.push('<div class="px-3.5 py-2.5 border-b border-slate-100">');
-                html.push('<div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5 flex items-center gap-1"><span class="material-symbols-outlined text-xs text-amber-500">trending_up</span><span>' + escapeHtml(labels.popular) + '</span></div>');
-                html.push('<div class="flex flex-wrap gap-1.5">');
-                popular.forEach(function (item) {
+                html.push('<div class="flex items-center justify-between mb-1.5">');
+                html.push('<span class="text-[11px] font-medium text-slate-400 flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">history</span><span>' + escapeHtml(labels.recent) + '</span></span>');
+                html.push('<button type="button" data-clear-recent class="text-[11px] font-medium text-slate-400 hover:text-[#0E1B2E] cursor-pointer">' + escapeHtml(labels.clearRecent) + '</button>');
+                html.push('</div><div class="flex flex-wrap gap-1.5">');
+                recent.forEach(function (term) {
                     html.push(
-                        '<a data-suggestion-item href="' + escapeHtml(item.url) + '" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 hover:bg-[#091426] text-xs font-semibold text-[#091426] hover:text-white transition-colors">' +
-                        '<span class="material-symbols-outlined text-xs">search</span>' +
-                        '<span>' + escapeHtml(item.term) + '</span>' +
-                        '</a>'
+                        '<a data-suggestion-item href="' + escapeHtml(buildViewAllUrl(term)) + '" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-[#0E1B2E] text-xs font-medium text-[#0E1B2E] hover:text-white transition-colors">' +
+                        '<span>' + escapeHtml(term) + '</span></a>'
                     );
                 });
                 html.push('</div></div>');
             }
 
-            // 2. Products Only (with thumbnails and EGP prices)
+            // 2. Popular Searches
+            if (popular.length) {
+                html.push('<div class="px-3.5 py-2.5 border-b border-slate-100">');
+                html.push('<div class="text-[11px] font-medium text-slate-400 mb-1.5 flex items-center gap-1"><span class="material-symbols-outlined text-[14px] text-[#E89725]">trending_up</span><span>' + escapeHtml(labels.popular) + '</span></div>');
+                html.push('<div class="flex flex-wrap gap-1.5">');
+                popular.forEach(function (item) {
+                    html.push(
+                        '<a data-suggestion-item href="' + escapeHtml(item.url) + '" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-[#0E1B2E] text-xs font-medium text-[#0E1B2E] hover:text-white transition-colors">' +
+                        '<span class="material-symbols-outlined text-[13px]">search</span>' +
+                        '<span>' + escapeHtml(item.term) + '</span></a>'
+                    );
+                });
+                html.push('</div></div>');
+            }
+
+            // 3. Matching Categories & Brands
+            if (categories.length || brands.length) {
+                html.push('<div class="px-3.5 py-2.5 border-b border-slate-100 space-y-2">');
+                if (categories.length) {
+                    html.push('<div class="flex flex-wrap items-center gap-1.5"><span class="text-[11px] font-medium text-slate-400 me-1">' + escapeHtml(labels.categories) + '</span>');
+                    categories.forEach(function (c) {
+                        html.push('<a data-suggestion-item href="' + escapeHtml(c.url) + '" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-[#E89725] text-xs font-medium text-[#0E1B2E] transition-colors">' + escapeHtml(c.name) + '</a>');
+                    });
+                    html.push('</div>');
+                }
+                if (brands.length) {
+                    html.push('<div class="flex flex-wrap items-center gap-1.5"><span class="text-[11px] font-medium text-slate-400 me-1">' + escapeHtml(labels.brands) + '</span>');
+                    brands.forEach(function (b) {
+                        html.push('<a data-suggestion-item href="' + escapeHtml(b.url) + '" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-[#0E1B2E] text-xs font-medium text-[#0E1B2E] hover:text-white transition-colors">' + escapeHtml(b.name) + '</a>');
+                    });
+                    html.push('</div>');
+                }
+                html.push('</div>');
+            }
+
+            // 4. Matching Verified Stores
+            if (stores.length) {
+                html.push('<div class="py-1.5 border-b border-slate-100">');
+                html.push('<div class="px-3.5 py-1 text-[11px] font-medium text-slate-400">' + escapeHtml(labels.stores) + '</div>');
+                stores.forEach(function (s) {
+                    html.push(
+                        '<a data-suggestion-item href="' + escapeHtml(s.url) + '" class="flex items-center justify-between gap-3 px-3.5 py-2 hover:bg-slate-50 transition-colors">' +
+                        '<div class="flex items-center gap-2.5 min-w-0">' +
+                        '<span class="w-8 h-8 rounded-lg bg-[#0E1B2E] text-[#E89725] flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-[16px]">storefront</span></span>' +
+                        '<div class="min-w-0">' +
+                        '<div class="text-xs font-semibold text-[#0E1B2E] truncate">' + escapeHtml(s.name) + '</div>' +
+                        (s.district ? '<div class="text-[11px] text-slate-500 truncate">' + escapeHtml(s.district) + '</div>' : '') +
+                        '</div></div>' +
+                        '<span class="material-symbols-outlined text-[16px] text-slate-400 rtl-flip shrink-0">arrow_forward</span></a>'
+                    );
+                });
+                html.push('</div>');
+            }
+
+            // 5. Products
             if (products.length) {
                 html.push('<div class="py-1.5 border-b border-slate-100">');
-                html.push('<div class="px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">' + escapeHtml(labels.products) + '</div>');
+                html.push('<div class="px-3.5 py-1 text-[11px] font-medium text-slate-400">' + escapeHtml(labels.products) + '</div>');
                 products.forEach(function (p) {
                     const priceText = p.price > 0 ? Number(p.price).toLocaleString() + ' ' + escapeHtml(labels.currency) : '';
                     html.push(
@@ -783,11 +953,10 @@ function initHeaderSearchAutocomplete() {
                         '<div class="flex items-center gap-3 min-w-0">' +
                         '<img src="' + escapeHtml(p.thumbnail) + '" alt="' + escapeHtml(p.title) + '" class="w-10 h-10 rounded-lg object-contain bg-slate-50 border border-slate-100 p-0.5 shrink-0">' +
                         '<div class="min-w-0">' +
-                        '<div class="text-xs font-semibold text-[#091426] truncate">' + escapeHtml(p.title) + '</div>' +
+                        '<div class="text-xs font-medium text-[#0E1B2E] truncate">' + escapeHtml(p.title) + '</div>' +
                         '<div class="text-[11px] text-slate-500 truncate">' + escapeHtml(p.brand) + '</div>' +
-                        '</div>' +
-                        '</div>' +
-                        (priceText ? '<span class="text-xs font-bold text-[#091426] tabular-nums shrink-0">' + priceText + '</span>' : '') +
+                        '</div></div>' +
+                        (priceText ? '<span class="text-xs font-semibold font-mono text-[#0E1B2E] tabular-nums shrink-0">' + priceText + '</span>' : '') +
                         '</a>'
                     );
                 });
@@ -796,24 +965,31 @@ function initHeaderSearchAutocomplete() {
 
             // Footer: View all search results
             if (query) {
-                const sep = searchBaseUrl.indexOf('?') === -1 ? '?' : '&';
-                const viewAllUrl = searchBaseUrl + sep + 'q=' + encodeURIComponent(query);
                 html.push(
-                    '<a data-suggestion-item href="' + escapeHtml(viewAllUrl) + '" class="flex items-center justify-between px-3.5 py-2.5 bg-slate-50 hover:bg-[#FEA619]/15 text-xs font-bold text-[#091426] transition-colors">' +
-                    '<span>' + escapeHtml(labels.viewAll) + ' "' + escapeHtml(query) + '"</span>' +
-                    '<span class="material-symbols-outlined text-sm rtl-flip">arrow_forward</span>' +
-                    '</a>'
+                    '<a data-suggestion-item href="' + escapeHtml(buildViewAllUrl(query)) + '" class="flex items-center justify-between px-3.5 py-2.5 bg-slate-50 hover:bg-[#E89725]/15 text-xs font-semibold text-[#0E1B2E] transition-colors">' +
+                    '<span>' + escapeHtml(labels.viewAll) + ' “' + escapeHtml(query) + '”</span>' +
+                    '<span class="material-symbols-outlined text-[16px] rtl-flip">arrow_forward</span></a>'
                 );
             }
 
             dropdown.innerHTML = html.join('');
+            const clearRecentBtn = dropdown.querySelector('[data-clear-recent]');
+            if (clearRecentBtn) {
+                clearRecentBtn.addEventListener('click', function (ev) {
+                    ev.preventDefault();
+                    ev.stopPropagation();
+                    clearRecentSearches();
+                    renderSuggestions(data, query);
+                });
+            }
             dropdown.classList.remove('hidden');
             activeIndex = -1;
         }
 
         function fetchSuggestions(rawQuery) {
             const q = rawQuery.trim();
-            const cacheKey = q.length > 0 ? q.toLowerCase() : '__popular__';
+            const cat = activeCategory();
+            const cacheKey = (cat || 'all') + '::' + (q.length > 0 ? q.toLowerCase() : '__popular__');
 
             if (clientCache.has(cacheKey)) {
                 setLoading(false);
@@ -821,14 +997,12 @@ function initHeaderSearchAutocomplete() {
                 return;
             }
 
-            if (activeAbort) {
-                activeAbort.abort();
-            }
+            if (activeAbort) activeAbort.abort();
             const currentAbort = typeof AbortController !== 'undefined' ? new AbortController() : null;
             activeAbort = currentAbort;
             setLoading(true);
 
-            const url = suggestionsUrl + '?q=' + encodeURIComponent(q);
+            const url = suggestionsUrl + '?q=' + encodeURIComponent(q) + (cat ? '&category=' + encodeURIComponent(cat) : '');
             fetch(url, {
                 headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
                 signal: currentAbort ? currentAbort.signal : undefined,
@@ -840,7 +1014,7 @@ function initHeaderSearchAutocomplete() {
                 .then(function (data) {
                     cacheSet(cacheKey, data);
                     const currentVal = input.value.trim();
-                    const currentKey = currentVal.length > 0 ? currentVal.toLowerCase() : '__popular__';
+                    const currentKey = (activeCategory() || 'all') + '::' + (currentVal.length > 0 ? currentVal.toLowerCase() : '__popular__');
                     if (currentKey === cacheKey) {
                         renderSuggestions(data, q);
                     }
@@ -850,13 +1024,33 @@ function initHeaderSearchAutocomplete() {
                     closeDropdown();
                 })
                 .finally(function () {
-                    if (activeAbort === currentAbort) {
-                        setLoading(false);
-                    }
+                    if (activeAbort === currentAbort) setLoading(false);
                 });
         }
 
+        form.addEventListener('submit', function () {
+            saveRecentSearch(input.value);
+        });
+
+        if (clearBtn) {
+            clearBtn.addEventListener('click', function () {
+                input.value = '';
+                syncInputAffordances();
+                input.focus();
+                fetchSuggestions('');
+            });
+        }
+
+        if (scopeSelect) {
+            scopeSelect.addEventListener('change', function () {
+                if (!dropdown.classList.contains('hidden')) {
+                    fetchSuggestions(input.value);
+                }
+            });
+        }
+
         input.addEventListener('input', function () {
+            syncInputAffordances();
             clearTimeout(debounceTimer);
             const val = input.value.trim();
             if (val.length < 1) {
@@ -869,11 +1063,16 @@ function initHeaderSearchAutocomplete() {
             }
             debounceTimer = setTimeout(function () {
                 fetchSuggestions(val);
-            }, 250);
+            }, 220);
         });
 
         input.addEventListener('focus', function () {
+            syncInputAffordances();
             fetchSuggestions(input.value);
+        });
+
+        input.addEventListener('blur', function () {
+            setTimeout(syncInputAffordances, 120);
         });
 
         input.addEventListener('keydown', function (e) {
@@ -891,6 +1090,7 @@ function initHeaderSearchAutocomplete() {
                 updateHighlight(items);
             } else if (e.key === 'Enter' && activeIndex >= 0 && items[activeIndex]) {
                 e.preventDefault();
+                saveRecentSearch(input.value);
                 window.location.href = items[activeIndex].getAttribute('href');
             } else if (e.key === 'Escape') {
                 closeDropdown();
@@ -902,5 +1102,7 @@ function initHeaderSearchAutocomplete() {
                 closeDropdown();
             }
         });
+
+        syncInputAffordances();
     });
 }

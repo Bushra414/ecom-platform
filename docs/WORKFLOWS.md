@@ -28,7 +28,8 @@ flowchart TD
 2. **Method B (Claim Canonical):** Merchant attaches a store `Listing` to an existing canonical `ProductVariant`.
 3. **Copy-on-Write Isolation:** Editing a shared canonical product creates/forks merchant-isolated product data (`DuplicateProductForMerchant`) without mutating other merchants' offers.
 4. **Duplicate Offer:** `DuplicateListing` clones an existing store offer for rapid variant/condition listing.
-5. **Moderation:** Admin reviews pending listings (`ListingModerationController` / `ProductApprovalController`) and records `listing_status_history`.
+5. **Moderation & Batch Approval:** Admin reviews pending listings (`ListingModerationController` / `ProductApprovalController`) individually or in bulk (`batchDecide` / `batchImportDecide` / `POST /api/v1/admin/listings-moderation/batch-decisions`) and records `listing_status_history`.
+6. **Barcode/GTIN & Bulk Product Import:** Merchants can scan/lookup GTIN barcodes (`BarcodeLookupService`, logging conflicts to `barcode_conflicts`) or upload CSV/XLSX files (`AnalyzeBulkProductImportJob` → row-level `use_existing`/`create_new`/`skip` review → `ExecuteBulkProductImportJob`).
 
 ---
 
@@ -45,8 +46,9 @@ flowchart TD
   G --> H[Notify Customer & Merchant]
 ```
 
-- **Parent `Order` Status (`OrderStatus` enum):** `pending` → `confirmed` → `processing` → `completed` / `cancelled`.
-- **Per-Store `Suborder` & `20 kg` Policy:** Tracks `fulfillment_type` (`courier_delivery` | `store_pickup`), `payment_method` (`cash_on_delivery` | `cash_in_store`), `estimated_weight_kg`, `weight_range` (`WeightRange`), `delivery_otp_hash`, `delivery_otp_encrypted`, and appends every change to `suborder_status_history`. `CheckoutService` enforces `<= 20 kg` total `courier_delivery` weight (via `CustomerDeliveryPricingService`, `11 EGP/km` + `DeliverySubsidyRule`) and validates any `Negotiation` deal prices server-side before creating `OrderItem` (`pricing_source = 'negotiated'`).
+- **Parent `Order` Status (`OrderStatus` enum):** `pending` → `confirmed` → `processing` → `ready_for_pickup` → `out_for_delivery` → `delivered`/`completed` / `cancelled`. `Order::recalculateStatusFromSuborders()` prevents premature pickup dispatch until every active suborder is `ready_for_pickup`.
+- **Single Delivery Fee, Cap, COD Fee & Free Shipping (`CheckoutService`):** Customer chooses one `Delivery Method` (`courier_delivery` | `store_pickup`) across all stores in the order. Courier `suborders.shipping_fee` is `0.00`; the parent `orders.shipping_fee` holds the single delivery charge capped by `delivery.max_customer_fee` (default `30.00` EGP) and waived (`0.00`) when `subtotal > delivery.free_shipping_threshold` (default `2,000.00` EGP). Cash on Delivery adds `delivery.cod_fee` (default `12.00` EGP, stored in `delivery_pricing_snapshot_json.cod_fee`) to `orders.total_amount`. Flat-rate fallback is charged once per order (not multiplied by store count).
+- **Per-Store `Suborder` & `20 kg` Policy:** Tracks `fulfillment_type`, `payment_method`, `estimated_weight_kg`, `weight_range` (`WeightRange`), and appends every change to `suborder_status_history`. `CheckoutService` enforces `<= 20 kg` total `courier_delivery` weight and validates any `Negotiation` deal prices server-side before creating `OrderItem` (`pricing_source = 'negotiated'`).
 - **Notifications:** On checkout, suborder transitions, refunds, and negotiations, `CustomerOrderPlaced`, `SuborderStatusUpdated`, `RefundStatusUpdated`, and `NegotiationActivityNotification` are dispatched `afterCommit()` respecting user notification channel preferences (`in_app_orders`, `email_updates`, `in_app_deals`).
 
 ---
@@ -80,3 +82,18 @@ flowchart TD
 
 - **Customer Cancellation / Refund:** Customer can cancel eligible pending suborders or submit a `RefundRequest` with photo evidence (`CustomerOrderActionService`); merchants can respond (`respondToDispute`) and admins issue final decisions (`AdminRefundController@decide`).
 - **Delivery Dispatch Simulation:** `PricingCalculatorService` computes EGP estimates from `DeliveryPricingConfig` + `VehicleType` + `RouteDistanceService` (Haversine); `ProximityMatchingService` expands concentric radius rings around `store_locations` to rank verified drivers with matching `DriverVehicle` capacity.
+
+
+- **Streamlined COD Cash Loop (Driver → Admin → Merchant):**
+  1. Driver delivers COD order & verifies customer OTP → books `cod_collected` and `driver_comp_earned` double-entry ledger transactions.
+  2. Driver initiates cash handoff (`HND-*`) → Admin confirms exact/partial/shortage/surplus receipt (`RCP-*`) at `POST /admin/drivers/{driver}/reconcile`.
+  3. On newly `settled` suborders only, the backend automatically creates an `approved` merchant `Settlement` batch with an `MCH-XXXXXX` handout code visible in both Admin and `FlutterMerchant`.
+  4. Admin completes the merchant payout in one click (`POST /admin/settlements/{settlement}/cash-handout` → `reconciled`).
+  5. Admin pays driver compensation separately (`POST /admin/drivers/{driver}/pay-compensation` → `DPC-*`), never deducted from COD cash.
+
+- **Authoritative Weekly Thursday Settlement Policy (`Africa/Cairo`):**
+  1. Confirming a driver's COD handoff sets `delivery_transactions.handoff_status = 'settled'` and does **not** immediately create a merchant settlement.
+  2. `php artisan settlements:generate-weekly` runs Thursdays at `08:00 Africa/Cairo` (`routes/console.php`) for the completed **Friday `00:00:00` → Wednesday `23:59:59` Cairo** period (converted to UTC).
+  3. Only settled courier COD orders (plus eligible online/pickup orders) enter the batch; `disputed` suborders are excluded. Zero minimum payout threshold; unique `(merchant_id, period_key)` enforces idempotency.
+  4. Payout dates automatically skip configured `payout_holidays` and active global/method suspensions.
+  5. Payout failures record `settlement_payout_attempts`, keep ledger entries claimed, and remain retryable; confirmed payouts record a paid attempt and post `merchant_payout_confirmed` to the double-entry ledger.

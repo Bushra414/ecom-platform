@@ -400,4 +400,7 @@ class AppStrings {
   String get supportSubtitle => isAr
       ? 'الأسئلة الشائعة والتواصل مع دعم شعبياتي'
       : 'FAQs and direct Shaabyati merchant support';
+
+  String get pressBackAgainToExit =>
+      isAr ? 'اضغط رجوع مرة أخرى للخروج' : 'Press back again to exit';
 }

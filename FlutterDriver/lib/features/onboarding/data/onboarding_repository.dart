@@ -19,6 +19,7 @@ class OnboardingRepository {
     String? nameEn,
     required String nationalId,
     required String licenseNumber,
+    String? licenseExpiry,
     String? email,
     String? photoPath,
   }) async {
@@ -27,6 +28,8 @@ class OnboardingRepository {
       if (nameEn != null && nameEn.trim().isNotEmpty) 'name_en': nameEn.trim(),
       'national_id': nationalId.trim(),
       'license_number': licenseNumber.trim(),
+      if (licenseExpiry != null && licenseExpiry.trim().isNotEmpty)
+        'license_expiry': licenseExpiry.trim(),
       if (email != null && email.trim().isNotEmpty) 'email': email.trim(),
       if (photoPath != null && photoPath.isNotEmpty)
         'photo': await MultipartFile.fromFile(photoPath),

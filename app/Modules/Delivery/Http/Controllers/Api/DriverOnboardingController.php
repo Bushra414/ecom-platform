@@ -14,6 +14,7 @@ use App\Services\Images\ImageUploadService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class DriverOnboardingController extends Controller
 {
@@ -238,6 +239,13 @@ class DriverOnboardingController extends Controller
         $driver = $request->user()->driver()->firstOrFail();
         $this->authorize('update', $driver);
 
+        $existingVehicle = $driver->vehicles()->latest('id')->first();
+        if ($existingVehicle !== null && $existingVehicle->verification_status !== VehicleVerificationStatus::Rejected) {
+            throw ValidationException::withMessages([
+                'vehicle' => ['Each driver is limited to one vehicle.'],
+            ]);
+        }
+
         $validated = $request->validate([
             'vehicle_type_id' => ['required', 'integer', 'exists:vehicle_types,id'],
             'plate_number' => ['required', 'string', 'max:32'],
@@ -250,30 +258,47 @@ class DriverOnboardingController extends Controller
             'vehicle_photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ]);
 
-        $ref = $driver->national_id;
+        $ref = $driver->public_id;
         $regKey = $request->hasFile('registration_doc')
-            ? $this->imageUploadService->uploadImageOrPdf($request->file('registration_doc'), 'driver_vehicles', $ref)['object_key']
+            ? $this->imageUploadService->uploadImageOrPdf($request->file('registration_doc'), 'vehicle_documents', $ref)['object_key']
             : null;
         $insKey = $request->hasFile('insurance_doc')
-            ? $this->imageUploadService->uploadImageOrPdf($request->file('insurance_doc'), 'driver_vehicles', $ref)['object_key']
+            ? $this->imageUploadService->uploadImageOrPdf($request->file('insurance_doc'), 'vehicle_documents', $ref)['object_key']
             : null;
         $photoKey = $request->hasFile('vehicle_photo')
-            ? $this->imageUploadService->upload($request->file('vehicle_photo'), 'driver_vehicles', $ref)['object_key']
+            ? $this->imageUploadService->upload($request->file('vehicle_photo'), 'vehicles', $ref)['object_key']
             : null;
 
-        $vehicle = DriverVehicle::create([
-            'driver_id' => $driver->id,
-            'vehicle_type_id' => $validated['vehicle_type_id'],
-            'plate_number' => $validated['plate_number'],
-            'make' => $validated['make'],
-            'model' => $validated['model'],
-            'year' => $validated['year'] ?? null,
-            'color' => $validated['color'] ?? null,
-            'registration_doc_key' => $regKey,
-            'insurance_doc_key' => $insKey,
-            'vehicle_photo_key' => $photoKey,
-            'verification_status' => VehicleVerificationStatus::Pending,
-        ]);
+        if ($existingVehicle !== null) {
+            $existingVehicle->update([
+                'vehicle_type_id' => $validated['vehicle_type_id'],
+                'plate_number' => $validated['plate_number'],
+                'make' => $validated['make'],
+                'model' => $validated['model'],
+                'year' => $validated['year'] ?? null,
+                'color' => $validated['color'] ?? null,
+                'registration_doc_key' => $regKey ?? $existingVehicle->registration_doc_key,
+                'insurance_doc_key' => $insKey ?? $existingVehicle->insurance_doc_key,
+                'vehicle_photo_key' => $photoKey ?? $existingVehicle->vehicle_photo_key,
+                'verification_status' => VehicleVerificationStatus::Pending,
+                'rejection_reason' => null,
+            ]);
+            $vehicle = $existingVehicle->fresh();
+        } else {
+            $vehicle = DriverVehicle::create([
+                'driver_id' => $driver->id,
+                'vehicle_type_id' => $validated['vehicle_type_id'],
+                'plate_number' => $validated['plate_number'],
+                'make' => $validated['make'],
+                'model' => $validated['model'],
+                'year' => $validated['year'] ?? null,
+                'color' => $validated['color'] ?? null,
+                'registration_doc_key' => $regKey,
+                'insurance_doc_key' => $insKey,
+                'vehicle_photo_key' => $photoKey,
+                'verification_status' => VehicleVerificationStatus::Pending,
+            ]);
+        }
 
         if ($driver->active_vehicle_id === null) {
             $driver->update(['active_vehicle_id' => $vehicle->id]);

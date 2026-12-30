@@ -121,7 +121,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('3200 EGP'), findsWidgets);
+      expect(find.text('3200.00 EGP'), findsWidgets);
       await tester.drag(find.byType(ListView), const Offset(0, -600));
       await tester.pumpAndSettle();
       expect(find.text('شاحن (4)'), findsOneWidget);

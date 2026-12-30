@@ -124,7 +124,7 @@ return [
             'primary' => 'detail',
         ],
         'refunds' => [
-            'disk' => 'public',
+            'disk' => 'local',
             'variants' => ['card', 'detail'],
             'primary' => 'detail',
         ],

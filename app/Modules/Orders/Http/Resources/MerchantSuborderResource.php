@@ -59,6 +59,29 @@ class MerchantSuborderResource extends JsonResource
                 'name' => trim(($customer->first_name ?? '').' '.($customer->last_name ?? '')),
                 'phone' => $customer->phone,
             ] : null,
+            'driver' => $this->driver ? (function (): array {
+                $assignment = $this->relationLoaded('deliveryAssignments')
+                    ? $this->deliveryAssignments->firstWhere('driver_id', $this->driver_id)
+                    : null;
+                $stop = $assignment !== null && $assignment->relationLoaded('stops')
+                    ? $assignment->stops->firstWhere('suborder_id', $this->id)
+                    : null;
+                $hasStops = $assignment !== null && $assignment->relationLoaded('stops') && $assignment->stops->isNotEmpty();
+                $pickupCode = $hasStops
+                    ? $stop?->revealPickupCode()
+                    : $assignment?->revealPickupCode();
+
+                return [
+                    'id' => $this->driver->public_id,
+                    'name_ar' => $this->driver->name_ar,
+                    'name_en' => $this->driver->name_en,
+                    'phone' => $this->driver->phone,
+                    'vehicle_plate' => $this->driver->activeVehicle?->plate_number,
+                    'assignment_status' => $assignment?->status,
+                    'stop_status' => $stop?->status,
+                    'pickup_handoff_code' => $pickupCode,
+                ];
+            })() : null,
             'delivery_address' => $this->fulfillment_type === 'courier_delivery'
                 ? $order?->shipping_address
                 : null,

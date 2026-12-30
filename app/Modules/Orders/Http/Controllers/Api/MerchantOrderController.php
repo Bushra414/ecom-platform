@@ -61,6 +61,8 @@ class MerchantOrderController extends Controller
             'statusHistory.actor',
             'refundRequests',
             'negotiations',
+            'driver.activeVehicle',
+            'deliveryAssignments.stops',
         ]);
 
         return response()->json([
@@ -108,6 +110,8 @@ class MerchantOrderController extends Controller
             'items.listing',
             'statusHistory.actor',
             'refundRequests',
+            'driver.activeVehicle',
+            'deliveryAssignments.stops',
         ]);
 
         return response()->json([
@@ -123,6 +127,15 @@ class MerchantOrderController extends Controller
     {
         $suborder->loadMissing('store');
         $this->authorize('update', $suborder->store);
+
+        if ($suborder->fulfillment_type !== 'store_pickup') {
+            return response()->json([
+                'message' => 'Delivery OTP verification for courier orders must be completed by the driver.',
+                'errors' => [
+                    'fulfillment_type' => ['Only store pickup orders can be verified by the merchant.'],
+                ],
+            ], 422);
+        }
 
         $validated = $request->validate([
             'delivery_otp' => ['required', 'string', 'size:6'],
@@ -143,6 +156,8 @@ class MerchantOrderController extends Controller
             'items.listing',
             'statusHistory.actor',
             'refundRequests',
+            'driver.activeVehicle',
+            'deliveryAssignments.stops',
         ]);
 
         return response()->json([

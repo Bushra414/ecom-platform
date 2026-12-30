@@ -162,10 +162,52 @@ class _StoreDetailScreenState extends ConsumerState<StoreDetailScreen> {
                   SwitchListTile(
                     dense: true,
                     title: Text(strings.isAr ? daysAr[i] : daysEn[i]),
-                    subtitle: Text(
-                      draft[i].isClosed
-                          ? (strings.isAr ? 'مغلق' : 'Closed')
-                          : '${draft[i].opensAt ?? '09:00'} - ${draft[i].closesAt ?? '22:00'}',
+                    subtitle: InkWell(
+                      onTap: draft[i].isClosed
+                          ? null
+                          : () async {
+                              final openParts =
+                                  (draft[i].opensAt ?? '09:00').split(':');
+                              final closeParts =
+                                  (draft[i].closesAt ?? '22:00').split(':');
+                              final openPicked = await showTimePicker(
+                                context: ctx,
+                                initialTime: TimeOfDay(
+                                  hour: int.tryParse(openParts[0]) ?? 9,
+                                  minute: int.tryParse(openParts.length > 1
+                                          ? openParts[1]
+                                          : '0') ??
+                                      0,
+                                ),
+                              );
+                              if (openPicked == null || !ctx.mounted) return;
+                              final closePicked = await showTimePicker(
+                                context: ctx,
+                                initialTime: TimeOfDay(
+                                  hour: int.tryParse(closeParts[0]) ?? 22,
+                                  minute: int.tryParse(closeParts.length > 1
+                                          ? closeParts[1]
+                                          : '0') ??
+                                      0,
+                                ),
+                              );
+                              if (closePicked == null) return;
+                              String fmt(TimeOfDay t) =>
+                                  '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+                              setSheetState(() {
+                                draft[i] = StoreHoursEntry(
+                                  weekday: i,
+                                  opensAt: fmt(openPicked),
+                                  closesAt: fmt(closePicked),
+                                  isClosed: false,
+                                );
+                              });
+                            },
+                      child: Text(
+                        draft[i].isClosed
+                            ? (strings.isAr ? 'مغلق' : 'Closed')
+                            : '${draft[i].opensAt ?? '09:00'} - ${draft[i].closesAt ?? '22:00'}',
+                      ),
                     ),
                     value: !draft[i].isClosed,
                     onChanged: (open) => setSheetState(() {
@@ -200,7 +242,26 @@ class _StoreDetailScreenState extends ConsumerState<StoreDetailScreen> {
         if (mounted) {
           ShaabyatiToast.show(context, message: strings.storeSavedMsg);
         }
-      } catch (_) {} finally {
+      } on DioException catch (e) {
+        if (mounted) {
+          ShaabyatiToast.show(
+            context,
+            message:
+                ApiException.fromDioException(e, isArabic: strings.isAr).message,
+            type: ShaabyatiToastType.error,
+          );
+        }
+      } catch (_) {
+        if (mounted) {
+          ShaabyatiToast.show(
+            context,
+            message: strings.isAr
+                ? 'تعذر حفظ ساعات العمل'
+                : 'Failed to save operating hours',
+            type: ShaabyatiToastType.error,
+          );
+        }
+      } finally {
         if (mounted) setState(() => _busy = false);
       }
     }

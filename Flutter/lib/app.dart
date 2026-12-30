@@ -290,7 +290,6 @@ class _ShaabyatiAppState extends ConsumerState<ShaabyatiApp> {
         }
         ref.read(notificationsListProvider.notifier).load();
       } else if (!next.isAuthenticated && wasAuth) {
-        ref.read(pushNotificationServiceProvider).unregisterCurrentDevice();
         ref.read(unreadNotificationsCountProvider.notifier).state = 0;
       }
     });

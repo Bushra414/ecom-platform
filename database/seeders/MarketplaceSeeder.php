@@ -1693,7 +1693,5 @@ class MarketplaceSeeder extends Seeder
                 Listing::whereIn('id', $incompatibleListingIds)->delete();
             }
         }
-
-        $this->call(CategoryCoverageMarketplaceSeeder::class);
     }
 }

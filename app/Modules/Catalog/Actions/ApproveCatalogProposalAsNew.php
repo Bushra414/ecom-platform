@@ -9,7 +9,9 @@ use App\Modules\Catalog\Models\CatalogProposal;
 use App\Modules\Catalog\Models\CategoryAttribute;
 use App\Modules\Catalog\Models\Product;
 use App\Modules\Catalog\Models\ProductAttributeValue;
+use App\Modules\Catalog\Models\ProductIdentifierHistory;
 use App\Modules\Catalog\Models\ProductVariant;
+use App\Modules\Catalog\Services\GtinValidator;
 use App\Notifications\CatalogProposalDecided;
 use App\Services\Security\AdminAuditService;
 use Illuminate\Support\Facades\DB;
@@ -77,13 +79,34 @@ class ApproveCatalogProposalAsNew
                 }
             }
 
+            $normalizedGtin = null;
+            if (! empty($proposal->suggested_gtin)) {
+                $gtinCheck = app(GtinValidator::class)->validate((string) $proposal->suggested_gtin);
+                if ($gtinCheck['valid'] && ! ProductVariant::query()->where('gtin', $gtinCheck['normalized'])->exists()) {
+                    $normalizedGtin = $gtinCheck['normalized'];
+                }
+            }
+
             $variant = ProductVariant::create([
                 'product_id' => $product->id,
-                'gtin' => $proposal->suggested_gtin ?: null,
+                'gtin' => $normalizedGtin,
                 'option_signature' => 'standard',
                 'canonical_sku' => $model ? Str::upper(Str::slug($model)) : null,
                 'status' => 'active',
             ]);
+
+            if ($normalizedGtin !== null) {
+                ProductIdentifierHistory::create([
+                    'product_variant_id' => $variant->id,
+                    'identifier_type' => 'gtin',
+                    'old_value' => null,
+                    'new_value' => $normalizedGtin,
+                    'is_verified_gtin' => true,
+                    'actor_id' => $admin->id,
+                    'reason' => 'Approved from catalog proposal '.$proposal->public_id,
+                    'created_at' => now(),
+                ]);
+            }
 
             if ($proposal->listing_id && $proposal->listing) {
                 $proposal->listing->update(['product_variant_id' => $variant->id]);

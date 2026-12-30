@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/api_endpoints.dart';
 import '../../../core/network/api_client.dart';
+import '../../../core/notifications/push_notification_service.dart';
 import '../../../core/storage/token_storage.dart';
 import '../models/driver_models.dart';
 
@@ -55,9 +56,15 @@ class DriverAuthState {
 class DriverAuthNotifier extends StateNotifier<DriverAuthState> {
   final Dio _dio;
   final TokenStorage _storage;
+  final Future<void> Function()? onAuthenticated;
+  final Future<void> Function()? onBeforeLogout;
 
-  DriverAuthNotifier(this._dio, this._storage)
-      : super(const DriverAuthState(status: DriverAuthStatus.initial));
+  DriverAuthNotifier(
+    this._dio,
+    this._storage, {
+    this.onAuthenticated,
+    this.onBeforeLogout,
+  }) : super(const DriverAuthState(status: DriverAuthStatus.initial));
 
   Future<void> checkAuth() async {
     final token = await _storage.getToken();
@@ -79,6 +86,9 @@ class DriverAuthNotifier extends StateNotifier<DriverAuthState> {
         userName: user?['name']?.toString(),
         userPhone: user?['phone']?.toString(),
       );
+      if (onAuthenticated != null) {
+        await onAuthenticated!();
+      }
     } on DioException catch (e) {
       if (e.response?.statusCode == 401 || e.response?.statusCode == 403) {
         await _storage.deleteToken();
@@ -139,6 +149,9 @@ class DriverAuthNotifier extends StateNotifier<DriverAuthState> {
         userName: user?['name']?.toString(),
         userPhone: user?['phone']?.toString(),
       );
+      if (onAuthenticated != null) {
+        await onAuthenticated!();
+      }
       return true;
     } on DioException catch (e) {
       state = DriverAuthState(
@@ -153,7 +166,15 @@ class DriverAuthNotifier extends StateNotifier<DriverAuthState> {
     state = state.copyWith(driver: profile);
   }
 
+  Future<void> clearSession() async {
+    await _storage.deleteToken();
+    state = const DriverAuthState(status: DriverAuthStatus.unauthenticated);
+  }
+
   Future<void> logout() async {
+    try {
+      await onBeforeLogout?.call();
+    } catch (_) {}
     try {
       await _dio.post(ApiEndpoints.logout);
     } catch (_) {}
@@ -179,8 +200,15 @@ class DriverAuthNotifier extends StateNotifier<DriverAuthState> {
 
 final driverAuthProvider =
     StateNotifierProvider<DriverAuthNotifier, DriverAuthState>((ref) {
+  final pushService = ref.watch(pushNotificationServiceProvider);
   return DriverAuthNotifier(
     ref.watch(dioProvider),
     ref.watch(sharedPreferencesProvider),
+    onAuthenticated: () async {
+      await pushService.registerCurrentDevice();
+    },
+    onBeforeLogout: () async {
+      await pushService.unregisterCurrentDevice();
+    },
   );
 });

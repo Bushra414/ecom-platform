@@ -93,7 +93,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('#SUB-1234'), findsOneWidget);
-      expect(find.text('1240 EGP'), findsOneWidget);
+      expect(find.text('1240.00 EGP'), findsOneWidget);
       expect(find.text('جديد (1)'), findsOneWidget);
     });
 

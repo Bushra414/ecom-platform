@@ -102,6 +102,9 @@ Route::middleware(['admin.access', 'admin.mfa'])->group(function (): void {
     // Product & Listing Moderation Queue
     Route::prefix('products/approval')->name('products.approval.')->group(function (): void {
         Route::get('/', [ProductApprovalController::class, 'index'])->name('index');
+        Route::post('/batch-decide', [ProductApprovalController::class, 'batchDecide'])->name('batch_decide');
+        Route::get('/batches/{import}', [ProductApprovalController::class, 'batchShow'])->name('batches.show');
+        Route::post('/batches/{import}/decide', [ProductApprovalController::class, 'batchImportDecide'])->name('batches.decide');
         Route::get('/{listing}', [ProductApprovalController::class, 'show'])->name('show');
         Route::post('/{listing}/decide', [ProductApprovalController::class, 'decide'])->name('decide');
     });
@@ -136,6 +139,7 @@ Route::middleware(['admin.access', 'admin.mfa'])->group(function (): void {
         Route::get('/create', [DriverController::class, 'create'])->name('create');
         Route::post('/', [DriverController::class, 'store'])->name('store');
         Route::get('/{driver}', [DriverController::class, 'show'])->name('show');
+        Route::get('/{driver}/documents/{documentType}', [DriverController::class, 'previewDocument'])->name('documents.preview');
         Route::get('/{driver}/edit', [DriverController::class, 'edit'])->name('edit');
         Route::put('/{driver}', [DriverController::class, 'update'])->name('update');
         Route::post('/{driver}/verify', [DriverController::class, 'verify'])->name('verify');
@@ -145,6 +149,7 @@ Route::middleware(['admin.access', 'admin.mfa'])->group(function (): void {
         Route::post('/{driver}/availability', [DriverController::class, 'updateAvailability'])->name('availability');
         Route::post('/{driver}/transactions/{transaction}/adjust', [DriverController::class, 'adjustTransaction'])->name('transactions.adjust');
         Route::post('/{driver}/reconcile', [DriverController::class, 'reconcile'])->name('reconcile');
+        Route::post('/{driver}/pay-compensation', [DriverController::class, 'payCompensation'])->name('pay-compensation');
         Route::post('/{driver}/vehicles', [DriverVehicleController::class, 'store'])->name('vehicles.store');
     });
 
@@ -162,6 +167,7 @@ Route::middleware(['admin.access', 'admin.mfa'])->group(function (): void {
     // Driver Vehicle Review & Verification (DEL-03)
     Route::prefix('driver-vehicles')->name('driver-vehicles.')->group(function (): void {
         Route::get('/{vehicle}', [DriverVehicleController::class, 'show'])->name('show');
+        Route::get('/{vehicle}/documents/{documentType}', [DriverVehicleController::class, 'previewDocument'])->name('documents.preview');
         Route::post('/{vehicle}/verify', [DriverVehicleController::class, 'verify'])->name('verify');
         Route::post('/{vehicle}/reject', [DriverVehicleController::class, 'reject'])->name('reject');
         Route::post('/{vehicle}/suspend', [DriverVehicleController::class, 'suspend'])->name('suspend');
@@ -198,6 +204,9 @@ Route::middleware(['admin.access', 'admin.mfa'])->group(function (): void {
     // Catalog Product Proposals & Canonical Merge (ADM-08)
     Route::prefix('catalog-proposals')->name('catalog_proposals.')->group(function (): void {
         Route::get('/', [CatalogProposalController::class, 'index'])->name('index');
+        Route::get('/barcode-conflicts', [CatalogProposalController::class, 'barcodeConflicts'])->name('barcode-conflicts');
+        Route::post('/barcode-conflicts/{conflict}/resolve', [CatalogProposalController::class, 'resolveBarcodeConflict'])->name('barcode-conflicts.resolve');
+        Route::get('/bulk-imports', [CatalogProposalController::class, 'bulkImports'])->name('bulk-imports');
         Route::get('/merge', [CatalogProposalController::class, 'mergeForm'])->name('merge');
         Route::post('/merge', [CatalogProposalController::class, 'mergeExecute'])->name('merge.execute');
         Route::get('/{proposal}', [CatalogProposalController::class, 'show'])->name('show');
@@ -250,13 +259,21 @@ Route::middleware(['admin.access', 'admin.mfa'])->group(function (): void {
     Route::prefix('settlements')->name('settlements.')->group(function (): void {
         Route::get('/', [AdminSettlementController::class, 'index'])->name('index');
         Route::get('/export', [AdminSettlementController::class, 'exportCsv'])->name('export');
+        Route::post('/generate-weekly', [AdminSettlementController::class, 'generateWeekly'])->name('generate-weekly');
+        Route::post('/holidays', [AdminSettlementController::class, 'storeHoliday'])->name('holidays.store');
+        Route::delete('/holidays/{holiday}', [AdminSettlementController::class, 'destroyHoliday'])->name('holidays.destroy');
+        Route::post('/suspension', [AdminSettlementController::class, 'updateSuspension'])->name('suspension.update');
         Route::match(['get', 'post'], '/preview', [AdminSettlementController::class, 'preview'])->name('preview');
         Route::post('/', [AdminSettlementController::class, 'store'])->name('store');
         Route::get('/{settlement}', [AdminSettlementController::class, 'show'])->name('show');
         Route::post('/{settlement}/approve', [AdminSettlementController::class, 'approve'])->name('approve');
         Route::post('/{settlement}/reject', [AdminSettlementController::class, 'reject'])->name('reject');
+        Route::post('/{settlement}/hold', [AdminSettlementController::class, 'hold'])->name('hold');
+        Route::post('/{settlement}/release-hold', [AdminSettlementController::class, 'releaseHold'])->name('release-hold');
+        Route::post('/{settlement}/fail', [AdminSettlementController::class, 'markFailed'])->name('fail');
         Route::post('/{settlement}/record-payment', [AdminSettlementController::class, 'recordPayment'])->name('record-payment');
         Route::post('/{settlement}/reconcile', [AdminSettlementController::class, 'reconcile'])->name('reconcile');
+        Route::post('/{settlement}/cash-handout', [AdminSettlementController::class, 'cashHandout'])->name('cash-handout');
     });
 
     // Financial Overview & Statements
@@ -264,6 +281,8 @@ Route::middleware(['admin.access', 'admin.mfa'])->group(function (): void {
         Route::get('/', [AdminFinanceController::class, 'overview'])->name('overview');
         Route::get('/merchant-statement', [AdminFinanceController::class, 'merchantStatement'])->name('merchant-statement');
         Route::get('/delivery-statement', [AdminFinanceController::class, 'deliveryStatement'])->name('delivery-statement');
+        Route::get('/ledger', [AdminFinanceController::class, 'ledger'])->name('ledger');
+        Route::post('/discrepancies/{discrepancy}/resolve', [AdminFinanceController::class, 'resolveDiscrepancy'])->name('discrepancies.resolve');
         Route::get('/export', [AdminFinanceController::class, 'exportCsv'])->name('export');
     });
 
@@ -288,8 +307,8 @@ Route::middleware(['admin.access', 'admin.mfa'])->group(function (): void {
     // Administrative Audit Logs (Immutable)
     Route::get('/audit-logs', [AdminAuditLogController::class, 'index'])->name('audit_logs.index');
 
-    // Administrator Management
-    Route::prefix('users')->name('users.')->group(function (): void {
+    // Administrator Management (Super Admin only)
+    Route::middleware('role:super_admin')->prefix('users')->name('users.')->group(function (): void {
         Route::get('/', [AdminUserController::class, 'index'])->name('index');
         Route::post('/{adminUser}/roles', [AdminUserController::class, 'updateRoles'])->name('roles.update');
     });

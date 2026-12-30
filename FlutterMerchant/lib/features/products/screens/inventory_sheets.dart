@@ -420,7 +420,9 @@ class _PromoFormSheetState extends ConsumerState<_PromoFormSheet> {
         TextEditingController(text: widget.existingPromo?.title ?? '');
     _pctController = TextEditingController(
       text: widget.existingPromo != null
-          ? widget.existingPromo!.discountPercentage.toStringAsFixed(0)
+          ? (widget.existingPromo!.discountPercentage % 1 == 0
+              ? widget.existingPromo!.discountPercentage.toStringAsFixed(0)
+              : widget.existingPromo!.discountPercentage.toStringAsFixed(2))
           : '',
     );
     _selectedIds = widget.existingPromo != null
@@ -567,7 +569,7 @@ class _PromoFormSheetState extends ConsumerState<_PromoFormSheet> {
                       dense: true,
                       value: checked,
                       title: Text(item.displayName(isAr)),
-                      subtitle: Text('${item.price.toStringAsFixed(0)} EGP'),
+                      subtitle: Text('${item.price.toStringAsFixed(2)} EGP'),
                       onChanged: (val) {
                         setState(() {
                           if (val == true) {

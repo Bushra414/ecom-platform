@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Merchant\BulkImportController;
 use App\Http\Controllers\Merchant\DashboardController;
 use App\Http\Controllers\Merchant\FinanceController;
 use App\Http\Controllers\Merchant\InventoryController;
@@ -52,6 +53,17 @@ Route::prefix('products')->name('products.')->group(function (): void {
     Route::post('/create', [ProductController::class, 'storeNewProduct'])->name('store_new');
     Route::post('/claim', [ProductController::class, 'claim'])->name('claim');
     Route::get('/catalog-search', [ProductController::class, 'searchCatalog'])->name('catalog_search');
+    Route::post('/barcode-lookup', [ProductController::class, 'barcodeLookup'])->name('barcode_lookup');
+    Route::prefix('bulk')->name('bulk.')->group(function (): void {
+        Route::get('/', [BulkImportController::class, 'index'])->name('index');
+        Route::get('/template', [BulkImportController::class, 'template'])->name('template');
+        Route::post('/', [BulkImportController::class, 'store'])->name('store');
+        Route::get('/{import}', [BulkImportController::class, 'review'])->name('review');
+        Route::patch('/{import}/rows/{rowId}', [BulkImportController::class, 'updateRow'])->name('rows.update');
+        Route::post('/{import}/confirm', [BulkImportController::class, 'confirm'])->name('confirm');
+        Route::get('/{import}/error-report', [BulkImportController::class, 'errorReport'])->name('error_report');
+        Route::delete('/{import}', [BulkImportController::class, 'destroy'])->name('destroy');
+    });
     Route::get('/subcategories/{category}', [ProductController::class, 'subcategories'])->name('subcategories');
     Route::get('/category-attributes/{category}', [ProductController::class, 'categoryAttributes'])->name('category_attributes');
     Route::get('/{listing}/edit', [ProductController::class, 'edit'])->name('edit');

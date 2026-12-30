@@ -9,7 +9,9 @@ use App\Modules\Catalog\Models\Category;
 use App\Modules\Catalog\Models\CategoryAttribute;
 use App\Modules\Catalog\Models\Product;
 use App\Modules\Catalog\Models\ProductAttributeValue;
+use App\Modules\Catalog\Models\ProductIdentifierHistory;
 use App\Modules\Catalog\Models\ProductVariant;
+use App\Modules\Catalog\Services\GtinValidator;
 use App\Modules\Listings\Models\ProductMatchRequest;
 use App\Modules\Merchants\Models\Merchant;
 use Illuminate\Support\Facades\DB;
@@ -78,7 +80,23 @@ class ProposeProduct
             }
         }
 
-        return DB::transaction(function () use ($merchant, $creator, $data, $category): Product {
+        $validatedGtin = null;
+        if (! empty($data['gtin'])) {
+            $gtinCheck = app(GtinValidator::class)->validate((string) $data['gtin']);
+            if (! $gtinCheck['valid']) {
+                throw ValidationException::withMessages([
+                    'gtin' => [$gtinCheck['error']],
+                ]);
+            }
+            $validatedGtin = $gtinCheck['normalized'];
+            if (ProductVariant::query()->where('gtin', $validatedGtin)->exists()) {
+                throw ValidationException::withMessages([
+                    'gtin' => [__('هذا الباركود الدولي (GTIN) مسجل بالفعل لمنتج موجود في الكتالوج. يرجى البحث عنه وربطه بمتجرك مباشرة.')],
+                ]);
+            }
+        }
+
+        return DB::transaction(function () use ($merchant, $creator, $data, $category, $validatedGtin): Product {
             $product = Product::create([
                 'brand_id' => $data['brand_id'] ?? null,
                 'primary_category_id' => $category->id,
@@ -130,10 +148,10 @@ class ProposeProduct
                     $colorName = $color['name'] ?? ('Color '.($idx + 1));
                     $optionSig = $colorHex ? Str::slug($colorName.'-'.$colorHex) : 'color-'.$idx;
 
-                    $gtin = ($idx === 0 && ! empty($data['gtin'])) ? trim($data['gtin']) : null;
+                    $gtin = ($idx === 0) ? $validatedGtin : null;
                     $sku = ! empty($data['sku']) ? (trim($data['sku']).($idx > 0 ? '-'.($idx + 1) : '')) : null;
 
-                    ProductVariant::create([
+                    $variant = ProductVariant::create([
                         'product_id' => $product->id,
                         'color_name_ar' => $color['name_ar'] ?? $colorName,
                         'color_name_en' => $color['name_en'] ?? $colorName,
@@ -143,20 +161,44 @@ class ProposeProduct
                         'canonical_sku' => $sku,
                         'status' => 'active',
                     ]);
+                    if ($gtin !== null) {
+                        ProductIdentifierHistory::create([
+                            'product_variant_id' => $variant->id,
+                            'identifier_type' => 'gtin',
+                            'old_value' => null,
+                            'new_value' => $gtin,
+                            'is_verified_gtin' => true,
+                            'actor_id' => $creator->id,
+                            'reason' => 'Initial product proposal',
+                            'created_at' => now(),
+                        ]);
+                    }
                 }
                 $product->update(['color_variant_state' => 'normalized']);
             } else {
                 $optionSig = ! empty($data['option_signature']) ? trim($data['option_signature']) : 'standard';
-                ProductVariant::create([
+                $variant = ProductVariant::create([
                     'product_id' => $product->id,
                     'color_name_ar' => null,
                     'color_name_en' => null,
                     'color_hex' => null,
-                    'gtin' => ! empty($data['gtin']) ? trim($data['gtin']) : null,
+                    'gtin' => $validatedGtin,
                     'option_signature' => $optionSig,
                     'canonical_sku' => ! empty($data['sku']) ? trim($data['sku']) : null,
                     'status' => 'active',
                 ]);
+                if ($validatedGtin !== null) {
+                    ProductIdentifierHistory::create([
+                        'product_variant_id' => $variant->id,
+                        'identifier_type' => 'gtin',
+                        'old_value' => null,
+                        'new_value' => $validatedGtin,
+                        'is_verified_gtin' => true,
+                        'actor_id' => $creator->id,
+                        'reason' => 'Initial product proposal',
+                        'created_at' => now(),
+                    ]);
+                }
                 $product->update(['color_variant_state' => 'none']);
             }
 

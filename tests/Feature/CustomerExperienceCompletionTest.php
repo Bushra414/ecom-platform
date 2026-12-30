@@ -359,7 +359,7 @@ class CustomerExperienceCompletionTest extends TestCase
         $pendingRes = $this->getJson('/api/v1/customer/orders/'.$order->public_id)->assertOk();
         $this->assertNull($pendingRes->json('data.suborders.0.delivery_otp'));
 
-        // Advance to out_for_delivery via merchant -> hashed OTP stored, revealed to customer
+        // Advance to ready_for_pickup for store_pickup or verify parent Order OTP for courier_delivery
         auth()->shouldUse('web');
         $this->actingAs($fixture['owner'], 'web');
         $this->post('/merchant/orders/'.$suborder->public_id.'/status', [
@@ -372,15 +372,16 @@ class CustomerExperienceCompletionTest extends TestCase
         }
 
         $suborder->refresh();
-        $this->assertNotNull($suborder->delivery_otp_hash);
-        $this->assertArrayNotHasKey('delivery_otp_hash', $suborder->toArray());
-        $this->assertArrayNotHasKey('delivery_otp_encrypted', $suborder->toArray());
+        $order->refresh();
+        $this->assertNotNull($order->delivery_otp_hash);
+        $this->assertArrayNotHasKey('delivery_otp_hash', $order->toArray());
+        $this->assertArrayNotHasKey('delivery_otp_encrypted', $order->toArray());
 
         Sanctum::actingAs($fixture['customer']);
         $outRes = $this->getJson('/api/v1/customer/orders/'.$order->public_id)->assertOk();
-        $otp = $outRes->json('data.suborders.0.delivery_otp');
+        $otp = $outRes->json('data.delivery_otp');
         $this->assertNotEmpty($otp);
-        $this->assertTrue(Hash::check((string) $otp, (string) $suborder->delivery_otp_hash));
+        $this->assertTrue(Hash::check((string) $otp, (string) $order->delivery_otp_hash));
 
         // Deliver via OTP
         auth()->shouldUse('web');

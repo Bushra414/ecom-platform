@@ -18,8 +18,10 @@ class Settlement extends Model
         'public_id',
         'merchant_id',
         'batch_number',
+        'period_key',
         'period_start',
         'period_end',
+        'scheduled_for',
         'gross_sales',
         'commission_fee',
         'gateway_fee',
@@ -29,6 +31,8 @@ class Settlement extends Model
         'net_payout',
         'status',
         'payout_reference',
+        'payout_method',
+        'payout_destination_snapshot',
         'bank_details',
         'processed_by',
         'processed_at',
@@ -37,6 +41,11 @@ class Settlement extends Model
         'rejected_by',
         'rejected_at',
         'rejection_reason',
+        'failure_reason',
+        'attempt_count',
+        'held_reason',
+        'held_by',
+        'held_at',
         'reconciled_by',
         'reconciled_at',
     ];
@@ -44,6 +53,7 @@ class Settlement extends Model
     protected $casts = [
         'period_start' => 'date',
         'period_end' => 'date',
+        'scheduled_for' => 'date',
         'gross_sales' => 'decimal:4',
         'commission_fee' => 'decimal:4',
         'gateway_fee' => 'decimal:4',
@@ -51,9 +61,11 @@ class Settlement extends Model
         'manual_adjustments' => 'decimal:4',
         'net_payout' => 'decimal:4',
         'bank_details' => 'array',
+        'attempt_count' => 'integer',
         'processed_at' => 'datetime',
         'approved_at' => 'datetime',
         'rejected_at' => 'datetime',
+        'held_at' => 'datetime',
         'reconciled_at' => 'datetime',
     ];
 
@@ -94,6 +106,16 @@ class Settlement extends Model
     public function reconciler(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reconciled_by');
+    }
+
+    public function holder(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'held_by');
+    }
+
+    public function payoutAttempts(): HasMany
+    {
+        return $this->hasMany(SettlementPayoutAttempt::class)->orderBy('attempt_number');
     }
 
     public function ledgerEntries(): HasMany

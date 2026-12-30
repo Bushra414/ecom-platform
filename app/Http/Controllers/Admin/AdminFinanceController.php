@@ -3,8 +3,11 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\LedgerTransaction;
 use App\Modules\Delivery\Models\DeliverySubsidyRule;
 use App\Modules\Delivery\Models\DeliveryTransaction;
+use App\Modules\Delivery\Models\FinancialDiscrepancy;
+use App\Modules\Delivery\Services\DriverReconciliationService;
 use App\Modules\Merchants\Models\Merchant;
 use App\Modules\Orders\Enums\LedgerEntryType;
 use App\Modules\Orders\Models\MerchantFinancialLedger;
@@ -12,6 +15,9 @@ use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\RefundRequest;
 use App\Modules\Orders\Models\Settlement;
 use App\Modules\Stores\Models\Market;
+use App\Services\Finance\LedgerService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -159,7 +165,7 @@ class AdminFinanceController extends Controller
             'customer_contribution' => (float) DeliveryTransaction::sum('customer_contribution'),
             'platform_subsidy' => (float) DeliveryTransaction::sum('platform_subsidy'),
             'driver_compensation' => (float) DeliveryTransaction::sum('driver_compensation'),
-            'unreconciled_cash' => (float) DeliveryTransaction::where('reconciliation_status', '!=', 'reconciled')
+            'unreconciled_cash' => (float) DeliveryTransaction::where('handoff_status', '!=', 'settled')
                 ->selectRaw('COALESCE(SUM(cash_collected - cash_handed_over), 0) as amt')
                 ->value('amt'),
         ];
@@ -178,7 +184,7 @@ class AdminFinanceController extends Controller
                 $out = fopen('php://output', 'w');
                 fputcsv($out, ['ID', 'Order', 'Driver', 'Gross Delivery (EGP)', 'Customer Paid (EGP)', 'Platform Subsidy (EGP)', 'Driver Comp (EGP)', 'Cash Collected', 'Cash Handed Over', 'Status']);
                 foreach ($rows as $row) {
-                    fputcsv($out, [
+                    fputcsv($out, array_map($this->escapeCsvCell(...), [
                         $row->public_id,
                         $row->order?->order_number,
                         $row->driver?->name_en ?? $row->driver?->name_ar,
@@ -189,7 +195,7 @@ class AdminFinanceController extends Controller
                         $row->cash_collected,
                         $row->cash_handed_over,
                         $row->reconciliation_status,
-                    ]);
+                    ]));
                 }
                 fclose($out);
             }, 'delivery-transactions-'.now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv']);
@@ -202,7 +208,7 @@ class AdminFinanceController extends Controller
                 $out = fopen('php://output', 'w');
                 fputcsv($out, ['ID', 'Order', 'Merchant', 'Amount (EGP)', 'Reason', 'Status', 'Created At']);
                 foreach ($rows as $row) {
-                    fputcsv($out, [
+                    fputcsv($out, array_map($this->escapeCsvCell(...), [
                         $row->public_id,
                         $row->order?->order_number,
                         $row->merchant?->display_name,
@@ -210,7 +216,7 @@ class AdminFinanceController extends Controller
                         $row->reason,
                         $row->status,
                         $row->created_at?->toIso8601String(),
-                    ]);
+                    ]));
                 }
                 fclose($out);
             }, 'refunds-export-'.now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv']);
@@ -225,7 +231,7 @@ class AdminFinanceController extends Controller
             $out = fopen('php://output', 'w');
             fputcsv($out, ['Reference', 'Merchant', 'Suborder', 'Type', 'Gross (EGP)', 'Rate (%)', 'Commission (EGP)', 'Net Merchant (EGP)', 'Created At']);
             foreach ($rows as $row) {
-                fputcsv($out, [
+                fputcsv($out, array_map($this->escapeCsvCell(...), [
                     $row->reference_id ?? $row->public_id,
                     $row->merchant?->display_name,
                     $row->suborder?->suborder_number,
@@ -235,9 +241,55 @@ class AdminFinanceController extends Controller
                     $row->commission_amount,
                     $row->net_merchant_amount,
                     $row->created_at?->toIso8601String(),
-                ]);
+                ]));
             }
             fclose($out);
         }, 'merchant-ledger-'.now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv']);
+    }
+
+    private function escapeCsvCell(mixed $value): mixed
+    {
+        if (is_string($value) && $value !== '' && in_array($value[0], ['=', '+', '-', '@'], true)) {
+            return "'".$value;
+        }
+
+        return $value;
+    }
+
+    public function ledger(Request $request, LedgerService $ledgerService): JsonResponse|View
+    {
+        $report = $ledgerService->reconciliationReport();
+
+        if ($request->expectsJson()) {
+            return response()->json(['data' => $report]);
+        }
+
+        $discrepancies = FinancialDiscrepancy::query()
+            ->with('reporter')
+            ->orderByRaw("CASE WHEN status = 'resolved' THEN 1 ELSE 0 END")
+            ->latest()
+            ->paginate(20);
+
+        $recentTransactions = LedgerTransaction::query()
+            ->with(['entries.account', 'poster'])
+            ->latest()
+            ->limit(30)
+            ->get();
+
+        return view('admin.finance.ledger', compact('report', 'discrepancies', 'recentTransactions'));
+    }
+
+    public function resolveDiscrepancy(
+        FinancialDiscrepancy $discrepancy,
+        Request $request,
+        DriverReconciliationService $service
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'resolution_notes' => ['required', 'string', 'max:1000'],
+        ]);
+
+        $service->resolveDiscrepancy($discrepancy, $request->user(), $validated['resolution_notes']);
+
+        return back()->with('success', __('Financial discrepancy marked resolved.'));
     }
 }

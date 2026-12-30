@@ -178,7 +178,26 @@ class _StoreFormScreenState extends ConsumerState<StoreFormScreen> {
                 : 'Market request submitted for review',
           );
         }
-      } catch (_) {}
+      } on DioException catch (e) {
+        if (mounted) {
+          ShaabyatiToast.show(
+            context,
+            message:
+                ApiException.fromDioException(e, isArabic: strings.isAr).message,
+            type: ShaabyatiToastType.error,
+          );
+        }
+      } catch (_) {
+        if (mounted) {
+          ShaabyatiToast.show(
+            context,
+            message: strings.isAr
+                ? 'تعذر إرسال طلب إضافة السوق'
+                : 'Failed to submit market request',
+            type: ShaabyatiToastType.error,
+          );
+        }
+      }
     }
 
     marketCtrl.dispose();

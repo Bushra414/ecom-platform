@@ -31,17 +31,6 @@
         </a>
     </div>
 
-    <!-- Flash Notification Banner -->
-    @if(session('success'))
-        <div class="p-4 rounded-2xl bg-[#102d24] border border-[#1b4d3e] text-[#a7f3d0] text-xs font-semibold flex items-center gap-3 shadow-md">
-            <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-                <polyline points="22 4 12 14.01 9 11.01"></polyline>
-            </svg>
-            <span>{{ session('success') }}</span>
-        </div>
-    @endif
-
     @if($errors->any())
         <div class="p-4 rounded-2xl bg-[#301618] border border-[#522428] text-[#f87171] text-xs font-semibold space-y-1">
             @foreach($errors->all() as $error)

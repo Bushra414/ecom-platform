@@ -43,11 +43,12 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
   void initState() {
     super.initState();
     _listing = widget.listing;
-    _priceController =
-        TextEditingController(text: _listing.price.toStringAsFixed(0));
+    _priceController = TextEditingController(
+      text: _formatEditableNumber(_listing.price),
+    );
     _comparePriceController = TextEditingController(
       text: _listing.compareAtPrice != null
-          ? _listing.compareAtPrice!.toStringAsFixed(0)
+          ? _formatEditableNumber(_listing.compareAtPrice!)
           : '',
     );
     _skuController = TextEditingController(text: _listing.sellerSku ?? '');
@@ -173,34 +174,60 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
     }
   }
 
+  String _formatEditableNumber(double value) =>
+      value % 1 == 0 ? value.toStringAsFixed(0) : value.toStringAsFixed(2);
+
   Future<void> _setPrimaryMedia(int mediaId, AppStrings strings) async {
     final reordered = [
       mediaId,
       ..._listing.media.where((m) => m.id != mediaId).map((m) => m.id),
     ];
-    final updated =
-        await ref.read(productsRepositoryProvider).reorderListingMedia(
-              listingId: _listing.id,
-              mediaIds: reordered,
-            );
-    ref.invalidate(storeListingsProvider);
-    if (mounted) {
-      setState(() => _listing = updated);
-      ShaabyatiToast.show(
-        context,
-        message: strings.isAr ? 'تم تعيين الصورة الرئيسية' : 'Primary image updated',
-      );
+    try {
+      final updated =
+          await ref.read(productsRepositoryProvider).reorderListingMedia(
+                listingId: _listing.id,
+                mediaIds: reordered,
+              );
+      ref.invalidate(storeListingsProvider);
+      if (mounted) {
+        setState(() => _listing = updated);
+        ShaabyatiToast.show(
+          context,
+          message:
+              strings.isAr ? 'تم تعيين الصورة الرئيسية' : 'Primary image updated',
+        );
+      }
+    } on DioException catch (e) {
+      if (mounted) {
+        final msg = (e.response?.data is Map
+                ? e.response?.data['message']?.toString()
+                : null) ??
+            e.message ??
+            'Failed';
+        ShaabyatiToast.show(context, message: msg, type: ShaabyatiToastType.error);
+      }
     }
   }
 
   Future<void> _deleteMedia(int mediaId, AppStrings strings) async {
-    final updated =
-        await ref.read(productsRepositoryProvider).deleteListingMedia(
-              listingId: _listing.id,
-              mediaId: mediaId,
-            );
-    ref.invalidate(storeListingsProvider);
-    if (mounted) setState(() => _listing = updated);
+    try {
+      final updated =
+          await ref.read(productsRepositoryProvider).deleteListingMedia(
+                listingId: _listing.id,
+                mediaId: mediaId,
+              );
+      ref.invalidate(storeListingsProvider);
+      if (mounted) setState(() => _listing = updated);
+    } on DioException catch (e) {
+      if (mounted) {
+        final msg = (e.response?.data is Map
+                ? e.response?.data['message']?.toString()
+                : null) ??
+            e.message ??
+            'Failed';
+        ShaabyatiToast.show(context, message: msg, type: ShaabyatiToastType.error);
+      }
+    }
   }
 
   Future<void> _submitForReview(AppStrings strings) async {
@@ -286,17 +313,32 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                 ),
               );
               if (confirmed == true) {
-                await ref
-                    .read(productsRepositoryProvider)
-                    .deleteListing(_listing.id);
-                ref.invalidate(storeListingsProvider);
-                ref.invalidate(storeInventoryProvider);
-                if (context.mounted) {
-                  ShaabyatiToast.show(
-                    context,
-                    message: isAr ? 'تم حذف المنتج' : 'Product deleted',
-                  );
-                  Navigator.of(context).pop();
+                try {
+                  await ref
+                      .read(productsRepositoryProvider)
+                      .deleteListing(_listing.id);
+                  ref.invalidate(storeListingsProvider);
+                  ref.invalidate(storeInventoryProvider);
+                  if (context.mounted) {
+                    ShaabyatiToast.show(
+                      context,
+                      message: isAr ? 'تم حذف المنتج' : 'Product deleted',
+                    );
+                    Navigator.of(context).pop();
+                  }
+                } on DioException catch (e) {
+                  if (context.mounted) {
+                    final msg = (e.response?.data is Map
+                            ? e.response?.data['message']?.toString()
+                            : null) ??
+                        e.message ??
+                        'Failed';
+                    ShaabyatiToast.show(
+                      context,
+                      message: msg,
+                      type: ShaabyatiToastType.error,
+                    );
+                  }
                 }
               }
             },

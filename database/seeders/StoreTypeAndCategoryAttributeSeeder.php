@@ -19,7 +19,7 @@ class StoreTypeAndCategoryAttributeSeeder extends Seeder
         PlatformCommissionConfig::firstOrCreate(
             ['scope_type' => 'global', 'scope_id' => null],
             [
-                'percentage_rate' => 5.00,
+                'percentage_rate' => 10.00,
                 'fixed_fee' => 0.00,
                 'is_active' => true,
             ]

@@ -7,6 +7,7 @@ use App\Http\Controllers\Merchant\Concerns\HasActiveStore;
 use App\Modules\Orders\Enums\LedgerEntryType;
 use App\Modules\Orders\Models\MerchantFinancialLedger;
 use App\Modules\Orders\Models\Settlement;
+use App\Services\Settings\PlatformSettingsService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -76,6 +77,8 @@ class FinanceController extends Controller
             ->take(10)
             ->get();
 
+        $activeCommissionRate = app(PlatformSettingsService::class)->getFloat('marketplace.commission_rate', 10.00);
+
         return view('merchant.finance.index', compact(
             'merchant',
             'activeStore',
@@ -85,7 +88,8 @@ class FinanceController extends Controller
             'totalCommission',
             'totalNetEarnings',
             'outstandingCodDebt',
-            'payableOnlineBalance'
+            'payableOnlineBalance',
+            'activeCommissionRate',
         ));
     }
 }

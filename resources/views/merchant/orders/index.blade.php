@@ -35,12 +35,6 @@
         @endif
     </div>
 
-    @if(session('success'))
-        <div class="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs">
-            {{ session('success') }}
-        </div>
-    @endif
-
     <!-- Status Filters & Search Bar -->
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <!-- Status Filter Tabs -->
@@ -146,7 +140,7 @@
                                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>
                                     {{ app()->getLocale() === 'ar' ? 'تم التحقق' : 'OTP Verified' }}
                                 </span>
-                            @elseif($suborder->delivery_otp)
+                            @elseif($suborder->fulfillment_type === 'store_pickup' && $suborder->status === 'ready_for_pickup' && $suborder->hasDeliveryOtp())
                                 <span class="inline-flex items-center gap-1 text-[11px] text-amber-400 font-semibold">
                                     <span class="w-1.5 h-1.5 rounded-full bg-amber-400 pulse-animation"></span>
                                     {{ app()->getLocale() === 'ar' ? 'بانتظار رمز العميل' : 'Awaiting OTP' }}

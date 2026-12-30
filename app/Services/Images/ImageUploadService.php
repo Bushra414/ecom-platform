@@ -36,7 +36,7 @@ class ImageUploadService
         $meta = $this->optimizer->validateUploadedImage($file);
 
         $preset = config("images.resources.{$resourceType}", []);
-        $disk = (string) ($options['disk'] ?? $preset['disk'] ?? 'public');
+        $disk = (string) ($options['disk'] ?? $preset['disk'] ?? 'local');
         $variantNames = (array) ($options['variants'] ?? $preset['variants'] ?? ['card', 'detail']);
         $primaryVariant = (string) ($options['primary'] ?? $preset['primary'] ?? ($variantNames[0] ?? 'detail'));
         $retainOriginal = (bool) ($options['retain_original'] ?? config('images.retain_original', false));

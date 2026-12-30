@@ -1,12 +1,12 @@
 # Database Schema — Shaabyati
 
 **Engine:** MySQL 8 (production) · SQLite `:memory:` (automated tests)  
-**Migrations:** `22` migration files in `database/migrations/`  
-**Total Tables:** `83` tables (`Schema::create`)
+**Migrations:** `27` migration files in `database/migrations/`  
+**Total Tables:** `97` tables (`information_schema.tables`)
 
 ---
 
-## 1. Consolidated Migration Inventory (18 Files / 73 Tables)
+## 1. Consolidated Migration Inventory (27 Files / 97 Tables)
 
 ### A. Core Laravel, Auth, RBAC, OTP & Devices (17 tables)
 1. `0001_01_01_000000_create_users_table.php` — `users` (uses `first_name`, `last_name`, `email`, `phone`, `gender`, `birthdate`, `nationality`, `google_id`, `locale`), `password_reset_tokens`, `sessions`
@@ -43,6 +43,15 @@
 20. `2026_12_06_000002_extend_settlements_and_delivery_finance_tables.php` — `delivery_transactions`, `driver_reconciliations`, plus delivery snapshot columns on `orders`, `driver_id`/`estimated_weight_kg` on `suborders`, `availability_status` on `drivers`, and approval/reconciliation columns on `settlements`
 21. `2026_12_06_000003_enhance_customer_weights_and_delivery_otp.php` — nullable `weight_kg` (`decimal(8,3)`) on `products` & `product_variants`; `weight_range`, `delivery_otp_hash`, `delivery_otp_encrypted` on `suborders`
 22. `2026_12_06_000004_create_negotiations_tables.php` — `negotiations`, `negotiation_offers`, `negotiation_messages`, plus `cart_items.negotiation_id`, `order_items.negotiation_id`, and `order_items.pricing_source`
+23. `2026_12_19_010033_create_financial_ledger_and_handoff_tables.php` — `ledger_accounts`, `ledger_transactions`, `ledger_entries` (immutable double-entry accounting in integer piasters), `driver_handoff_allocations`, `financial_discrepancies`, plus additive piaster/rate snapshot columns on `delivery_transactions` and `driver_reconciliations`
+24. `2026_12_20_000001_add_weekly_settlement_and_payout_tables.php` — adds `period_key` (unique with `merchant_id`), `payout_method`, `payout_destination_snapshot`, `scheduled_for`, `failure_reason`, `attempt_count`, `held_reason`/`held_by`/`held_at` on `settlements`; encrypted payout preference columns on `merchants`; and creates `settlement_payout_attempts` and `payout_holidays`. Note: `handoff_status` on `delivery_transactions` tracks COD cash handoff, while `reconciliation_status` tracks driver compensation payout.
+25. `2026_12_21_000001_add_unified_parent_order_delivery_tables.php` — adds `delivery_otp_hash`/`delivery_otp_encrypted`/`delivery_otp_verified_at` on `orders`, adds nullable `order_id` FK on `delivery_assignments`, and creates `delivery_assignment_stops` for multi-merchant pickup sequences under a single parent delivery.
+26. `2026_12_15_000002_create_delivery_assignments_table.php` & `2026_12_15_194941_add_pickup_handoff_code_to_delivery_assignments_table.php` — `delivery_assignments` and encrypted/hashed merchant pickup handoff codes.
+27. `2026_12_27_000001_add_barcode_and_bulk_import_tables.php` — adds `category_attributes.is_identity_attribute` and creates `product_identifier_history`, `barcode_conflicts`, `bulk_product_imports`, and `bulk_product_import_rows` for GTIN validation, conflict tracking, and queued CSV/XLSX bulk product imports.
+
+### H. Consolidated Seeders & Testing Dataset (`database/seeders/`)
+- `DatabaseSeeder.php` orchestrates: `RolesAndPermissionsSeeder`, `GeographyAndMarketSeeder`, `FullTaxonomySeeder` (`77` categories, `16` category attributes, `13` store types, `76` store-type-category mappings, `33` brands, `12` markets), `VehicleTypeSeeder`, `DeliveryMatchingConfigSeeder`, and `MinimalTestingDatasetSeeder` (one store per top-level category + named retail stores).
+- Repeatable CLI rebuild: `php artisan testing:rebuild-dataset [--dry-run] [--force]` (`RebuildTestingDatasetCommand`).
 
 ---
 

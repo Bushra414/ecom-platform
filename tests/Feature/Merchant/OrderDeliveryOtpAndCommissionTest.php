@@ -45,8 +45,11 @@ class OrderDeliveryOtpAndCommissionTest extends TestCase
         $this->seed(StoreTypeAndCategoryAttributeSeeder::class);
     }
 
-    private function setupMerchantWithOrder(string $paymentMethod = 'cash_on_delivery', float $orderAmount = 1000.00): array
-    {
+    private function setupMerchantWithOrder(
+        string $paymentMethod = 'cash_on_delivery',
+        float $orderAmount = 1000.00,
+        string $fulfillmentType = 'store_pickup',
+    ): array {
         $owner = User::factory()->create(['name' => 'Adel Store Owner']);
         $owner->assignRole('merchant');
 
@@ -107,6 +110,7 @@ class OrderDeliveryOtpAndCommissionTest extends TestCase
             'store_id' => $store->id,
             'suborder_number' => 'SUB-'.random_int(100000, 999999),
             'status' => 'pending',
+            'fulfillment_type' => $fulfillmentType,
             'subtotal' => $orderAmount,
             'shipping_fee' => 0,
             'total_amount' => $orderAmount,
@@ -134,8 +138,8 @@ class OrderDeliveryOtpAndCommissionTest extends TestCase
         $service = app(OrderFulfillmentService::class);
         $service->transitionStatus($suborder, 'in_preparation', $owner);
 
-        // 2. Out for delivery generates 6-digit OTP
-        $service->transitionStatus($suborder, 'out_for_delivery', $owner);
+        // 2. Ready for store pickup generates 6-digit OTP on the suborder
+        $service->transitionStatus($suborder, 'ready_for_pickup', $owner);
         $this->assertNotEmpty($suborder->fresh()->delivery_otp);
         $this->assertEquals(6, strlen($suborder->fresh()->delivery_otp));
 
@@ -144,12 +148,29 @@ class OrderDeliveryOtpAndCommissionTest extends TestCase
         $service->transitionStatus($suborder->fresh(), 'delivered', $owner);
     }
 
-    public function test_verifying_valid_customer_otp_transitions_suborder_and_records_cod_commission(): void
+    public function test_merchant_cannot_verify_delivery_otp_for_courier_order(): void
     {
-        [$owner, $customer, $merchant, $store, $suborder] = $this->setupMerchantWithOrder('cash_on_delivery', 1000.00);
+        [$owner, $customer, $merchant, $store, $suborder] = $this->setupMerchantWithOrder('cash_on_delivery', 1000.00, 'courier_delivery');
 
         $service = app(OrderFulfillmentService::class);
         $service->transitionStatus($suborder, 'out_for_delivery', $owner);
+
+        // Courier suborders do not generate a separate suborder delivery OTP
+        $this->assertNull($suborder->fresh()->delivery_otp);
+
+        // Merchant web endpoint rejects verifying courier orders
+        $response = $this->actingAs($owner)->post("/merchant/orders/{$suborder->public_id}/verify-delivery-otp", [
+            'delivery_otp' => '123456',
+        ]);
+        $response->assertSessionHasErrors('delivery_otp');
+    }
+
+    public function test_verifying_valid_customer_otp_transitions_suborder_and_records_cod_commission(): void
+    {
+        [$owner, $customer, $merchant, $store, $suborder] = $this->setupMerchantWithOrder('cash_in_store', 1000.00, 'store_pickup');
+
+        $service = app(OrderFulfillmentService::class);
+        $service->transitionStatus($suborder, 'ready_for_pickup', $owner);
         $otp = $suborder->fresh()->delivery_otp;
 
         // Verify with wrong OTP fails via web endpoint
@@ -175,40 +196,40 @@ class OrderDeliveryOtpAndCommissionTest extends TestCase
             'actor_id' => $owner->id,
         ]);
 
-        // Verify Platform Commission for COD: 5% of 1000 = 50 EGP debt recorded
+        // Verify Platform Commission for cash_in_store store pickup (10% default)
         $this->assertDatabaseHas('merchant_financial_ledgers', [
             'merchant_id' => $merchant->id,
             'suborder_id' => $suborder->id,
             'entry_type' => LedgerEntryType::CommissionObligation->value,
-            'payment_method' => 'cash_on_delivery',
+            'payment_method' => 'cash_in_store',
             'gross_amount' => 1000.0000,
-            'commission_rate' => 5.00,
-            'commission_amount' => 50.0000,
-            'running_balance_cod_debt' => 50.0000,
+            'commission_rate' => 10.00,
+            'commission_amount' => 100.0000,
+            'running_balance_cod_debt' => 100.0000,
         ]);
     }
 
     public function test_online_payment_order_records_net_credit_and_commission_reversal_on_refund(): void
     {
-        [$owner, $customer, $merchant, $store, $suborder] = $this->setupMerchantWithOrder('card', 2000.00);
+        [$owner, $customer, $merchant, $store, $suborder] = $this->setupMerchantWithOrder('card', 2000.00, 'store_pickup');
 
         $service = app(OrderFulfillmentService::class);
-        $service->transitionStatus($suborder, 'out_for_delivery', $owner);
+        $service->transitionStatus($suborder, 'ready_for_pickup', $owner);
         $otp = $suborder->fresh()->delivery_otp;
 
         // Deliver
         $service->verifyDeliveryOtpAndComplete($suborder, $otp, $owner);
 
-        // Verify Online Credit: 5% of 2000 = 100 EGP commission, 1900 EGP net payable
+        // Verify Online Credit: 10% of 2000 = 200 EGP commission, 1800 EGP net payable
         $this->assertDatabaseHas('merchant_financial_ledgers', [
             'merchant_id' => $merchant->id,
             'suborder_id' => $suborder->id,
             'entry_type' => LedgerEntryType::OrderCredit->value,
             'payment_method' => 'card',
             'gross_amount' => 2000.0000,
-            'commission_amount' => 100.0000,
-            'net_merchant_amount' => 1900.0000,
-            'running_balance_net' => 1900.0000,
+            'commission_amount' => 200.0000,
+            'net_merchant_amount' => 1800.0000,
+            'running_balance_net' => 1800.0000,
         ]);
 
         // Customer files a refund request for 2000
@@ -238,7 +259,7 @@ class OrderDeliveryOtpAndCommissionTest extends TestCase
 
     public function test_commission_excludes_shipping_fee_and_respects_store_override(): void
     {
-        [$owner, $customer, $merchant, $store, $suborder] = $this->setupMerchantWithOrder('cash_on_delivery', 1000.00);
+        [$owner, $customer, $merchant, $store, $suborder] = $this->setupMerchantWithOrder('cash_in_store', 1000.00, 'store_pickup');
         $suborder->update([
             'subtotal' => 1000.00,
             'shipping_fee' => 50.00,
@@ -253,7 +274,7 @@ class OrderDeliveryOtpAndCommissionTest extends TestCase
         ]);
 
         $service = app(OrderFulfillmentService::class);
-        $service->transitionStatus($suborder->fresh(), 'out_for_delivery', $owner);
+        $service->transitionStatus($suborder->fresh(), 'ready_for_pickup', $owner);
         $otp = $suborder->fresh()->delivery_otp;
 
         $service->verifyDeliveryOtpAndComplete($suborder->fresh(), $otp, $owner);

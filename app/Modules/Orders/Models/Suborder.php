@@ -3,6 +3,7 @@
 namespace App\Modules\Orders\Models;
 
 use App\Models\User;
+use App\Modules\Delivery\Models\DeliveryAssignment;
 use App\Modules\Delivery\Models\DeliveryPriceEstimate;
 use App\Modules\Delivery\Models\Driver;
 use App\Modules\Merchants\Models\Merchant;
@@ -101,6 +102,11 @@ class Suborder extends Model
     public function driver(): BelongsTo
     {
         return $this->belongsTo(Driver::class);
+    }
+
+    public function deliveryAssignments(): HasMany
+    {
+        return $this->hasMany(DeliveryAssignment::class)->latest('id');
     }
 
     public function items(): HasMany
@@ -211,7 +217,11 @@ class Suborder extends Model
 
     public function isHandoverOtpWindowActive(): bool
     {
-        return in_array($this->status, ['ready_for_pickup', 'handed_to_courier', 'out_for_delivery'], true)
+        if ($this->fulfillment_type !== 'store_pickup') {
+            return false;
+        }
+
+        return $this->status === 'ready_for_pickup'
             && $this->delivery_otp_verified_at === null
             && $this->hasDeliveryOtp();
     }

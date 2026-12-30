@@ -140,19 +140,21 @@ class AdminSettingsAndDeliveryTest extends TestCase
             'customer_contribution' => 23,
             'driver_compensation' => 25,
             'cash_collected' => 523,
-            'cash_handed_over' => 523,
+            'cash_handed_over' => 0,
             'reconciliation_status' => 'pending',
+            'handoff_status' => 'outstanding',
         ]);
 
-        $rec = app(DriverReconciliationService::class)->reconcileDriver(
-            $driver,
-            $this->admin,
-            Carbon::today()->subDay(),
-            Carbon::today()->addDay(),
-            'Verified cash handover'
+        $rec = app(DriverReconciliationService::class)->confirmCashHandoff(
+            driver: $driver,
+            admin: $this->admin,
+            periodStart: Carbon::today()->subDay(),
+            periodEnd: Carbon::today()->addDay(),
+            notes: 'Verified cash handover',
         );
 
         $this->assertSame('25.0000', $rec->net_balance);
-        $this->assertSame('reconciled', $tx->fresh()->reconciliation_status);
+        $this->assertSame('settled', $tx->fresh()->handoff_status);
+        $this->assertSame('pending', $tx->fresh()->reconciliation_status);
     }
 }

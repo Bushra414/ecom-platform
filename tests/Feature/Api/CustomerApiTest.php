@@ -152,13 +152,13 @@ class CustomerApiTest extends TestCase
         ])->assertOk()
             ->assertJsonPath('data.item_count', 1);
 
-        // 3. Checkout Quote & Place Order
+        // 3. Checkout Quote & Place Order (subtotal 2200 >= 2000 free shipping threshold; COD fee 12 EGP)
         $this->postJson(route('api.v1.customer.checkout.quote'), [
             'address_id' => $addressId,
             'fulfillments' => [$store->public_id => 'courier_delivery'],
         ])->assertOk()
             ->assertJsonPath('data.subtotal', 2200)
-            ->assertJsonPath('data.shipping_fee', 50);
+            ->assertJsonPath('data.shipping_fee', 0);
 
         $orderRes = $this->postJson(route('api.v1.customer.checkout.store'), [
             'address_id' => $addressId,
@@ -168,7 +168,7 @@ class CustomerApiTest extends TestCase
 
         $orderPublicId = $orderRes->json('data.id');
         $suborderPublicId = $orderRes->json('data.suborders.0.id');
-        $this->assertEquals(2250, $orderRes->json('data.total_amount'));
+        $this->assertEquals(2212, $orderRes->json('data.total_amount'));
 
         // 4. Orders Show & Suborder Cancel
         $this->getJson(route('api.v1.customer.orders.show', $orderPublicId))

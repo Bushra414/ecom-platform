@@ -118,6 +118,74 @@
             </div>
         @endif
     </div>
+
+    <!-- Vehicle Documents & Photo Preview -->
+    <div class="p-6 rounded-2xl bg-[#132238] border border-[#1e3557] space-y-4">
+        <h2 class="text-sm font-bold text-white border-b border-[#1e3557] pb-3 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+            {{ app()->getLocale() === 'ar' ? 'مستندات وصور المركبة' : 'Vehicle Documents & Photos' }}
+        </h2>
+
+        @php
+            $lp = app()->getLocale() === 'ar' ? 'ar.' : '';
+            $vehicleDocs = [
+                [
+                    'type' => 'vehicle_photo',
+                    'key' => $vehicle->vehicle_photo_key,
+                    'label' => app()->getLocale() === 'ar' ? 'صورة المركبة' : 'Vehicle Photo',
+                ],
+                [
+                    'type' => 'registration_doc',
+                    'key' => $vehicle->registration_doc_key,
+                    'label' => app()->getLocale() === 'ar' ? 'رخصة تسيير المركبة' : 'Registration Document',
+                ],
+                [
+                    'type' => 'insurance_doc',
+                    'key' => $vehicle->insurance_doc_key,
+                    'label' => app()->getLocale() === 'ar' ? 'وثيقة التأمين' : 'Insurance Document',
+                ],
+            ];
+        @endphp
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+            @foreach($vehicleDocs as $doc)
+                @php
+                    $hasDoc = ! empty($doc['key']);
+                    $isPdf = $hasDoc && str_ends_with(strtolower($doc['key']), '.pdf');
+                    $docUrl = $hasDoc ? route($lp.'admin.driver-vehicles.documents.preview', [$vehicle, 'documentType' => $doc['type']]) : null;
+                @endphp
+                <div class="p-3 rounded-xl bg-[#0a1424] border border-[#1e3557] flex flex-col gap-3">
+                    <div class="flex items-center justify-between">
+                        <span class="font-semibold text-white">{{ $doc['label'] }}</span>
+                        <span class="text-[11px] font-bold {{ $hasDoc ? 'text-emerald-400' : 'text-[#5D7290]' }}">
+                            {{ $hasDoc ? (app()->getLocale() === 'ar' ? 'مرفوع' : 'Uploaded') : (app()->getLocale() === 'ar' ? 'غير مرفوع' : 'Missing') }}
+                        </span>
+                    </div>
+
+                    @if($hasDoc && ! $isPdf)
+                        <button type="button"
+                                onclick="openDriverDocPreview('{{ $docUrl }}', '{{ e($doc['label']) }}', false)"
+                                class="h-40 w-full rounded-lg overflow-hidden border border-[#1e3557] hover:border-[#E89725] transition">
+                            <img src="{{ $docUrl }}" alt="{{ $doc['label'] }}" class="w-full h-full object-cover">
+                        </button>
+                    @elseif($hasDoc && $isPdf)
+                        <button type="button"
+                                onclick="openDriverDocPreview('{{ $docUrl }}', '{{ e($doc['label']) }}', true)"
+                                class="h-40 w-full rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-400 font-mono text-sm font-bold flex flex-col items-center justify-center gap-1 hover:border-[#E89725] transition">
+                            <span>PDF</span>
+                            <span class="text-[11px] font-sans">{{ app()->getLocale() === 'ar' ? 'اضغط للمعاينة' : 'Click to preview' }}</span>
+                        </button>
+                    @else
+                        <div class="h-40 w-full rounded-lg bg-[#132238] border border-dashed border-[#1e3557] text-[#5D7290] flex items-center justify-center">
+                            {{ app()->getLocale() === 'ar' ? 'لا يوجد ملف' : 'No file uploaded' }}
+                        </div>
+                    @endif
+                </div>
+            @endforeach
+        </div>
+    </div>
 </div>
+
+@include('admin.drivers.partials.document-preview-modal')
 @endsection
 

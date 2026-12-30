@@ -66,6 +66,53 @@ class _SettlementDetailBody extends StatelessWidget {
     return ListView(
       padding: EdgeInsets.all(tokens.space16),
       children: [
+        if (batch.handoutCode != null &&
+            batch.handoutCode!.isNotEmpty &&
+            batch.status == 'approved') ...[
+          Container(
+            padding: EdgeInsets.all(tokens.space16),
+            decoration: BoxDecoration(
+              color: AppColors.accent.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(tokens.radiusLg),
+              border: Border.all(
+                color: AppColors.accent.withValues(alpha: 0.45),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  isAr
+                      ? 'رمز استلام التسوية النقدية'
+                      : 'Cash Handout Code Ready',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.accent,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                SelectableText(
+                  batch.handoutCode!,
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 1.5,
+                    color: tokens.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  isAr
+                      ? 'أظهر هذا الرمز لمسؤول شعبياتي عند استلام مستحقاتك.'
+                      : 'Show this code to the Shaabyati admin when receiving your payout.',
+                  style: TextStyle(fontSize: 12, color: tokens.textSecondary),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(height: tokens.space12),
+        ],
         Container(
           padding: EdgeInsets.all(tokens.space16),
           decoration: BoxDecoration(

@@ -53,14 +53,6 @@
         </a>
     </div>
 
-    <!-- Flash Messages -->
-    @if(session('success'))
-        <div class="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs flex items-center gap-2.5">
-            <span class="material-symbols-outlined text-base shrink-0">check_circle</span>
-            <span>{{ session('success') }}</span>
-        </div>
-    @endif
-
     @if(session('error'))
         <div class="p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs flex items-center gap-2.5">
             <span class="material-symbols-outlined text-base shrink-0">error</span>

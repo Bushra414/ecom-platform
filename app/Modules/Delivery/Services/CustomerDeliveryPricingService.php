@@ -161,18 +161,30 @@ class CustomerDeliveryPricingService
 
         $storeDistances = [];
         $totalDistanceKm = 0.0;
+        $prevLat = null;
+        $prevLng = null;
 
+        // Sequential route distance: pickup_1 -> pickup_2 -> ... -> pickup_n -> customer
         foreach ($pickupLocations as $index => $loc) {
             $lat = (float) ($loc['lat'] ?? 0);
             $lng = (float) ($loc['lng'] ?? 0);
-            $distKm = $this->distanceCalculator->calculateDistanceKm($lat, $lng, $customerLat, $customerLng);
-            $totalDistanceKm += $distKm;
+            $legKm = ($prevLat !== null && $prevLng !== null)
+                ? $this->distanceCalculator->calculateDistanceKm($prevLat, $prevLng, $lat, $lng)
+                : 0.0;
+            $directKm = $this->distanceCalculator->calculateDistanceKm($lat, $lng, $customerLat, $customerLng);
+            $totalDistanceKm += $legKm;
+            $prevLat = $lat;
+            $prevLng = $lng;
             $storeDistances[] = [
                 'label' => $loc['label'] ?? ('Store #'.($index + 1)),
                 'lat' => $lat,
                 'lng' => $lng,
-                'distance_km' => round($distKm, 3),
+                'distance_km' => round($directKm, 3),
             ];
+        }
+
+        if ($prevLat !== null && $prevLng !== null) {
+            $totalDistanceKm += $this->distanceCalculator->calculateDistanceKm($prevLat, $prevLng, $customerLat, $customerLng);
         }
 
         $totalDistanceKm = round($totalDistanceKm, 3);

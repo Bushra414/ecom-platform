@@ -3,19 +3,25 @@
 namespace App\Modules\Orders\Services;
 
 use App\Models\User;
+use App\Modules\Delivery\Models\DeliveryAssignmentStop;
+use App\Modules\Delivery\Services\DriverDispatchService;
 use App\Modules\Listings\Models\InventoryMovement;
 use App\Modules\Listings\Models\Listing;
 use App\Modules\Merchants\Models\Merchant;
 use App\Modules\Negotiations\Services\NegotiationService;
 use App\Modules\Orders\Enums\LedgerEntryType;
+use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Enums\WeightRange;
 use App\Modules\Orders\Models\MerchantFinancialLedger;
+use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\PlatformCommissionConfig;
 use App\Modules\Orders\Models\RefundRequest;
 use App\Modules\Orders\Models\Suborder;
 use App\Modules\Orders\Models\SuborderStatusHistory;
 use App\Notifications\RefundStatusUpdated;
 use App\Notifications\SuborderStatusUpdated;
+use App\Services\Finance\LedgerService;
+use App\Services\Finance\Money;
 use App\Services\Settings\PlatformSettingsService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -45,12 +51,6 @@ class OrderFulfillmentService
             if (in_array($oldStatus, ['cancelled', 'rejected', 'refunded', 'delivered', 'completed'], true)) {
                 throw ValidationException::withMessages([
                     'status' => ["Cannot transition suborder from terminal status '{$oldStatus}' to '{$newStatus}'."],
-                ]);
-            }
-
-            if ($newStatus === 'ready_for_pickup' && $suborder->fulfillment_type !== 'store_pickup') {
-                throw ValidationException::withMessages([
-                    'status' => ['Ready for pickup is only valid for store pickup shipments.'],
                 ]);
             }
 
@@ -84,11 +84,18 @@ class OrderFulfillmentService
                 ]);
             }
 
-            // Disallow jumping directly to 'delivered' or 'completed' without OTP verification
-            if (in_array($newStatus, ['delivered', 'completed'], true) && empty($suborder->delivery_otp_verified_at)) {
-                throw ValidationException::withMessages([
-                    'otp' => ['Cannot mark as delivered without valid customer delivery OTP verification.'],
-                ]);
+            // Disallow jumping directly to 'delivered' or 'completed' without valid verification for the fulfillment type
+            if (in_array($newStatus, ['delivered', 'completed'], true)) {
+                $isVerified = $suborder->fulfillment_type === 'store_pickup'
+                    ? ! empty($suborder->delivery_otp_verified_at)
+                    : ! empty($suborder->order?->delivery_otp_verified_at)
+                        || ($suborder->order === null && ! empty($suborder->delivery_otp_verified_at));
+
+                if (! $isVerified) {
+                    throw ValidationException::withMessages([
+                        'otp' => ['Cannot mark as delivered without valid customer delivery OTP verification.'],
+                    ]);
+                }
             }
 
             // Apply merchant-selected parcel weight bracket on confirmation when provided
@@ -116,8 +123,8 @@ class OrderFulfillmentService
                 ];
             }
 
-            // If transitioning to out_for_delivery / ready_for_pickup, generate delivery OTP if not already generated
-            if (in_array($newStatus, ['out_for_delivery', 'handed_to_courier', 'ready_for_pickup'], true) && ! $suborder->hasDeliveryOtp()) {
+            // Store pickup orders verify handover per suborder; courier orders use the single parent Order delivery OTP.
+            if ($suborder->fulfillment_type === 'store_pickup' && $newStatus === 'ready_for_pickup' && ! $suborder->hasDeliveryOtp()) {
                 $suborder->generateDeliveryOtp();
             }
 
@@ -176,15 +183,43 @@ class OrderFulfillmentService
                 $this->recordPlatformCommission($suborder);
             }
 
-            $suborder->order?->recalculateStatusFromSuborders();
+            // Cancel any pending delivery stop for this suborder
+            if ($newStatus === 'cancelled') {
+                DeliveryAssignmentStop::query()
+                    ->where('suborder_id', $suborder->id)
+                    ->where('status', 'pending')
+                    ->update(['status' => 'cancelled']);
+            }
+
+            // Lock parent Order before recalculating status to serialize concurrent merchant updates
+            $lockedOrder = Order::query()->whereKey($suborder->order_id)->lockForUpdate()->first();
+            $oldOrderStatus = $lockedOrder?->status instanceof OrderStatus
+                ? $lockedOrder->status->value
+                : (string) ($lockedOrder?->status ?? '');
+
+            $lockedOrder?->recalculateStatusFromSuborders();
+            $lockedOrder?->refresh();
+
+            $newOrderStatus = $lockedOrder?->status instanceof OrderStatus
+                ? $lockedOrder->status->value
+                : (string) ($lockedOrder?->status ?? '');
+
+            $becameReadyForDriver = $lockedOrder !== null
+                && $oldOrderStatus !== OrderStatus::ReadyForPickup->value
+                && $newOrderStatus === OrderStatus::ReadyForPickup->value;
 
             $freshSuborder = $suborder->fresh(['statusHistory', 'financialLedgers', 'store', 'order']);
 
-            DB::afterCommit(function () use ($suborder, $oldStatus, $newStatus): void {
+            DB::afterCommit(function () use ($suborder, $oldStatus, $newStatus, $lockedOrder, $becameReadyForDriver): void {
                 $notifiableSuborder = $suborder->fresh(['order.customer', 'store']);
                 $customer = $notifiableSuborder?->order?->customer;
                 if ($notifiableSuborder !== null && $customer !== null) {
                     $customer->notify(new SuborderStatusUpdated($notifiableSuborder, $oldStatus, $newStatus));
+                }
+
+                // Dispatch ONE unified parent-order assignment ONLY when ALL active courier suborders are ready.
+                if ($becameReadyForDriver && $lockedOrder !== null) {
+                    app(DriverDispatchService::class)->dispatchParentOrder($lockedOrder->fresh());
                 }
             });
 
@@ -200,9 +235,16 @@ class OrderFulfillmentService
         string $otp,
         User $actor,
         ?string $notes = null,
-        ?string $ipAddress = null
+        ?string $ipAddress = null,
+        string $actorType = 'merchant'
     ): Suborder {
         $suborder->refresh();
+
+        if ($actorType === 'merchant' && $suborder->fulfillment_type !== 'store_pickup') {
+            throw ValidationException::withMessages([
+                'fulfillment_type' => ['Only store pickup orders can be verified by the merchant.'],
+            ]);
+        }
 
         if (! $suborder->verifyDeliveryOtp($otp)) {
             throw ValidationException::withMessages([
@@ -214,7 +256,7 @@ class OrderFulfillmentService
             $suborder,
             'delivered',
             $actor,
-            'merchant',
+            $actorType,
             $notes ?? 'Customer delivery OTP verified successfully at physical handover.',
             $ipAddress
         );
@@ -246,15 +288,19 @@ class OrderFulfillmentService
         $commissionAmount = round($gross * ($rate / 100), 4);
         $netMerchant = round($gross - $commissionAmount, 4);
 
-        $paymentMethod = $suborder->order?->payment_method ?? 'cash_on_delivery';
+        $rawPaymentMethod = $suborder->order?->payment_method;
+        $paymentMethod = $rawPaymentMethod instanceof \BackedEnum
+            ? (string) $rawPaymentMethod->value
+            : (string) ($rawPaymentMethod ?? 'cash_on_delivery');
 
         // Retrieve last running balances for merchant
         $lastLedger = MerchantFinancialLedger::where('merchant_id', $suborder->merchant_id)->latest('id')->first();
         $currentRunningNet = $lastLedger ? (float) $lastLedger->running_balance_net : 0.0;
         $currentRunningCodDebt = $lastLedger ? (float) $lastLedger->running_balance_cod_debt : 0.0;
 
-        if ($paymentMethod === 'cash_on_delivery' || $paymentMethod === 'cash_in_store') {
-            // For COD: Merchant collects full cash directly. Platform commission is an outstanding debt owed to platform.
+        // Only cash_in_store (store pickup paid at counter) is collected directly by the merchant.
+        // Courier COD is collected by the driver and handed to Shaabyati admin, so platform owes merchant net.
+        if ($paymentMethod === 'cash_in_store') {
             $newRunningCodDebt = $currentRunningCodDebt + $commissionAmount;
 
             MerchantFinancialLedger::create([
@@ -269,12 +315,11 @@ class OrderFulfillmentService
                 'net_merchant_amount' => $netMerchant,
                 'running_balance_net' => $currentRunningNet,
                 'running_balance_cod_debt' => $newRunningCodDebt,
-                'description_ar' => "عمولة المنصة مستحقة ({$rate}%) عن طلب دفع عند الاستلام رقم {$suborder->suborder_number}",
-                'description_en' => "Platform commission obligation ({$rate}%) for COD order {$suborder->suborder_number}",
+                'description_ar' => "عمولة المنصة مستحقة ({$rate}%) عن طلب استلام من الفرع رقم {$suborder->suborder_number}",
+                'description_en' => "Platform commission obligation ({$rate}%) for store-pickup order {$suborder->suborder_number}",
                 'reference_id' => $suborder->suborder_number,
             ]);
         } else {
-            // Online Payment: Platform collected customer payment. Merchant is credited with net earnings.
             $newRunningNet = $currentRunningNet + $netMerchant;
 
             MerchantFinancialLedger::create([
@@ -289,8 +334,8 @@ class OrderFulfillmentService
                 'net_merchant_amount' => $netMerchant,
                 'running_balance_net' => $newRunningNet,
                 'running_balance_cod_debt' => $currentRunningCodDebt,
-                'description_ar' => "استحقاق مبيعات إلكترونية صافي بعد خصم عمولة المنصة ({$rate}%) عن طلب رقم {$suborder->suborder_number}",
-                'description_en' => "Net online payout credit after platform commission ({$rate}%) for order {$suborder->suborder_number}",
+                'description_ar' => "استحقاق مبيعات صافي بعد خصم عمولة المنصة ({$rate}%) عن طلب رقم {$suborder->suborder_number}",
+                'description_en' => "Net merchant payout credit after platform commission ({$rate}%) for order {$suborder->suborder_number}",
                 'reference_id' => $suborder->suborder_number,
             ]);
         }
@@ -581,10 +626,13 @@ class OrderFulfillmentService
         $commissionReversed = round($commissionableBase * ($rate / 100), 4);
         $netReversed = round($commissionableBase - $commissionReversed, 4);
 
-        $paymentMethod = $suborder->order?->payment_method ?? 'cash_on_delivery';
+        $rawPaymentMethod = $suborder->order?->payment_method;
+        $paymentMethod = $rawPaymentMethod instanceof \BackedEnum
+            ? (string) $rawPaymentMethod->value
+            : (string) ($rawPaymentMethod ?? 'cash_on_delivery');
 
-        if (in_array($paymentMethod, ['cash_on_delivery', 'cash_in_store'], true)) {
-            // Reversing cash collection order: reduce merchant's cash commission debt to platform.
+        if ($paymentMethod === 'cash_in_store') {
+            // Reversing store-pickup order: reduce merchant's cash commission debt to platform.
             $newRunningCodDebt = max(0, $currentRunningCodDebt - $commissionReversed);
 
             MerchantFinancialLedger::create([
@@ -605,7 +653,7 @@ class OrderFulfillmentService
                 'reference_id' => $refundRequest->public_id,
             ]);
         } else {
-            // Reversing Online payment: Deduct net payable from merchant balance
+            // Reversing courier COD or online payment: deduct net payable from merchant balance & double-entry ledger.
             $newRunningNet = $currentRunningNet - $netReversed;
 
             MerchantFinancialLedger::create([
@@ -625,6 +673,47 @@ class OrderFulfillmentService
                 'description_en' => "Refund debit from merchant balance for order {$suborder->suborder_number}",
                 'reference_id' => $refundRequest->public_id,
             ]);
+
+            $commPiasters = Money::toPiasters($commissionReversed);
+            $netPiasters = Money::toPiasters($netReversed);
+            $basePiasters = $commPiasters + $netPiasters;
+
+            if ($basePiasters > 0) {
+                $lines = [];
+                if ($netPiasters > 0) {
+                    $lines[] = [
+                        'account' => LedgerService::ACC_MERCHANT_PAYABLE,
+                        'direction' => 'debit',
+                        'amount_piasters' => $netPiasters,
+                    ];
+                }
+                if ($commPiasters > 0) {
+                    $lines[] = [
+                        'account' => LedgerService::ACC_COMMISSION_REVENUE,
+                        'direction' => 'debit',
+                        'amount_piasters' => $commPiasters,
+                    ];
+                }
+                $lines[] = [
+                    'account' => LedgerService::ACC_REFUND_LIABILITY,
+                    'direction' => 'credit',
+                    'amount_piasters' => $basePiasters,
+                ];
+
+                app(LedgerService::class)->post(
+                    eventType: 'refund_approved',
+                    lines: $lines,
+                    sourceType: RefundRequest::class,
+                    sourceId: $refundRequest->id,
+                    actor: null,
+                    idempotencyKey: "refund_approved:{$refundRequest->id}",
+                    metadata: [
+                        'order_id' => $suborder->order_id,
+                        'suborder_id' => $suborder->id,
+                        'merchant_id' => $suborder->merchant_id,
+                    ],
+                );
+            }
         }
     }
 }

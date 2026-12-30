@@ -104,11 +104,40 @@ class _VehicleRegistrationScreenState
           ),
         ),
         data: (types) {
+          if (types.isEmpty) {
+            return Center(
+              child: Padding(
+                padding: EdgeInsets.all(tokens.space24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      isAr
+                          ? 'لا توجد أنواع مركبات متاحة حالياً'
+                          : 'No vehicle types available right now',
+                      textAlign: TextAlign.center,
+                    ),
+                    SizedBox(height: tokens.space12),
+                    OutlinedButton(
+                      onPressed: () => ref.invalidate(vehicleTypesProvider),
+                      child: Text(strings.retry),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }
+
+          final selectedId = types.any((t) => t.id == _selectedTypeId)
+              ? _selectedTypeId
+              : null;
+
           return ListView(
             padding: EdgeInsets.all(tokens.space16),
             children: [
               DropdownButtonFormField<int>(
-                initialValue: _selectedTypeId,
+                initialValue: selectedId,
+                isExpanded: true,
                 decoration: InputDecoration(
                   labelText: strings.vehicleTypeLabel,
                   border: const OutlineInputBorder(),
@@ -119,6 +148,7 @@ class _VehicleRegistrationScreenState
                         value: t.id,
                         child: Text(
                           '${t.localizedName(isAr)} (${t.maxWeightKg.toStringAsFixed(0)} kg)',
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     )

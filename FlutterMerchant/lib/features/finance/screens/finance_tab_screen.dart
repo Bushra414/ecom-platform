@@ -432,10 +432,12 @@ class _SettlementsSection extends ConsumerWidget {
           child: Row(
             children: [
               ('all', strings.isAr ? 'الكل' : 'All'),
-              ('pending', strings.isAr ? 'قيد المراجعة' : 'Pending'),
+              ('under_review', strings.isAr ? 'قيد المراجعة' : 'Review'),
               ('approved', strings.isAr ? 'معتمد' : 'Approved'),
-              ('paid', strings.isAr ? 'مصروف' : 'Paid'),
-              ('rejected', strings.isAr ? 'مرفوض' : 'Rejected'),
+              ('processing', strings.isAr ? 'قيد الصرف' : 'Processing'),
+              ('paid', strings.isAr ? 'تم الصرف' : 'Paid'),
+              ('held', strings.isAr ? 'معلّق' : 'Held'),
+              ('failed', strings.isAr ? 'فشل الصرف' : 'Failed'),
             ].map((item) {
               return Padding(
                 padding: EdgeInsetsDirectional.only(end: tokens.space8),
@@ -784,7 +786,7 @@ class _LedgerEntryCard extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                '${isAr ? 'الرصيد' : 'Bal'}: ${entry.runningBalanceNet.toStringAsFixed(0)}',
+                '${isAr ? 'الرصيد' : 'Bal'}: ${entry.runningBalanceNet.toStringAsFixed(2)}',
                 style: TextStyle(fontSize: 11, color: tokens.textMuted),
               ),
             ],
@@ -804,12 +806,27 @@ class _SettlementStatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (Color color, String label) = switch (status) {
+      'draft' => (AppColors.info, isAr ? 'مسودة' : 'Draft'),
+      'under_review' || 'pending' => (
+          AppColors.warning,
+          isAr ? 'قيد المراجعة' : 'Under Review'
+        ),
       'approved' => (AppColors.info, isAr ? 'معتمد' : 'Approved'),
+      'processing' => (AppColors.accent, isAr ? 'قيد الصرف' : 'Processing'),
+      'partially_paid' => (
+          AppColors.warning,
+          isAr ? 'مدفوع جزئياً' : 'Partial'
+        ),
       'paid' || 'reconciled' => (
           AppColors.success,
           isAr ? 'تم الصرف' : 'Paid'
         ),
-      'rejected' => (AppColors.error, isAr ? 'مرفوض' : 'Rejected'),
+      'held' => (AppColors.warning, isAr ? 'معلّق' : 'Held'),
+      'failed' || 'rejected' => (
+          AppColors.error,
+          isAr ? 'فشل الصرف' : 'Failed'
+        ),
+      'cancelled' => (AppColors.error, isAr ? 'ملغي' : 'Cancelled'),
       _ => (AppColors.warning, isAr ? 'قيد المراجعة' : 'Pending'),
     };
     return Container(

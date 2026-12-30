@@ -203,12 +203,12 @@
         beacon.style.justifyContent = 'center';
         beacon.style.marginTop = '2px';
 
-        const dot = document.createElement('div');
-        dot.style.width = '8px';
-        dot.style.height = '8px';
-        dot.style.borderRadius = '50%';
-        dot.style.backgroundColor = '#091426';
-        beacon.appendChild(dot);
+        const innerDot = document.createElement('div');
+        innerDot.style.width = '8px';
+        innerDot.style.height = '8px';
+        innerDot.style.borderRadius = '50%';
+        innerDot.style.backgroundColor = '#091426';
+        beacon.appendChild(innerDot);
         container.appendChild(beacon);
 
         return container;
@@ -502,9 +502,9 @@
                 return;
             }
 
-            // Reverse Geocode coordinates to address
+            // Reverse Geocode coordinates to address (Google first, Nominatim fallback if Google fails)
             this.geocoder.geocode({ location: { lat: this.currentLat, lng: this.currentLng } }, (results, status) => {
-                if (status === 'OK' && results && results[0]) {
+                if (status === 'OK' && results && results[0] && results[0].formatted_address) {
                     const best = results[0];
                     const components = parseAddressComponents(best.address_components);
                     const formatted = best.formatted_address;
@@ -519,12 +519,39 @@
                     }
 
                     this.updateFormFields(this.currentLat, this.currentLng, formatted, components, district, plusCode);
-                } else {
-                    console.warn('[GoogleMapPicker] Reverse geocoding status:', status);
-                    const fallbackPlusCode = encodeOpenLocationCode(this.currentLat, this.currentLng);
-                    this.updateFormFields(this.currentLat, this.currentLng, '', {}, '', fallbackPlusCode);
+                    return;
                 }
+
+                console.warn('[GoogleMapPicker] Google reverse geocoding status:', status, '— trying fallback.');
+                const fallbackPlusCode = encodeOpenLocationCode(this.currentLat, this.currentLng);
+                this.reverseGeocodeFallback(this.currentLat, this.currentLng, fallbackPlusCode);
             });
+        }
+
+        async reverseGeocodeFallback(lat, lng, plusCode) {
+            try {
+                const lang = this.options.locale === 'ar' ? 'ar' : 'en';
+                const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&accept-language=${lang}`;
+                const res = await fetch(url, { headers: { Accept: 'application/json' } });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+                const addr = data.address || {};
+                const components = {
+                    streetNumber: addr.house_number || '',
+                    route: addr.road || addr.pedestrian || '',
+                    sublocality: addr.neighbourhood || addr.suburb || addr.quarter || addr.city_district || '',
+                    locality: addr.city || addr.town || addr.village || addr.municipality || '',
+                    governorate: addr.state || addr.region || '',
+                    country: addr.country || '',
+                    postalCode: addr.postcode || '',
+                };
+                const formatted = data.display_name || '';
+                const district = components.sublocality || components.locality || components.route || '';
+                this.updateFormFields(lat, lng, formatted, components, district, plusCode);
+            } catch (err) {
+                console.warn('[GoogleMapPicker] Fallback reverse geocoding failed:', err);
+                this.updateFormFields(lat, lng, '', {}, '', plusCode);
+            }
         }
 
         updateFormFields(lat, lng, formattedAddress, components, districtName, plusCode) {

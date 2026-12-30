@@ -260,4 +260,50 @@ class DriverManagementTest extends TestCase
         $vehicle->refresh();
         $this->assertEquals(VehicleVerificationStatus::Rejected, $vehicle->verification_status);
     }
+
+    public function test_verify_driver_approves_vehicle_in_one_action_and_blocks_second_vehicle(): void
+    {
+        $driver = Driver::create([
+            'name_ar' => 'خالد منصور',
+            'national_id' => '29701011234561',
+            'phone' => '01088887777',
+            'license_number' => 'DL-888777',
+            'verification_status' => DriverVerificationStatus::Pending,
+            'account_status' => DriverAccountStatus::Active,
+            'availability_status' => 'offline',
+        ]);
+
+        $vehicle = DriverVehicle::create([
+            'driver_id' => $driver->id,
+            'vehicle_type_id' => $this->vehicleType->id,
+            'plate_number' => 'ق ل م 1122',
+            'make' => 'Honda',
+            'model' => 'CG150',
+            'verification_status' => VehicleVerificationStatus::Pending,
+        ]);
+
+        // Unified verify action approves both driver and vehicle and sets driver online
+        $this->actingAs($this->admin)
+            ->post(route('admin.drivers.verify', $driver))
+            ->assertRedirect();
+
+        $driver->refresh();
+        $vehicle->refresh();
+        $this->assertEquals(DriverVerificationStatus::Verified, $driver->verification_status);
+        $this->assertEquals(VehicleVerificationStatus::Verified, $vehicle->verification_status);
+        $this->assertEquals($vehicle->id, $driver->active_vehicle_id);
+        $this->assertEquals('online', $driver->availability_status);
+
+        // Adding a second vehicle via Admin is blocked
+        $this->actingAs($this->admin)
+            ->post(route('admin.drivers.vehicles.store', $driver), [
+                'vehicle_type_id' => $this->vehicleType->id,
+                'plate_number' => 'س ص ط 9999',
+                'make' => 'Yamaha',
+                'model' => 'YBR',
+            ])
+            ->assertSessionHasErrors('vehicle');
+
+        $this->assertCount(1, $driver->fresh()->vehicles);
+    }
 }

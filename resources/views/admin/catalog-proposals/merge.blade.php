@@ -11,9 +11,6 @@
         <p class="text-xs text-[#8B9EB7]">Safely reassigns variants and merchant listings to the primary product while preserving historical order snapshots.</p>
     </div>
 
-    @if(session('success'))
-        <div class="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs">{{ session('success') }}</div>
-    @endif
     @if($errors->any())
         <div class="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs">{{ $errors->first() }}</div>
     @endif

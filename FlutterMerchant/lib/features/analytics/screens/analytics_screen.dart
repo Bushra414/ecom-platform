@@ -7,6 +7,7 @@ import '../../../core/localization/app_strings.dart';
 import '../../../core/localization/locale_provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/shaabyati_tokens.dart';
+import '../../finance/providers/finance_provider.dart';
 import '../models/analytics_models.dart';
 import '../providers/analytics_provider.dart';
 
@@ -20,6 +21,7 @@ class AnalyticsScreen extends ConsumerWidget {
     final tokens = context.tokens;
     final period = ref.watch(analyticsPeriodProvider);
     final asyncData = ref.watch(merchantAnalyticsProvider);
+    final financeOverview = ref.watch(financeOverviewProvider).valueOrNull;
 
     final periods = [
       ('today', isAr ? 'اليوم' : 'Today'),
@@ -63,10 +65,21 @@ class AnalyticsScreen extends ConsumerWidget {
                   children: [
                     const SizedBox(height: 60),
                     Center(
-                      child: OutlinedButton(
-                        onPressed: () =>
-                            ref.invalidate(merchantAnalyticsProvider),
-                        child: Text(isAr ? 'إعادة المحاولة' : 'Retry'),
+                      child: Column(
+                        children: [
+                          Text(
+                            isAr
+                                ? 'تعذر تحميل تقارير المبيعات'
+                                : 'Failed to load sales report',
+                            style: TextStyle(color: tokens.textSecondary),
+                          ),
+                          const SizedBox(height: 12),
+                          OutlinedButton(
+                            onPressed: () =>
+                                ref.invalidate(merchantAnalyticsProvider),
+                            child: Text(isAr ? 'إعادة المحاولة' : 'Retry'),
+                          ),
+                        ],
                       ),
                     ),
                   ],
@@ -79,6 +92,43 @@ class AnalyticsScreen extends ConsumerWidget {
                     padding: EdgeInsets.all(tokens.space16),
                     children: [
                       _KpiGrid(data: data, strings: strings),
+                      if (financeOverview != null) ...[
+                        SizedBox(height: tokens.space16),
+                        _SectionCard(
+                          title: isAr
+                              ? 'تقرير عمولة المنصة'
+                              : 'Platform Commission Report',
+                          child: Column(
+                            children: [
+                              _KeyValueRow(
+                                label: strings.grossSalesLabel,
+                                value:
+                                    '${financeOverview.grossSales.toStringAsFixed(2)} ${financeOverview.currency}',
+                              ),
+                              _KeyValueRow(
+                                label: strings.platformCommissionLabel,
+                                value:
+                                    '-${financeOverview.platformCommission.toStringAsFixed(2)} ${financeOverview.currency}',
+                                valueColor: AppColors.error,
+                              ),
+                              _KeyValueRow(
+                                label: isAr
+                                    ? 'نسبة العمولة الفعلية'
+                                    : 'Effective Commission Rate',
+                                value: financeOverview.grossSales > 0
+                                    ? '${((financeOverview.platformCommission / financeOverview.grossSales) * 100).toStringAsFixed(1)}%'
+                                    : '0.0%',
+                              ),
+                              _KeyValueRow(
+                                label: strings.netEarningsLabel,
+                                value:
+                                    '${financeOverview.netEarnings.toStringAsFixed(2)} ${financeOverview.currency}',
+                                valueColor: AppColors.success,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                       if (data.salesSeries.isNotEmpty) ...[
                         SizedBox(height: tokens.space16),
                         _SalesSeriesCard(
@@ -98,7 +148,7 @@ class AnalyticsScreen extends ConsumerWidget {
                                     label:
                                         '${p.localizedName(isAr)} (${p.unitsSold})',
                                     value:
-                                        '${p.revenue.toStringAsFixed(0)} ${data.currency}',
+                                        '${p.revenue.toStringAsFixed(2)} ${data.currency}',
                                   ),
                                 )
                                 .toList(),
@@ -116,7 +166,7 @@ class AnalyticsScreen extends ConsumerWidget {
                                     label:
                                         '${s.localizedName(isAr)} (${s.orders})',
                                     value:
-                                        '${s.sales.toStringAsFixed(0)} ${data.currency}',
+                                        '${s.sales.toStringAsFixed(2)} ${data.currency}',
                                   ),
                                 )
                                 .toList(),
@@ -134,7 +184,7 @@ class AnalyticsScreen extends ConsumerWidget {
                                     label:
                                         '${c.localizedName(isAr)} (${c.unitsSold})',
                                     value:
-                                        '${c.revenue.toStringAsFixed(0)} ${data.currency}',
+                                        '${c.revenue.toStringAsFixed(2)} ${data.currency}',
                                   ),
                                 )
                                 .toList(),
@@ -185,7 +235,7 @@ class _KpiGrid extends StatelessWidget {
     final cards = [
       (
         strings.totalSalesLabel,
-        '${s.totalSales.toStringAsFixed(0)} ${data.currency}',
+        '${s.totalSales.toStringAsFixed(2)} ${data.currency}',
         AppColors.success,
       ),
       (
@@ -195,7 +245,7 @@ class _KpiGrid extends StatelessWidget {
       ),
       (
         strings.avgOrderValueLabel,
-        '${s.averageOrderValue.toStringAsFixed(0)} ${data.currency}',
+        '${s.averageOrderValue.toStringAsFixed(2)} ${data.currency}',
         AppColors.info,
       ),
       (

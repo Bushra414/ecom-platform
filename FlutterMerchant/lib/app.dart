@@ -5,8 +5,11 @@ import 'package:go_router/go_router.dart';
 
 import 'core/localization/app_strings.dart';
 import 'core/localization/locale_provider.dart';
+import 'core/notifications/push_notification_service.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_provider.dart';
+import 'features/notifications/providers/notifications_provider.dart';
+import 'features/orders/providers/orders_provider.dart';
 import 'features/analytics/screens/analytics_screen.dart';
 import 'features/auth/providers/auth_provider.dart';
 import 'features/auth/screens/forgot_password_screen.dart';
@@ -232,11 +235,46 @@ final routerProvider = Provider<GoRouter>((ref) {
   return router;
 });
 
-class ShaabyatiMerchantApp extends ConsumerWidget {
+class ShaabyatiMerchantApp extends ConsumerStatefulWidget {
   const ShaabyatiMerchantApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ShaabyatiMerchantApp> createState() =>
+      _ShaabyatiMerchantAppState();
+}
+
+class _ShaabyatiMerchantAppState extends ConsumerState<ShaabyatiMerchantApp> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _initPushNotifications();
+    });
+  }
+
+  Future<void> _initPushNotifications() async {
+    final pushService = ref.read(pushNotificationServiceProvider);
+    await pushService.initialize(
+      onNotificationTap: (route) {
+        if (!mounted) return;
+        ref.read(routerProvider).push(route);
+      },
+      onNotificationReceived: () {
+        if (!mounted) return;
+        ref.invalidate(notificationsProvider);
+        ref.invalidate(merchantOrdersProvider);
+      },
+    );
+    final auth = ref.read(authProvider);
+    if (auth.isAuthenticated) {
+      await pushService.registerCurrentDevice(
+        locale: ref.read(localeProvider).languageCode,
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final router = ref.watch(routerProvider);
     final locale = ref.watch(localeProvider);
     final themeMode = ref.watch(themeModeProvider);

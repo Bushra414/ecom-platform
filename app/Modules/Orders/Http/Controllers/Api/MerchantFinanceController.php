@@ -8,6 +8,7 @@ use App\Modules\Orders\Enums\LedgerEntryType;
 use App\Modules\Orders\Models\MerchantFinancialLedger;
 use App\Modules\Orders\Models\Settlement;
 use App\Modules\Stores\Models\Store;
+use App\Services\Security\AdminAuditService;
 use App\Support\Traits\PaginationMeta;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -84,15 +85,23 @@ class MerchantFinanceController extends Controller
 
         $counts = [
             'all' => (clone $baseQuery)->count(),
-            'pending' => (clone $baseQuery)->where('status', 'pending')->count(),
-            'approved' => (clone $baseQuery)->where('status', 'approved')->count(),
-            'paid' => (clone $baseQuery)->whereIn('status', ['paid', 'reconciled'])->count(),
-            'rejected' => (clone $baseQuery)->where('status', 'rejected')->count(),
+            'pending' => (clone $baseQuery)->whereIn('status', ['draft', 'pending', 'pending_approval'])->count(),
+            'approved' => (clone $baseQuery)->whereIn('status', ['approved', 'processing'])->count(),
+            'on_hold' => (clone $baseQuery)->where('status', 'on_hold')->count(),
+            'failed' => (clone $baseQuery)->where('status', 'failed')->count(),
+            'paid' => (clone $baseQuery)->whereIn('status', ['paid', 'paid_manually', 'reconciled'])->count(),
+            'rejected' => (clone $baseQuery)->whereIn('status', ['rejected', 'cancelled'])->count(),
         ];
 
         $query = clone $baseQuery;
         if ($status === 'paid') {
-            $query->whereIn('status', ['paid', 'reconciled']);
+            $query->whereIn('status', ['paid', 'paid_manually', 'reconciled']);
+        } elseif ($status === 'pending') {
+            $query->whereIn('status', ['draft', 'pending', 'pending_approval']);
+        } elseif ($status === 'approved') {
+            $query->whereIn('status', ['approved', 'processing']);
+        } elseif ($status === 'rejected') {
+            $query->whereIn('status', ['rejected', 'cancelled']);
         } elseif ($status !== '' && $status !== 'all') {
             $query->where('status', $status);
         }
@@ -163,6 +172,7 @@ class MerchantFinanceController extends Controller
                 LedgerEntryType::OrderCredit->value,
                 LedgerEntryType::CommissionObligation->value,
                 LedgerEntryType::CommissionReversal->value,
+                LedgerEntryType::RefundDebit->value,
             ])
             ->sum('commission_amount');
 
@@ -175,20 +185,23 @@ class MerchantFinanceController extends Controller
 
         $settlementsBase = Settlement::query()->where('merchant_id', $merchant->id);
 
+        $pendingStatuses = ['draft', 'pending', 'pending_approval', 'under_review', 'approved', 'processing', 'on_hold', 'held', 'failed'];
+        $completedStatuses = ['paid', 'paid_manually', 'reconciled'];
+
         $pendingSettlementsAmount = (float) (clone $settlementsBase)
-            ->whereIn('status', ['pending', 'approved'])
+            ->whereIn('status', $pendingStatuses)
             ->sum('net_payout');
 
         $completedSettlementsAmount = (float) (clone $settlementsBase)
-            ->whereIn('status', ['paid', 'reconciled'])
+            ->whereIn('status', $completedStatuses)
             ->sum('net_payout');
 
         $pendingSettlementsCount = (clone $settlementsBase)
-            ->whereIn('status', ['pending', 'approved'])
+            ->whereIn('status', $pendingStatuses)
             ->count();
 
         $completedSettlementsCount = (clone $settlementsBase)
-            ->whereIn('status', ['paid', 'reconciled'])
+            ->whereIn('status', $completedStatuses)
             ->count();
 
         return response()->json([
@@ -299,6 +312,74 @@ class MerchantFinanceController extends Controller
     }
 
     /**
+     * Retrieve masked merchant payout preferences (never exposes raw account numbers).
+     */
+    public function payoutPreferences(Merchant $merchant): JsonResponse
+    {
+        $this->authorize('view', $merchant);
+
+        return response()->json([
+            'data' => [
+                'preferred_payout_method' => $merchant->preferred_payout_method ?: 'cash',
+                'payout_bank_name' => $merchant->payout_bank_name,
+                'payout_bank_account_holder' => $merchant->payout_bank_account_holder,
+                'masked_destination' => $merchant->maskedPayoutDestination(),
+            ],
+        ]);
+    }
+
+    /**
+     * Update merchant payout preferences with method-specific validation and encrypted storage.
+     */
+    public function updatePayoutPreferences(Merchant $merchant, Request $request): JsonResponse
+    {
+        $this->authorize('managePayouts', $merchant);
+
+        $validated = $request->validate([
+            'preferred_payout_method' => ['required', 'string', 'in:cash,instapay,bank_transfer'],
+            'instapay_identifier' => ['required_if:preferred_payout_method,instapay', 'nullable', 'string', 'max:160'],
+            'bank_name' => ['required_if:preferred_payout_method,bank_transfer', 'nullable', 'string', 'max:120'],
+            'bank_account_holder' => ['required_if:preferred_payout_method,bank_transfer', 'nullable', 'string', 'max:160'],
+            'bank_account_number' => ['required_if:preferred_payout_method,bank_transfer', 'nullable', 'string', 'max:64'],
+        ]);
+
+        $method = $validated['preferred_payout_method'];
+        $updates = ['preferred_payout_method' => $method];
+
+        if ($method === 'instapay') {
+            $updates['payout_instapay_encrypted'] = trim((string) $validated['instapay_identifier']);
+        } elseif ($method === 'bank_transfer') {
+            $updates['payout_bank_name'] = trim((string) $validated['bank_name']);
+            $updates['payout_bank_account_holder'] = trim((string) $validated['bank_account_holder']);
+            $updates['payout_bank_account_encrypted'] = trim((string) $validated['bank_account_number']);
+        }
+
+        $merchant->update($updates);
+        $fresh = $merchant->fresh();
+
+        AdminAuditService::log(
+            admin: $request->user(),
+            action: 'merchant.payout_preferences_updated',
+            auditable: $fresh,
+            newValues: [
+                'preferred_payout_method' => $fresh->preferred_payout_method,
+                'masked_destination' => $fresh->maskedPayoutDestination(),
+            ],
+            referenceId: $fresh->public_id,
+        );
+
+        return response()->json([
+            'data' => [
+                'preferred_payout_method' => $fresh->preferred_payout_method,
+                'payout_bank_name' => $fresh->payout_bank_name,
+                'payout_bank_account_holder' => $fresh->payout_bank_account_holder,
+                'masked_destination' => $fresh->maskedPayoutDestination(),
+            ],
+            'message' => 'Payout preferences updated successfully.',
+        ]);
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function serializeSettlement(Settlement $settlement): array
@@ -306,8 +387,10 @@ class MerchantFinanceController extends Controller
         return [
             'id' => $settlement->public_id,
             'batch_number' => $settlement->batch_number,
+            'period_key' => $settlement->period_key,
             'period_start' => $settlement->period_start?->toDateString(),
             'period_end' => $settlement->period_end?->toDateString(),
+            'scheduled_for' => $settlement->scheduled_for?->toDateString(),
             'gross_sales' => (float) $settlement->gross_sales,
             'commission_fee' => (float) $settlement->commission_fee,
             'gateway_fee' => (float) $settlement->gateway_fee,
@@ -315,7 +398,15 @@ class MerchantFinanceController extends Controller
             'manual_adjustments' => (float) $settlement->manual_adjustments,
             'net_payout' => (float) $settlement->net_payout,
             'status' => $settlement->status,
+            'payout_method' => $settlement->payout_method,
+            'masked_payout_destination' => $settlement->payout_destination_snapshot,
             'payout_reference' => $settlement->payout_reference,
+            'handout_code' => is_string($settlement->payout_reference) && str_starts_with(strtoupper($settlement->payout_reference), 'MCH-')
+                ? strtoupper($settlement->payout_reference)
+                : null,
+            'failure_reason' => $settlement->failure_reason,
+            'attempt_count' => (int) ($settlement->attempt_count ?? 0),
+            'held_reason' => $settlement->held_reason,
             'rejection_reason' => $settlement->rejection_reason,
             'created_at' => $settlement->created_at?->toIso8601String(),
         ];

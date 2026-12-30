@@ -118,6 +118,7 @@ class StoreHeaderComposer
         $derivedDistrict = $this->modeService->deriveDistrictFromCustomerLocation($this->request);
 
         $homeCategoryStrip = collect();
+        $headerSearchCategories = collect();
         if (Schema::hasTable('categories')) {
             $rootCats = Category::query()
                 ->whereNull('parent_id')
@@ -126,6 +127,12 @@ class StoreHeaderComposer
                 ->with(['children' => fn ($q) => $q->where('is_active', true)->where('is_nav_visible', true)->orderBy('sort_order')])
                 ->orderBy('sort_order')
                 ->get();
+
+            $headerSearchCategories = $rootCats->map(fn (Category $root): array => [
+                'slug' => $root->slug,
+                'name_en' => $root->name_en ?: $root->name_ar,
+                'name_ar' => $root->name_ar ?: $root->name_en,
+            ])->values();
 
             foreach ($rootCats as $root) {
                 $homeCategoryStrip->push([
@@ -171,6 +178,7 @@ class StoreHeaderComposer
             'featuredShops' => $featuredShops,
             'derivedDistrict' => $derivedDistrict,
             'homeCategoryStrip' => $homeCategoryStrip,
+            'headerSearchCategories' => $headerSearchCategories,
         ];
 
         $view->with($this->memoized);

@@ -208,6 +208,41 @@ class SuborderNegotiationSummary {
   }
 }
 
+class SuborderDriverInfo {
+  final String id;
+  final String nameAr;
+  final String? nameEn;
+  final String? phone;
+  final String? vehiclePlate;
+  final String? assignmentStatus;
+  final String? pickupHandoffCode;
+
+  const SuborderDriverInfo({
+    required this.id,
+    required this.nameAr,
+    this.nameEn,
+    this.phone,
+    this.vehiclePlate,
+    this.assignmentStatus,
+    this.pickupHandoffCode,
+  });
+
+  String localizedName(bool isAr) =>
+      isAr ? nameAr : (nameEn?.isNotEmpty == true ? nameEn! : nameAr);
+
+  factory SuborderDriverInfo.fromJson(Map<String, dynamic> json) {
+    return SuborderDriverInfo(
+      id: (json['id'] as String?) ?? '',
+      nameAr: (json['name_ar'] as String?) ?? '',
+      nameEn: json['name_en'] as String?,
+      phone: json['phone'] as String?,
+      vehiclePlate: json['vehicle_plate'] as String?,
+      assignmentStatus: json['assignment_status'] as String?,
+      pickupHandoffCode: json['pickup_handoff_code'] as String?,
+    );
+  }
+}
+
 class MerchantSuborder {
   final String id;
   final String suborderNumber;
@@ -230,6 +265,7 @@ class MerchantSuborder {
   final String? storeNameEn;
   final String? customerName;
   final String? customerPhone;
+  final SuborderDriverInfo? driver;
   final int itemsCount;
   final bool hasOpenDispute;
   final bool canVerifyPickupOtp;
@@ -261,6 +297,7 @@ class MerchantSuborder {
     this.storeNameEn,
     this.customerName,
     this.customerPhone,
+    this.driver,
     this.itemsCount = 0,
     this.hasOpenDispute = false,
     this.canVerifyPickupOtp = false,
@@ -279,6 +316,7 @@ class MerchantSuborder {
   factory MerchantSuborder.fromJson(Map<String, dynamic> json) {
     final store = json['store'] as Map<String, dynamic>?;
     final customer = json['customer'] as Map<String, dynamic>?;
+    final driverJson = json['driver'] as Map<String, dynamic>?;
     final rawItems = (json['items'] as List<dynamic>?) ?? const [];
     final rawHistory = (json['status_history'] as List<dynamic>?) ?? const [];
     final rawTransitions =
@@ -307,6 +345,7 @@ class MerchantSuborder {
       storeNameEn: store?['name_en'] as String?,
       customerName: customer?['name'] as String?,
       customerPhone: customer?['phone'] as String?,
+      driver: driverJson != null ? SuborderDriverInfo.fromJson(driverJson) : null,
       itemsCount: (json['items_count'] as num?)?.toInt() ?? rawItems.length,
       hasOpenDispute: (json['has_open_dispute'] as bool?) ?? false,
       canVerifyPickupOtp: (json['can_verify_pickup_otp'] as bool?) ?? false,

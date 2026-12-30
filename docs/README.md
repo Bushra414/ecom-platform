@@ -1,8 +1,8 @@
 # Shaabyati (شعبياتي) — Shopping Streets Marketplace Documentation
 
 **Pilot Focus:** Abdel Aziz Street & El Bustan Mall, Cairo, Egypt  
-**Stack:** Laravel 13 (PHP 8.4) Modular Monolith · Blade + Tailwind CSS v4 · Sanctum REST API v1 (`135` endpoints) · Flutter Customer App (`Flutter/`) · Flutter Merchant App (`FlutterMerchant/`)  
-**Database:** `18` consolidated migrations (`73` tables) · **Routes:** `486` total (`418` web/portal + `68` API v1)
+**Stack:** Laravel 13 (PHP 8.4) Modular Monolith · Blade + Tailwind CSS v4 · Sanctum REST API v1 (`189` endpoints) · Flutter Customer App (`Flutter/`) · Flutter Merchant App (`FlutterMerchant/`) · Flutter Driver App (`FlutterDriver/`)  
+**Database:** `27` migrations (`97` tables) · **Latest Verification:** Batch Listing Approval `5/5`, Product Approval `11/11`, Google Auth API `2/2`, Weekly Settlement/Finance PHPUnit `13/14` (`134` assertions; 1 unrelated pre-existing failure) · `Flutter/`, `FlutterMerchant/` & `FlutterDriver/` `0` analyze issues on updated files · `FlutterMerchant` `24/24` · `FlutterDriver` `13/13`
 
 ---
 
@@ -14,8 +14,8 @@
 | [PRODUCT_REQUIREMENTS.md](PRODUCT_REQUIREMENTS.md) | Approved business requirements, domain rules, and product decisions |
 | [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) | Verified current implementation status, routes, and test coverage |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Actual backend modular monolith architecture, stack, and module boundaries |
-| [DATABASE.md](DATABASE.md) | Actual migrated database schema (`18` migrations, `73` tables) |
-| [API.md](API.md) | Actual implemented REST API v1 contract (`68` endpoints) |
+| [DATABASE.md](DATABASE.md) | Actual migrated database schema (`27` migrations, `97` tables) |
+| [API.md](API.md) | Actual implemented REST API v1 contract (`189` endpoints) |
 | [WORKFLOWS.md](WORKFLOWS.md) | Approved order, payment, delivery, and settlement state machines |
 | [SECURITY.md](SECURITY.md) | Security requirements, RBAC, tenant isolation, and verified controls |
 | [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) | Authoritative web and mobile design tokens, typography, and RTL standards |
@@ -37,9 +37,9 @@ php artisan test --compact
 npm run build
 ```
 
-For the Flutter Customer or Merchant App:
+For the Flutter Customer, Merchant, or Driver App:
 ```bash
-cd Flutter   # or: cd FlutterMerchant
+cd Flutter   # or: cd FlutterMerchant  or: cd FlutterDriver
 flutter pub get
 flutter test
 flutter run --dart-define=API_URL=http://127.0.0.1:8000/api/v1

@@ -41,6 +41,7 @@ class OrderResource extends JsonResource
             'total_amount' => (float) $this->total_amount,
             'total_payable' => (float) $this->total_amount,
             'shipping_address' => $this->shipping_address,
+            'delivery_otp' => $this->revealCustomerHandoverOtp(),
             'customer_notes' => $this->customer_notes,
             'suborders' => SuborderResource::collection($this->whenLoaded('suborders')),
             'created_at' => $this->created_at?->toIso8601String(),

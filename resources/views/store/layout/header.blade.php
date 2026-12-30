@@ -19,9 +19,6 @@
                 </a>
                 @php
                     $isArHeader = app()->getLocale() === 'ar';
-                    $deliveryLabel = $isArHeader
-                        ? ($headerDeliveryLocation['label_ar'] ?? 'القاهرة، مصر')
-                        : ($headerDeliveryLocation['label_en'] ?? 'Cairo, Egypt');
                     $cartCount = (int) ($headerCartSummary['count'] ?? 0);
                     $cartSubtotal = (float) ($headerCartSummary['subtotal'] ?? 0.0);
                     $wishlistTotal = (int) ($headerWishlistCount ?? 0);
@@ -38,67 +35,82 @@
                         default => route($lp.'search.index'),
                     };
                 @endphp
-                <button id="deliver-to-trigger" class="hidden sm:flex items-center gap-space-xs bg-primary-container hover:bg-surface-variant hover:text-on-surface px-space-sm py-1 rounded transition-colors text-left rtl:text-right cursor-pointer" type="button" aria-haspopup="dialog" aria-controls="deliver-to-modal">
-                    <span class="material-symbols-outlined text-secondary-container text-base">location_on</span>
-                    <div class="leading-none">
-                        @if($mode === 'district' && $currentDistrict)
-                            <span class="block font-body-sm text-body-sm text-secondary-container font-semibold">{{ $isArHeader ? 'سوق تجاري' : 'District' }}</span>
-                            <span id="header-delivery-label" class="font-label-button text-label-button text-on-primary truncate max-w-[160px] block font-bold">{{ $isArHeader ? $currentDistrict->name_ar : ($currentDistrict->name_en ?? $currentDistrict->name_ar) }}</span>
-                        @elseif($mode === 'shop' && $currentShop)
-                            <span class="block font-body-sm text-body-sm text-secondary-container font-semibold">{{ $isArHeader ? 'متجر معتمد' : 'Store' }}</span>
-                            <span id="header-delivery-label" class="font-label-button text-label-button text-on-primary truncate max-w-[160px] block font-bold">{{ $isArHeader ? $currentShop->name_ar : ($currentShop->name_en ?? $currentShop->name_ar) }}</span>
-                        @else
-                            <span class="block font-body-sm text-body-sm text-on-primary-container">{{ __('Deliver to') }}</span>
-                            <span id="header-delivery-label" class="font-label-button text-label-button text-on-primary truncate max-w-[160px] block">{{ $deliveryLabel }}</span>
-                        @endif
-                    </div>
-                    <span class="material-symbols-outlined text-sm text-on-primary-container">expand_more</span>
-                </button>
             </div>
 
-            <!-- Global / Contextual Search Bar with Scope (Desktop) -->
+            <!-- Global / Contextual Search Bar with Real Scope Selector (Desktop) -->
             <div class="hidden md:block flex-1 max-w-3xl mx-space-sm relative" data-search-wrapper>
-                <form action="{{ $searchAction }}" method="GET" class="flex items-stretch rounded-xl overflow-hidden bg-surface-container-lowest shadow-sm">
+                <form action="{{ $searchAction }}" method="GET" class="h-10 flex items-stretch rounded-lg overflow-hidden bg-white shadow-sm focus-within:ring-2 focus-within:ring-[#E89725]/70 transition-shadow">
                     @if($mode === 'district' && $currentDistrict)
-                        <div class="relative flex items-center bg-amber-50 text-amber-900 border-r rtl:border-r-0 rtl:border-l border-amber-200/60 px-3 shrink-0 gap-1.5 text-xs font-bold select-none" title="{{ $isArHeader ? 'تصفية حسب هذا السوق التجاري' : 'Filtered to this commercial district' }}">
-                            <span class="material-symbols-outlined text-sm text-amber-600">location_on</span>
-                            <span class="max-w-[130px] truncate">{{ $isArHeader ? $currentDistrict->name_ar : ($currentDistrict->name_en ?? $currentDistrict->name_ar) }}</span>
-                            <a href="{{ route($lp.'shopping_mode.reset') }}" class="w-4 h-4 rounded-full bg-amber-200/80 hover:bg-amber-300 text-amber-900 flex items-center justify-center text-[10px] ml-0.5 rtl:ml-0 rtl:mr-0.5 transition font-bold" title="{{ $isArHeader ? 'العودة للتسوق العام' : 'Exit to General Shopping' }}">✕</a>
+                        <div class="flex items-center bg-amber-50 text-amber-900 border-e border-amber-200/70 px-3 shrink-0 gap-1.5 text-xs font-semibold select-none" title="{{ $isArHeader ? 'تصفية حسب هذا السوق التجاري' : 'Filtered to this commercial district' }}">
+                            <span class="material-symbols-outlined text-[15px] text-amber-600">location_on</span>
+                            <span class="max-w-[120px] truncate">{{ $isArHeader ? $currentDistrict->name_ar : ($currentDistrict->name_en ?? $currentDistrict->name_ar) }}</span>
+                            <a href="{{ route($lp.'shopping_mode.reset') }}" class="w-4 h-4 rounded-full bg-amber-200/80 hover:bg-amber-300 text-amber-900 flex items-center justify-center text-[10px] ms-0.5 transition-colors font-semibold" title="{{ $isArHeader ? 'العودة للتسوق العام' : 'Exit to General Shopping' }}">×</a>
                         </div>
                     @elseif($mode === 'shop' && $currentShop)
-                        <div class="relative flex items-center bg-amber-50 text-amber-900 border-r rtl:border-r-0 rtl:border-l border-amber-200/60 px-3 shrink-0 gap-1.5 text-xs font-bold select-none" title="{{ $isArHeader ? 'تصفية حسب هذا المحل المعتمد' : 'Filtered to this store' }}">
-                            <span class="material-symbols-outlined text-sm text-amber-600">storefront</span>
-                            <span class="max-w-[130px] truncate">{{ $isArHeader ? $currentShop->name_ar : ($currentShop->name_en ?? $currentShop->name_ar) }}</span>
-                            <a href="{{ route($lp.'shopping_mode.reset') }}" class="w-4 h-4 rounded-full bg-amber-200/80 hover:bg-amber-300 text-amber-900 flex items-center justify-center text-[10px] ml-0.5 rtl:ml-0 rtl:mr-0.5 transition font-bold" title="{{ $isArHeader ? 'العودة للتسوق العام' : 'Exit to General Shopping' }}">✕</a>
+                        <div class="flex items-center bg-amber-50 text-amber-900 border-e border-amber-200/70 px-3 shrink-0 gap-1.5 text-xs font-semibold select-none" title="{{ $isArHeader ? 'تصفية حسب هذا المحل المعتمد' : 'Filtered to this store' }}">
+                            <span class="material-symbols-outlined text-[15px] text-amber-600">storefront</span>
+                            <span class="max-w-[120px] truncate">{{ $isArHeader ? $currentShop->name_ar : ($currentShop->name_en ?? $currentShop->name_ar) }}</span>
+                            <a href="{{ route($lp.'shopping_mode.reset') }}" class="w-4 h-4 rounded-full bg-amber-200/80 hover:bg-amber-300 text-amber-900 flex items-center justify-center text-[10px] ms-0.5 transition-colors font-semibold" title="{{ $isArHeader ? 'العودة للتسوق العام' : 'Exit to General Shopping' }}">×</a>
                         </div>
                     @else
-                        <a href="{{ route($lp.'store.index') }}" class="relative flex items-center bg-surface-container-low text-on-surface px-space-md border-r rtl:border-r-0 rtl:border-l border-outline-variant shrink-0 cursor-pointer hover:bg-surface-container transition-colors" title="{{ __('All Departments') }}">
-                            <span class="font-body-sm text-body-sm select-none pr-space-xs rtl:pr-0 rtl:pl-space-xs">{{ __('All Departments') }}</span>
-                            <span class="material-symbols-outlined text-sm">arrow_drop_down</span>
-                        </a>
+                        <div class="relative flex items-center bg-slate-50 hover:bg-slate-100 border-e border-slate-200 shrink-0 transition-colors">
+                            <label for="header-search-category" class="sr-only">{{ __('All Departments') }}</label>
+                            <select id="header-search-category"
+                                    name="category"
+                                    data-search-scope
+                                    class="h-full max-w-[155px] ps-3 pe-7 bg-transparent border-0 text-xs font-medium text-[#0E1B2E] focus:outline-none focus:ring-0 appearance-none cursor-pointer truncate">
+                                <option value="">{{ $isArHeader ? 'كل الأقسام' : 'All categories' }}</option>
+                                @foreach($headerSearchCategories ?? [] as $catOption)
+                                    <option value="{{ $catOption['slug'] }}" @selected(request('category') === $catOption['slug'])>
+                                        {{ $isArHeader ? $catOption['name_ar'] : $catOption['name_en'] }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            <span class="material-symbols-outlined text-[16px] text-slate-500 pointer-events-none absolute end-2">expand_more</span>
+                        </div>
                     @endif
-                    <input class="w-full px-space-md py-space-sm font-body-md text-body-md text-on-surface bg-transparent focus:outline-none placeholder:text-outline"
-                        name="q" value="{{ request('q') }}" placeholder="{{ $searchPlaceholder }}" data-suggestions-url="{{ route($lp.'search.suggestions') }}" data-search-url="{{ route($lp.'search.index') }}" autocomplete="off" aria-autocomplete="list" type="text">
-                    <span data-search-loader class="hidden items-center justify-center px-2 shrink-0" aria-hidden="true">
-                        <span class="w-4 h-4 border-2 border-slate-300 border-t-[#091426] rounded-full animate-spin"></span>
-                    </span>
-                    <button class="bg-secondary-container hover:bg-secondary-fixed text-on-secondary-container px-space-lg flex items-center justify-center transition-colors shrink-0 cursor-pointer" type="submit">
-                        <span class="material-symbols-outlined font-bold text-xl">search</span>
+
+                    <div class="relative flex-1 flex items-center min-w-0">
+                        <input class="w-full h-full ps-3.5 pe-2 text-sm text-[#0E1B2E] bg-transparent border-0 focus:outline-none focus:ring-0 placeholder:text-slate-400"
+                               name="q" value="{{ request('q') }}" placeholder="{{ $searchPlaceholder }}"
+                               data-suggestions-url="{{ route($lp.'search.suggestions') }}"
+                               data-search-url="{{ route($lp.'search.index') }}"
+                               autocomplete="off" aria-autocomplete="list" type="text">
+
+                        <kbd data-search-kbd class="hidden lg:inline-flex items-center justify-center w-5 h-5 me-2 rounded border border-slate-200 bg-slate-50 text-[11px] font-mono text-slate-400 shrink-0 {{ filled(request('q')) ? '!hidden' : '' }}">/</kbd>
+
+                        <button type="button"
+                                data-search-clear
+                                aria-label="{{ $isArHeader ? 'مسح البحث' : 'Clear search' }}"
+                                class="{{ filled(request('q')) ? 'inline-flex' : 'hidden' }} items-center justify-center w-7 h-7 me-1 rounded-md text-slate-400 hover:text-[#0E1B2E] hover:bg-slate-100 transition-colors shrink-0 cursor-pointer">
+                            <span class="material-symbols-outlined text-[16px]">close</span>
+                        </button>
+
+                        <span data-search-loader class="hidden items-center justify-center px-2 shrink-0" aria-hidden="true">
+                            <span class="w-4 h-4 border-2 border-slate-300 border-t-[#0E1B2E] rounded-full animate-spin"></span>
+                        </span>
+                    </div>
+
+                    <button class="bg-[#E89725] hover:bg-[#d88919] text-[#0E1B2E] px-4 flex items-center justify-center transition-colors shrink-0 cursor-pointer" type="submit" aria-label="{{ __('Search') }}">
+                        <span class="material-symbols-outlined text-[20px]">search</span>
                     </button>
                 </form>
 
                 <!-- Desktop Autocomplete Dropdown -->
                 <div data-search-dropdown
                      data-is-ar="{{ $isArHeader ? '1' : '0' }}"
-                     data-label-brands="{{ $isArHeader ? 'الماركات الرسمية' : 'Official Brands' }}"
+                     data-label-recent="{{ $isArHeader ? 'عمليات البحث الأخيرة' : 'Recent searches' }}"
+                     data-label-clear-recent="{{ $isArHeader ? 'مسح' : 'Clear' }}"
+                     data-label-brands="{{ $isArHeader ? 'العلامات التجارية' : 'Brands' }}"
                      data-label-categories="{{ $isArHeader ? 'الأقسام' : 'Categories' }}"
+                     data-label-stores="{{ $isArHeader ? 'متاجر موثقة' : 'Stores' }}"
                      data-label-products="{{ $isArHeader ? 'المنتجات' : 'Products' }}"
-                     data-label-terms="{{ $isArHeader ? 'عمليات بحث مقترحة' : 'Suggested Searches' }}"
-                     data-label-popular="{{ $isArHeader ? 'الأكثر بحثاً' : 'Most Searched' }}"
+                     data-label-terms="{{ $isArHeader ? 'عمليات بحث مقترحة' : 'Suggested searches' }}"
+                     data-label-popular="{{ $isArHeader ? 'الأكثر بحثاً' : 'Popular searches' }}"
                      data-label-view-all="{{ $isArHeader ? 'عرض كل النتائج عن' : 'View all results for' }}"
                      data-label-currency="{{ $isArHeader ? 'ج.م' : 'EGP' }}"
-                     data-label-brand-badge="{{ $isArHeader ? 'ماركة رسمية' : 'Official Brand' }}"
-                     class="hidden absolute top-full inset-x-0 mt-1.5 bg-white text-[#091426] rounded-xl shadow-2xl border border-slate-200 z-50 overflow-hidden max-h-[75vh] overflow-y-auto">
+                     data-label-brand-badge="{{ $isArHeader ? 'ماركة رسمية' : 'Official brand' }}"
+                     class="hidden absolute top-full inset-x-0 mt-1.5 bg-white text-[#0E1B2E] rounded-xl shadow-xl border border-slate-200 z-50 overflow-hidden max-h-[75vh] overflow-y-auto">
                 </div>
             </div>
 
@@ -151,14 +163,14 @@
                 </a>
 
                 <!-- Cart -->
-                <a class="flex items-center gap-space-xs bg-primary-container hover:bg-surface-variant hover:text-on-surface px-space-sm py-1.5 rounded transition-colors" href="{{ route($lp.'cart.index') }}" aria-label="{{ __('Cart') }}">
+                <a class="flex items-center gap-space-xs bg-primary-container hover:bg-white/10 border border-white/10 hover:border-[#E89725]/60 px-space-sm py-1.5 rounded-lg transition-colors" href="{{ route($lp.'cart.index') }}" aria-label="{{ __('Cart') }}">
                     <div class="relative flex items-center">
                         <span class="material-symbols-outlined text-2xl text-secondary-container">shopping_cart</span>
                         <span id="header-cart-count" class="absolute -top-1.5 -end-2 bg-secondary-container text-on-secondary-container font-label-badge text-label-badge px-1 rounded-full">{{ $cartCount }}</span>
                     </div>
                     <div class="leading-none text-left rtl:text-right hidden lg:block">
-                        <span class="block font-body-sm text-body-sm text-on-primary-container">{{ __('Cart') }}</span>
-                        <span id="header-cart-subtotal" class="font-price-sm text-price-sm text-on-primary">{{ $isArHeader ? 'ج.م ' : 'EGP ' }}{{ number_format($cartSubtotal, 0) }}</span>
+                        <span class="block font-body-sm text-body-sm text-slate-300">{{ __('Cart') }}</span>
+                        <span id="header-cart-subtotal" class="font-price-sm text-price-sm text-white tabular-nums">{{ $isArHeader ? 'ج.م ' : 'EGP ' }}{{ number_format($cartSubtotal, 0) }}</span>
                     </div>
                 </a>
             </div>
@@ -166,28 +178,41 @@
 
         <!-- Mobile Search Row (< 768px) -->
         <div class="md:hidden px-3 pb-2.5 relative" data-search-wrapper>
-            <form action="{{ $searchAction }}" method="GET" class="flex items-stretch rounded-xl overflow-hidden bg-surface-container-lowest shadow-sm">
-                <input class="w-full px-3 py-2 font-body-md text-body-md text-on-surface bg-transparent focus:outline-none placeholder:text-outline"
-                    name="q" value="{{ request('q') }}" placeholder="{{ $searchPlaceholder }}" data-suggestions-url="{{ route($lp.'search.suggestions') }}" data-search-url="{{ route($lp.'search.index') }}" autocomplete="off" aria-autocomplete="list" type="text">
+            <form action="{{ $searchAction }}" method="GET" class="h-10 flex items-stretch rounded-lg overflow-hidden bg-white shadow-sm focus-within:ring-2 focus-within:ring-[#E89725]/70">
+                <input class="flex-1 min-w-0 px-3 text-sm text-[#0E1B2E] bg-transparent border-0 focus:outline-none focus:ring-0 placeholder:text-slate-400"
+                       name="q" value="{{ request('q') }}" placeholder="{{ $searchPlaceholder }}"
+                       data-suggestions-url="{{ route($lp.'search.suggestions') }}"
+                       data-search-url="{{ route($lp.'search.index') }}"
+                       autocomplete="off" aria-autocomplete="list" type="text">
+                <button type="button"
+                        data-search-clear
+                        aria-label="{{ $isArHeader ? 'مسح البحث' : 'Clear search' }}"
+                        class="{{ filled(request('q')) ? 'inline-flex' : 'hidden' }} items-center justify-center w-8 h-full text-slate-400 hover:text-[#0E1B2E] transition-colors shrink-0 cursor-pointer">
+                    <span class="material-symbols-outlined text-[16px]">close</span>
+                </button>
                 <span data-search-loader class="hidden items-center justify-center px-2 shrink-0" aria-hidden="true">
-                    <span class="w-4 h-4 border-2 border-slate-300 border-t-[#091426] rounded-full animate-spin"></span>
+                    <span class="w-4 h-4 border-2 border-slate-300 border-t-[#0E1B2E] rounded-full animate-spin"></span>
                 </span>
-                <button class="bg-secondary-container hover:bg-secondary-fixed text-on-secondary-container px-4 flex items-center justify-center transition-colors shrink-0 cursor-pointer" type="submit" aria-label="{{ __('Search') }}">
-                    <span class="material-symbols-outlined font-bold text-xl">search</span>
+                <button class="bg-[#E89725] hover:bg-[#d88919] text-[#0E1B2E] px-4 flex items-center justify-center transition-colors shrink-0 cursor-pointer" type="submit" aria-label="{{ __('Search') }}">
+                    <span class="material-symbols-outlined text-[20px]">search</span>
                 </button>
             </form>
 
             <!-- Mobile Autocomplete Dropdown -->
             <div data-search-dropdown
                  data-is-ar="{{ $isArHeader ? '1' : '0' }}"
-                 data-label-brands="{{ $isArHeader ? 'الماركات الرسمية' : 'Official Brands' }}"
+                 data-label-recent="{{ $isArHeader ? 'عمليات البحث الأخيرة' : 'Recent searches' }}"
+                 data-label-clear-recent="{{ $isArHeader ? 'مسح' : 'Clear' }}"
+                 data-label-brands="{{ $isArHeader ? 'العلامات التجارية' : 'Brands' }}"
                  data-label-categories="{{ $isArHeader ? 'الأقسام' : 'Categories' }}"
+                 data-label-stores="{{ $isArHeader ? 'متاجر موثقة' : 'Stores' }}"
                  data-label-products="{{ $isArHeader ? 'المنتجات' : 'Products' }}"
-                 data-label-terms="{{ $isArHeader ? 'عمليات بحث مقترحة' : 'Suggested Searches' }}"
+                 data-label-terms="{{ $isArHeader ? 'عمليات بحث مقترحة' : 'Suggested searches' }}"
+                 data-label-popular="{{ $isArHeader ? 'الأكثر بحثاً' : 'Popular searches' }}"
                  data-label-view-all="{{ $isArHeader ? 'عرض كل النتائج عن' : 'View all results for' }}"
                  data-label-currency="{{ $isArHeader ? 'ج.م' : 'EGP' }}"
-                 data-label-brand-badge="{{ $isArHeader ? 'ماركة رسمية' : 'Official Brand' }}"
-                 class="hidden absolute top-full inset-x-3 mt-1 bg-white text-[#091426] rounded-xl shadow-2xl border border-slate-200 z-50 overflow-hidden max-h-[70vh] overflow-y-auto">
+                 data-label-brand-badge="{{ $isArHeader ? 'ماركة رسمية' : 'Official brand' }}"
+                 class="hidden absolute top-full inset-x-3 mt-1 bg-white text-[#0E1B2E] rounded-xl shadow-xl border border-slate-200 z-50 overflow-hidden max-h-[70vh] overflow-y-auto">
             </div>
         </div>
 
@@ -419,6 +444,45 @@
                                 </div>
                             </div>
                         </div>
+
+                        <!-- More Categories (Dynamic from DB taxonomy) -->
+                        @php
+                            $inlineHeaderSlugs = ['electronics', 'home-appliances', 'fashion-clothing'];
+                            $moreHeaderCategories = collect($headerSearchCategories ?? [])
+                                ->reject(fn ($cat) => in_array($cat['slug'] ?? '', $inlineHeaderSlugs, true))
+                                ->values();
+                        @endphp
+                        @if($moreHeaderCategories->isNotEmpty())
+                            <div class="relative group mega-menu-item py-1.5 lg:py-3 shrink-0">
+                                <button type="button"
+                                        class="font-body-md text-body-md text-on-primary-container group-hover:text-on-primary flex items-center gap-0.5 transition-colors cursor-pointer py-1"
+                                        aria-haspopup="true">
+                                    <span>{{ $isArHeader ? 'المزيد من الأقسام' : 'More Categories' }}</span>
+                                    <span class="material-symbols-outlined text-sm mega-menu-chevron transition-transform duration-200">expand_more</span>
+                                </button>
+                                <div class="mega-menu-panel mega-align-right max-lg:hidden bg-surface-container-lowest text-on-surface rounded-xl p-space-lg w-[680px] border border-outline-variant/30 text-left rtl:text-right shadow-xl">
+                                    <div class="flex items-center justify-between border-b border-surface-container pb-2 mb-space-sm">
+                                        <h4 class="font-headline-sm text-headline-sm text-primary">
+                                            {{ $isArHeader ? 'جميع الأقسام الأخرى' : 'Browse All Categories' }}
+                                        </h4>
+                                        <a href="{{ route($lp.'categories.index') }}" class="text-xs font-bold text-secondary hover:underline flex items-center gap-1">
+                                            <span>{{ $isArHeader ? 'عرض الكل' : 'View All' }}</span>
+                                            <span class="material-symbols-outlined text-sm rtl-flip">arrow_forward</span>
+                                        </a>
+                                    </div>
+                                    <ul class="grid grid-cols-3 gap-x-4 gap-y-2 font-body-sm text-body-sm text-on-surface-variant">
+                                        @foreach($moreHeaderCategories as $cat)
+                                            <li>
+                                                <a href="{{ route($lp.'categories.show', ['category' => $cat['slug']]) }}"
+                                                   class="block py-1 hover:text-primary hover:translate-x-0.5 rtl:hover:-translate-x-0.5 transition-all truncate">
+                                                    {{ $isArHeader ? ($cat['name_ar'] ?? $cat['name_en']) : ($cat['name_en'] ?? $cat['name_ar']) }}
+                                                </a>
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                </div>
+                            </div>
+                        @endif
                     </div>
 
                     <!-- Mega Deals Highlight -->
@@ -469,130 +533,5 @@
         </div>
     </div>
 </header>
-
-<!-- Deliver-To Location Selector Modal -->
-<div id="deliver-to-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-xs p-4" role="dialog" aria-modal="true" aria-labelledby="deliver-to-modal-title">
-    <div class="w-full max-w-md rounded-2xl bg-surface-container-lowest text-on-surface border border-outline-variant/30 shadow-2xl overflow-hidden">
-        <div class="bg-[#0E1B2E] text-white px-6 py-4 flex items-center justify-between">
-            <div class="flex items-center gap-2">
-                <span class="material-symbols-outlined text-[#E89725]">location_on</span>
-                <h3 id="deliver-to-modal-title" class="font-bold text-base">
-                    {{ $isArHeader ? 'اختر منطقة التوصيل أو تصفح الأسواق' : 'Choose Delivery Location or Browse Districts' }}
-                </h3>
-            </div>
-            <button type="button" id="deliver-to-close" class="p-1 rounded-lg hover:bg-white/10 text-slate-300 hover:text-white transition" aria-label="Close">
-                <span class="material-symbols-outlined text-xl">close</span>
-            </button>
-        </div>
-
-        <form method="POST" action="{{ route($lp.'store.delivery_location.update') }}" class="p-6 space-y-4">
-            @csrf
-
-            @if(isset($headerSavedAddresses) && $headerSavedAddresses->isNotEmpty())
-                <div class="space-y-2">
-                    <label class="block text-xs font-bold uppercase tracking-wider text-on-surface-variant">
-                        {{ $isArHeader ? 'عناوينك المحفوظة' : 'Your Saved Addresses' }}
-                    </label>
-                    <div class="space-y-2 max-h-40 overflow-y-auto">
-                        @foreach($headerSavedAddresses as $savedAddr)
-                            <label class="flex items-start gap-2.5 p-3 rounded-xl border border-outline-variant/40 hover:border-primary cursor-pointer transition bg-surface-container-low/40">
-                                <input type="radio" name="address_id" value="{{ $savedAddr->id }}"
-                                       {{ ((int) ($headerDeliveryLocation['address_id'] ?? 0) === $savedAddr->id) ? 'checked' : '' }}
-                                       class="mt-1 text-primary focus:ring-primary">
-                                <div class="min-w-0 flex-1 text-xs">
-                                    <div class="font-bold text-on-surface flex items-center gap-2">
-                                        <span>{{ $savedAddr->title }}</span>
-                                        @if($savedAddr->is_default)
-                                            <span class="px-1.5 py-0.5 rounded bg-secondary-container text-on-secondary-container text-[10px] font-bold">
-                                                {{ $isArHeader ? 'افتراضي' : 'Default' }}
-                                            </span>
-                                        @endif
-                                    </div>
-                                    <p class="text-on-surface-variant truncate mt-0.5">{{ $savedAddr->formattedLocation() }} — {{ $savedAddr->street_address }}</p>
-                                </div>
-                            </label>
-                        @endforeach
-                    </div>
-                </div>
-                <div class="relative flex items-center py-1">
-                    <div class="grow border-t border-outline-variant/30"></div>
-                    <span class="mx-3 text-[11px] font-bold uppercase text-on-surface-variant">{{ $isArHeader ? 'أو اختر منطقة' : 'OR PICK AREA' }}</span>
-                    <div class="grow border-t border-outline-variant/30"></div>
-                </div>
-            @endif
-
-            @if(isset($headerGovernorates) && $headerGovernorates->isNotEmpty())
-                @php
-                    $govCitiesMap = $headerGovernorates->mapWithKeys(fn ($gov) => [
-                        $gov->id => $gov->cities->map(fn ($city) => [
-                            'id' => $city->id,
-                            'name' => $isArHeader ? $city->name_ar : ($city->name_en ?? $city->name_ar),
-                        ])->values()->all(),
-                    ])->all();
-                @endphp
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" data-governorate-cities='@json($govCitiesMap)'>
-                    <div>
-                        <label for="header-governorate-select" class="block text-xs font-semibold text-on-surface-variant mb-1">
-                            {{ $isArHeader ? 'المحافظة' : 'Governorate' }}
-                        </label>
-                        <select id="header-governorate-select" name="governorate_id" class="w-full rounded-xl border-outline-variant/50 bg-surface-container-low text-sm text-on-surface focus:ring-primary focus:border-primary">
-                            <option value="">{{ $isArHeader ? 'اختر المحافظة...' : 'Select Governorate...' }}</option>
-                            @foreach($headerGovernorates as $gov)
-                                <option value="{{ $gov->id }}" {{ ((int) ($headerDeliveryLocation['governorate_id'] ?? 0) === $gov->id) ? 'selected' : '' }}>
-                                    {{ $isArHeader ? $gov->name_ar : ($gov->name_en ?? $gov->name_ar) }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div>
-                        <label for="header-city-select" class="block text-xs font-semibold text-on-surface-variant mb-1">
-                            {{ $isArHeader ? 'المدينة / الحي' : 'City / Area' }}
-                        </label>
-                        <select id="header-city-select" name="city_id" class="w-full rounded-xl border-outline-variant/50 bg-surface-container-low text-sm text-on-surface focus:ring-primary focus:border-primary">
-                            <option value="">{{ $isArHeader ? 'كل المدن' : 'All Cities' }}</option>
-                        </select>
-                    </div>
-                </div>
-            @else
-                <p class="text-xs text-on-surface-variant">
-                    {{ $isArHeader ? 'قم بتسجيل الدخول لإدارة عناوين التوصيل المحفوظة.' : 'Sign in to manage and select your saved delivery addresses.' }}
-                </p>
-            @endif
-
-            <!-- Commercial Districts Quick-Picker -->
-            @if(isset($availableDistricts) && $availableDistricts->isNotEmpty())
-                <div class="space-y-2 pt-2 border-t border-outline-variant/30">
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs font-bold text-on-surface flex items-center gap-1">
-                            <span class="material-symbols-outlined text-sm text-[#E89725]">location_city</span>
-                            <span>{{ $isArHeader ? 'أو تصفح أشهر الشوارع والأسواق التجارية' : 'Or Browse Commercial Districts' }}</span>
-                        </span>
-                        <a href="{{ route($lp.'districts.index') }}" class="text-[11px] font-semibold text-secondary hover:underline">
-                            {{ $isArHeader ? 'عرض الكل' : 'View All' }}
-                        </a>
-                    </div>
-                    <div class="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
-                        @foreach($availableDistricts->take(6) as $dist)
-                            <a href="{{ route($lp.'districts.show', ['slug' => $dist->slug]) }}"
-                               class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs border border-outline-variant/40 bg-surface-container-low hover:border-[#E89725] hover:bg-surface-container text-on-surface transition">
-                                <span class="w-1.5 h-1.5 rounded-full bg-[#E89725]"></span>
-                                <span>{{ $isArHeader ? $dist->name_ar : ($dist->name_en ?? $dist->name_ar) }}</span>
-                            </a>
-                        @endforeach
-                    </div>
-                </div>
-            @endif
-
-            <div class="flex items-center justify-end gap-2 pt-2">
-                <button type="button" id="deliver-to-cancel" class="px-4 py-2 rounded-xl text-xs font-bold text-on-surface-variant hover:bg-surface-container-low transition">
-                    {{ $isArHeader ? 'إلغاء' : 'Cancel' }}
-                </button>
-                <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold bg-[#E89725] hover:bg-[#f5a438] text-[#0E1B2E] transition shadow-sm cursor-pointer">
-                    {{ $isArHeader ? 'تطبيق الموقع' : 'Apply Location' }}
-                </button>
-            </div>
-        </form>
-    </div>
-</div>
 
 

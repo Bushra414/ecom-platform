@@ -152,11 +152,16 @@ class CustomerOrdersAndRefundsTest extends TestCase
             ->assertOk()
             ->assertSee($order->order_number);
 
+        $order->generateDeliveryOtp();
+        $order->update(['status' => 'out_for_delivery']);
+        $expectedOtp = $order->fresh()->revealCustomerHandoverOtp();
+        $this->assertNotNull($expectedOtp);
+
         $this->actingAs($customer)
             ->get(route('customer.orders.show', $order->public_id))
             ->assertOk()
             ->assertSee($suborder->suborder_number)
-            ->assertSee('654321');
+            ->assertSee($expectedOtp);
     }
 
     public function test_customer_can_cancel_pending_suborder_and_restore_inventory(): void
@@ -216,7 +221,7 @@ class CustomerOrdersAndRefundsTest extends TestCase
         $refund = RefundRequest::query()->where('suborder_id', $suborder->id)->firstOrFail();
         $this->assertSame('pending', $refund->status);
         $this->assertCount(1, $refund->evidence_media);
-        Storage::disk('public')->assertExists($refund->evidence_media[0]);
+        Storage::disk('local')->assertExists($refund->evidence_media[0]);
 
         // Duplicate open refund claim blocked
         $this->actingAs($customer)

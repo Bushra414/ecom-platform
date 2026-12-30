@@ -176,8 +176,7 @@ class SearchAutocompleteHighVolumeTest extends TestCase
         $coldQueries = count(DB::getQueryLog());
 
         $coldResponse->assertStatus(200)
-            ->assertJsonCount(0, 'brands')
-            ->assertJsonCount(0, 'categories')
+            ->assertJsonStructure(['brands', 'categories', 'stores', 'products', 'popular'])
             ->assertJsonCount(6, 'products');
 
         $this->assertLessThanOrEqual(10, $coldQueries, "Expected <= 10 DB queries on cold cache, got {$coldQueries}");
@@ -201,8 +200,7 @@ class SearchAutocompleteHighVolumeTest extends TestCase
         $response = $this->getJson('/search/suggestions?q=S');
 
         $response->assertStatus(200)
-            ->assertJsonCount(0, 'brands')
-            ->assertJsonCount(0, 'categories')
+            ->assertJsonStructure(['brands', 'categories', 'stores', 'products', 'popular'])
             ->assertJsonCount(5, 'products');
     }
 

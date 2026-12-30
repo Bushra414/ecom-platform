@@ -50,6 +50,8 @@ class User extends Authenticatable implements MustVerifyEmail
         'password_hash',
         'password',
         'remember_token',
+        'totp_secret',
+        'totp_recovery_codes',
     ];
 
     protected static function boot(): void

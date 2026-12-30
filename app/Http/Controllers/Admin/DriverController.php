@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Admin\Concerns\StreamsPrivateDocuments;
 use App\Http\Controllers\Controller;
 use App\Modules\Delivery\Enums\DriverAccountStatus;
 use App\Modules\Delivery\Enums\DriverVerificationStatus;
@@ -10,19 +11,25 @@ use App\Modules\Delivery\Models\DeliveryTransaction;
 use App\Modules\Delivery\Models\Driver;
 use App\Modules\Delivery\Models\DriverReconciliation;
 use App\Modules\Delivery\Models\DriverVehicle;
+use App\Modules\Delivery\Models\FinancialDiscrepancy;
 use App\Modules\Delivery\Models\VehicleType;
 use App\Modules\Delivery\Services\DriverReconciliationService;
 use App\Modules\Orders\Models\Suborder;
+use App\Services\Finance\Money;
 use App\Services\Images\ImageUploadService;
 use App\Services\Security\AdminAuditService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class DriverController extends Controller
 {
+    use StreamsPrivateDocuments;
+
     public function index(Request $request): View
     {
         $search = $request->query('search');
@@ -159,10 +166,17 @@ class DriverController extends Controller
         $reconciliations = DriverReconciliation::where('driver_id', $driver->id)->with('reconciler')->latest()->take(15)->get();
 
         $outstandingCash = (float) DeliveryTransaction::where('driver_id', $driver->id)
-            ->where('reconciliation_status', '!=', 'reconciled')
+            ->where('handoff_status', '!=', 'settled')
             ->selectRaw('COALESCE(SUM(cash_collected - cash_handed_over), 0) as amt')
             ->value('amt');
         $totalCompensation = (float) DeliveryTransaction::where('driver_id', $driver->id)->sum('driver_compensation');
+
+        $pendingHandoff = $reconciliations->firstWhere('status', 'submitted');
+        $discrepancies = FinancialDiscrepancy::query()
+            ->where('source_type', DriverReconciliation::class)
+            ->whereIn('source_id', $reconciliations->pluck('id')->all())
+            ->latest('id')
+            ->get();
 
         return view('admin.drivers.show', compact(
             'driver',
@@ -172,6 +186,8 @@ class DriverController extends Controller
             'cancelledDeliveries',
             'transactions',
             'reconciliations',
+            'pendingHandoff',
+            'discrepancies',
             'outstandingCash',
             'totalCompensation'
         ));
@@ -238,16 +254,42 @@ class DriverController extends Controller
 
     public function verify(Request $request, Driver $driver): RedirectResponse
     {
-        $driver->update([
-            'verification_status' => DriverVerificationStatus::Verified,
-            'verified_at' => now(),
-            'verified_by' => auth()->id(),
-            'rejection_reason' => null,
-        ]);
+        DB::transaction(function () use ($driver): void {
+            $vehicle = $driver->vehicles()->latest('id')->first();
+            $adminId = auth()->id();
+
+            if ($vehicle !== null) {
+                $vehicle->update([
+                    'verification_status' => VehicleVerificationStatus::Verified,
+                    'verified_at' => now(),
+                    'verified_by' => $adminId,
+                    'rejection_reason' => null,
+                ]);
+            }
+
+            $updates = [
+                'verification_status' => DriverVerificationStatus::Verified,
+                'verified_at' => now(),
+                'verified_by' => $adminId,
+                'rejection_reason' => null,
+            ];
+
+            if ($vehicle !== null && $driver->active_vehicle_id === null) {
+                $updates['active_vehicle_id'] = $vehicle->id;
+            }
+
+            if ($vehicle !== null
+                && $driver->account_status === DriverAccountStatus::Active
+                && in_array($driver->availability_status, [null, 'offline'], true)) {
+                $updates['availability_status'] = 'online';
+            }
+
+            $driver->update($updates);
+        });
 
         return back()->with('success', app()->getLocale() === 'ar'
-            ? 'تم اعتماد وتوثيق حساب المندوب بنجاح.'
-            : 'Driver account verified successfully.');
+            ? 'تم اعتماد وتوثيق حساب المندوب والمركبة بنجاح.'
+            : 'Driver and vehicle verified successfully.');
     }
 
     public function reject(Request $request, Driver $driver): RedirectResponse
@@ -256,14 +298,25 @@ class DriverController extends Controller
             'rejection_reason' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        $driver->update([
-            'verification_status' => DriverVerificationStatus::Rejected,
-            'rejection_reason' => $request->input('rejection_reason'),
-        ]);
+        $reason = $request->input('rejection_reason');
+
+        DB::transaction(function () use ($driver, $reason): void {
+            $driver->update([
+                'verification_status' => DriverVerificationStatus::Rejected,
+                'rejection_reason' => $reason,
+            ]);
+
+            $driver->vehicles()
+                ->where('verification_status', '!=', VehicleVerificationStatus::Verified->value)
+                ->update([
+                    'verification_status' => VehicleVerificationStatus::Rejected,
+                    'rejection_reason' => $reason,
+                ]);
+        });
 
         return back()->with('success', app()->getLocale() === 'ar'
-            ? 'تم رفض توثيق حساب المندوب.'
-            : 'Driver verification rejected.');
+            ? 'تم رفض توثيق حساب المندوب والمركبة.'
+            : 'Driver and vehicle verification rejected.');
     }
 
     public function suspend(Request $request, Driver $driver): RedirectResponse
@@ -358,17 +411,73 @@ class DriverController extends Controller
         $validated = $request->validate([
             'period_start' => ['required', 'date'],
             'period_end' => ['required', 'date', 'after_or_equal:period_start'],
+            'actual_received' => ['nullable', 'numeric', 'min:0'],
+            'handoff_type' => ['nullable', 'string', 'in:exact,partial,shortage,surplus'],
+            'discrepancy_reason' => ['nullable', 'string', 'max:500'],
+            'meeting_location' => ['nullable', 'string', 'max:255'],
+            'handoff_code' => ['nullable', 'string', 'max:32'],
             'notes' => ['nullable', 'string', 'max:500'],
         ]);
 
-        $service->reconcileDriver(
-            $driver,
-            $request->user(),
-            Carbon::parse($validated['period_start']),
-            Carbon::parse($validated['period_end']),
-            $validated['notes'] ?? null,
+        $actualPiasters = isset($validated['actual_received']) && $validated['actual_received'] !== ''
+            ? Money::toPiasters($validated['actual_received'])
+            : null;
+
+        $rec = $service->confirmCashHandoff(
+            driver: $driver,
+            admin: $request->user(),
+            periodStart: Carbon::parse($validated['period_start']),
+            periodEnd: Carbon::parse($validated['period_end']),
+            actualReceivedPiasters: $actualPiasters,
+            handoffType: $validated['handoff_type'] ?? null,
+            notes: $validated['notes'] ?? null,
+            handoffCode: $validated['handoff_code'] ?? null,
+            discrepancyReason: $validated['discrepancy_reason'] ?? null,
+            meetingLocation: $validated['meeting_location'] ?? null,
         );
 
-        return back()->with('success', __('Driver cash and compensation reconciliation completed.'));
+        return back()->with('success', __("Cash handoff confirmed. Receipt: {$rec->receipt_reference}"));
+    }
+
+    public function payCompensation(
+        Request $request,
+        Driver $driver,
+        DriverReconciliationService $service
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'payout_method' => ['required', 'string', 'in:cash,instapay,bank_transfer'],
+            'payout_reference' => ['nullable', 'string', 'max:120'],
+            'notes' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $result = $service->payDriverCompensation(
+            driver: $driver,
+            admin: $request->user(),
+            payoutMethod: $validated['payout_method'],
+            reference: $validated['payout_reference'] ?? null,
+            notes: $validated['notes'] ?? null,
+        );
+
+        $amount = Money::fromPiasters($result['amount_piasters']);
+
+        return back()->with('success', __("Driver compensation paid ({$amount} EGP). Ref: {$result['reference']}"));
+    }
+
+    public function previewDocument(Driver $driver, string $documentType): BinaryFileResponse
+    {
+        $columnMap = [
+            'photo' => 'photo_key',
+            'national_id_front' => 'national_id_front_key',
+            'national_id_back' => 'national_id_back_key',
+            'license_front' => 'license_front_key',
+            'license_back' => 'license_back_key',
+        ];
+
+        $column = $columnMap[$documentType] ?? null;
+        if ($column === null) {
+            abort(404);
+        }
+
+        return $this->streamStoredDocument($driver->{$column});
     }
 }

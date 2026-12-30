@@ -272,8 +272,10 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     );
 
     if (confirmed != true || !mounted) {
-      priceCtrl.dispose();
-      noteCtrl.dispose();
+      Future<void>.delayed(const Duration(milliseconds: 350), () {
+        priceCtrl.dispose();
+        noteCtrl.dispose();
+      });
       return;
     }
 
@@ -312,8 +314,10 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
         ),
       );
     } finally {
-      priceCtrl.dispose();
-      noteCtrl.dispose();
+      Future<void>.delayed(const Duration(milliseconds: 350), () {
+        priceCtrl.dispose();
+        noteCtrl.dispose();
+      });
     }
   }
 
@@ -749,6 +753,97 @@ class _SummaryCard extends StatelessWidget {
               '-${_formatEgpAmount(((order['subsidy_amount'] as num?)?.toDouble() ?? (order['platform_delivery_subsidy'] as num).toDouble()))} ${strings.egpCurrency}',
               valueColor: tokens.statusSuccess,
             ),
+          if (rawStatus != 'cancelled') ...[
+            const SizedBox(height: 12),
+            () {
+              final stepIndex = switch (rawStatus) {
+                'pending' => 0,
+                'confirmed' => 1,
+                'processing' => 2,
+                'ready_for_pickup' => 3,
+                'out_for_delivery' => 4,
+                'delivered' || 'completed' => 5,
+                _ => 0,
+              };
+              final labels = isAr
+                  ? const ['جديد', 'مؤكد', 'تجهيز', 'جاهز', 'بالطريق', 'مكتمل']
+                  : const ['Placed', 'Confirmed', 'Prep', 'Ready', 'On Way', 'Done'];
+              return Row(
+                children: List.generate(labels.length, (idx) {
+                  final active = idx <= stepIndex;
+                  return Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.only(right: idx == labels.length - 1 ? 0 : 4),
+                      child: Column(
+                        children: [
+                          Container(
+                            height: 5,
+                            decoration: BoxDecoration(
+                              color: active ? AppColors.accent : tokens.borderSubtle,
+                              borderRadius: BorderRadius.circular(99),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            labels[idx],
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 9.5,
+                              fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                              color: active ? tokens.textPrimary : tokens.textMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }),
+              );
+            }(),
+          ],
+          if ((order['delivery_otp'] as String?)?.isNotEmpty == true &&
+              rawStatus != 'cancelled') ...[
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.accent.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(tokens.radiusMd),
+                border: Border.all(
+                  color: AppColors.accent.withValues(alpha: 0.4),
+                ),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Text(
+                      isAr
+                          ? 'رمز التسليم الموحّد للمندوب'
+                          : 'Unified Delivery Handover OTP',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.accent,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    order['delivery_otp'].toString(),
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.5,
+                      color: tokens.textPrimary,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );

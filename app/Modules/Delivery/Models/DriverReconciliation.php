@@ -5,6 +5,7 @@ namespace App\Modules\Delivery\Models;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
 class DriverReconciliation extends Model
@@ -18,7 +19,15 @@ class DriverReconciliation extends Model
         'total_cash_collected',
         'total_cash_handed_over',
         'net_balance',
+        'expected_amount_piasters',
+        'actual_received_piasters',
+        'difference_piasters',
         'status',
+        'handoff_type',
+        'handoff_code',
+        'receipt_reference',
+        'meeting_location',
+        'denomination_json',
         'notes',
         'reconciled_by',
         'reconciled_at',
@@ -31,6 +40,10 @@ class DriverReconciliation extends Model
         'total_cash_collected' => 'decimal:4',
         'total_cash_handed_over' => 'decimal:4',
         'net_balance' => 'decimal:4',
+        'expected_amount_piasters' => 'integer',
+        'actual_received_piasters' => 'integer',
+        'difference_piasters' => 'integer',
+        'denomination_json' => 'array',
         'reconciled_at' => 'datetime',
     ];
 
@@ -58,5 +71,10 @@ class DriverReconciliation extends Model
     public function reconciler(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reconciled_by');
+    }
+
+    public function allocations(): HasMany
+    {
+        return $this->hasMany(DriverHandoffAllocation::class);
     }
 }

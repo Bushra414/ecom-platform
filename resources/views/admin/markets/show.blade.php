@@ -4,18 +4,6 @@
 
 @section('content')
 <div class="space-y-6">
-    <!-- Notifications -->
-    @if(session('success'))
-        <div class="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs flex items-center justify-between">
-            <span>{{ session('success') }}</span>
-        </div>
-    @endif
-    @if(session('error'))
-        <div class="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs flex items-center justify-between">
-            <span>{{ session('error') }}</span>
-        </div>
-    @endif
-
     <!-- Breadcrumb -->
     <div class="flex items-center gap-2 text-xs text-[#8B9EB7]">
         <a href="{{ route((app()->getLocale() === 'ar' ? 'ar.' : '').'admin.dashboard') }}" class="hover:text-white transition">

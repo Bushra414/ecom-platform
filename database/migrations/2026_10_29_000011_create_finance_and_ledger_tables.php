@@ -73,7 +73,7 @@ return new class extends Migration
             $table->id();
             $table->string('scope_type', 32)->default('global'); // global|category|merchant|store
             $table->unsignedBigInteger('scope_id')->nullable();
-            $table->decimal('percentage_rate', 5, 2)->default(5.00); // e.g. 5.00%
+            $table->decimal('percentage_rate', 5, 2)->default(10.00); // e.g. 10.00%
             $table->decimal('fixed_fee', 18, 4)->default(0);
             $table->boolean('is_active')->default(true);
             $table->foreignId('updated_by')->nullable()->constrained('users')->nullOnDelete();

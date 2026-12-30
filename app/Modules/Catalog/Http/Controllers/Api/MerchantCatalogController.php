@@ -8,9 +8,11 @@ use App\Modules\Catalog\Models\Category;
 use App\Modules\Catalog\Models\CategoryAttribute;
 use App\Modules\Catalog\Models\Product;
 use App\Modules\Catalog\Models\ProductVariant;
+use App\Modules\Catalog\Services\BarcodeLookupService;
 use App\Modules\Catalog\Services\CategorySpecificationService;
 use App\Modules\Listings\Models\ProductMatchRequest;
 use App\Modules\Merchants\Models\Merchant;
+use App\Modules\Stores\Models\Store;
 use App\Services\ProductImageResolver;
 use App\Support\Traits\PaginationMeta;
 use Illuminate\Http\JsonResponse;
@@ -19,6 +21,50 @@ use Illuminate\Http\Request;
 class MerchantCatalogController extends Controller
 {
     use PaginationMeta;
+
+    /**
+     * Look up a product by GTIN barcode inside Shaabyati's internal catalog.
+     */
+    public function barcodeLookup(Request $request, BarcodeLookupService $barcodeLookup): JsonResponse
+    {
+        $validated = $request->validate([
+            'barcode' => ['required', 'string', 'max:64'],
+            'store_id' => ['nullable', 'integer', 'exists:stores,id'],
+            'report_conflict' => ['nullable', 'boolean'],
+            'attempted_product_name' => ['nullable', 'string', 'max:255'],
+            'source' => ['nullable', 'string', 'in:manual,camera,bulk_import'],
+        ]);
+
+        $store = null;
+        if (! empty($validated['store_id'])) {
+            $store = Store::find((int) $validated['store_id']);
+            if ($store) {
+                $this->authorize('view', $store);
+            }
+        }
+
+        $result = $barcodeLookup->lookup((string) $validated['barcode'], $store);
+
+        if (! empty($validated['report_conflict']) && $result['scenario'] === 'found' && $store?->merchant) {
+            $conflict = $barcodeLookup->recordConflict(
+                merchant: $store->merchant,
+                rawGtin: (string) $validated['barcode'],
+                existingVariant: null,
+                store: $store,
+                actor: $request->user(),
+                attemptedProductName: $validated['attempted_product_name'] ?? null,
+                source: $validated['source'] ?? 'manual',
+            );
+            $result['scenario'] = 'conflict';
+            $result['conflict_id'] = $conflict->public_id;
+            $result['message'] = 'Barcode conflict recorded for administrator review.';
+        }
+
+        return response()->json([
+            'data' => $result,
+            'message' => $result['message'],
+        ]);
+    }
 
     /**
      * Search canonical products with variant IDs for merchant claiming.

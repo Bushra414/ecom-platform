@@ -29,6 +29,8 @@ class AdminUserController extends Controller
 
     public function updateRoles(User $adminUser, Request $request): RedirectResponse
     {
+        abort_unless($request->user()?->hasRole('super_admin'), 403);
+
         $validated = $request->validate([
             'roles' => ['required', 'array', 'min:1'],
             'roles.*' => ['string', 'in:super_admin,admin,finance_operator,market_moderator,verification_reviewer'],
@@ -36,6 +38,13 @@ class AdminUserController extends Controller
         ]);
 
         $oldRoles = $adminUser->getRoleNames()->values()->all();
+        if (in_array('super_admin', $oldRoles, true) && ! in_array('super_admin', $validated['roles'], true)) {
+            $superAdminCount = User::role('super_admin')->count();
+            if ($superAdminCount <= 1) {
+                return back()->withErrors(['roles' => __('Cannot remove the last super_admin account.')]);
+            }
+        }
+
         $adminUser->syncRoles($validated['roles']);
 
         AdminAuditService::log(

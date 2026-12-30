@@ -28,16 +28,6 @@
         </a>
     </div>
 
-    @if(session('success'))
-        <div class="pl-4 pr-3 py-3 rounded-xl bg-emerald-950/40 border border-emerald-500/20 border-l-2 border-l-emerald-500 text-emerald-200 text-xs flex items-center justify-between gap-3">
-            <div class="flex items-center gap-2.5">
-                <span class="material-symbols-outlined text-base text-emerald-400">check_circle</span>
-                <span class="font-medium">{{ session('success') }}</span>
-            </div>
-            <button type="button" onclick="this.parentElement.remove()" class="text-emerald-400 hover:text-white transition-colors">✕</button>
-        </div>
-    @endif
-
     @if($wishlistItems->isEmpty())
         <div class="p-12 rounded-xl bg-[#132238] border border-[#1e3557] text-center space-y-4">
             <div class="w-10 h-10 mx-auto rounded-xl bg-[#0a1424] border border-[#1e3557] flex items-center justify-center text-rose-400">

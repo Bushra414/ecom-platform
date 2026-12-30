@@ -68,7 +68,9 @@ class OnboardingHubScreen extends ConsumerWidget {
                   stepNumber: '3',
                   title: strings.vehicleTitle,
                   completed: status.vehicleCompleted,
-                  enabled: status.personalCompleted,
+                  enabled: status.personalCompleted &&
+                      (!status.vehicleCompleted ||
+                          status.verificationStatus == 'rejected'),
                   onTap: () => context.push('/onboarding/vehicle'),
                 ),
               ],

@@ -44,7 +44,7 @@ class MerchantTeamController extends Controller
      */
     public function sendOtp(Merchant $merchant, Request $request): JsonResponse
     {
-        $this->authorize('update', $merchant);
+        $this->authorize('manageTeam', $merchant);
 
         $validated = $request->validate([
             'phone' => ['required', 'string', 'min:8', 'max:20'],
@@ -53,32 +53,23 @@ class MerchantTeamController extends Controller
         $normalized = OtpService::normalizePhone($validated['phone']);
         $user = $this->findUserByPhone($validated['phone'], $normalized);
 
-        if (! $user) {
-            throw ValidationException::withMessages([
-                'phone' => ['No registered account was found with this phone number.'],
-            ]);
+        if ($user && ! $user->hasAnyRole(['admin', 'super_admin'])) {
+            $existingActive = $merchant->members()
+                ->where('user_id', $user->id)
+                ->where('status', 'active')
+                ->exists();
+
+            if (! $existingActive) {
+                $this->otpService->requestChallenge($normalized, $request->ip(), 'staff_invite');
+            }
         }
-
-        $existingActive = $merchant->members()
-            ->where('user_id', $user->id)
-            ->where('status', 'active')
-            ->exists();
-
-        if ($existingActive) {
-            throw ValidationException::withMessages([
-                'phone' => ['This user is already an active member of this business.'],
-            ]);
-        }
-
-        $this->otpService->requestChallenge($normalized, $request->ip(), 'staff_invite');
 
         return response()->json([
             'data' => [
                 'otp_sent' => true,
                 'phone' => $normalized,
-                'user_name' => $user->name,
             ],
-            'message' => 'Verification OTP sent to the staff phone number.',
+            'message' => 'If an eligible account matches this phone number, a verification OTP has been sent.',
         ]);
     }
 
@@ -87,7 +78,7 @@ class MerchantTeamController extends Controller
      */
     public function store(Merchant $merchant, Request $request): JsonResponse
     {
-        $this->authorize('update', $merchant);
+        $this->authorize('manageTeam', $merchant);
 
         $validated = $request->validate([
             'phone' => ['required', 'string', 'min:8', 'max:20'],

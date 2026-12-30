@@ -24,30 +24,6 @@
         </div>
     </div>
 
-    @if(session('success'))
-        <div class="pl-4 pr-3 py-3 rounded-xl bg-emerald-950/40 border border-emerald-500/20 border-l-2 border-l-emerald-500 text-emerald-200 text-xs flex items-center justify-between gap-3">
-            <div class="flex items-center gap-2.5">
-                <span class="material-symbols-outlined text-base text-emerald-400">check_circle</span>
-                <span class="font-medium">{{ session('success') }}</span>
-            </div>
-            <button type="button" onclick="this.parentElement.remove()" class="text-emerald-400 hover:text-white transition-colors">✕</button>
-        </div>
-    @endif
-
-    @if($errors->any())
-        <div class="pl-4 pr-3 py-3 rounded-xl bg-red-950/40 border border-red-500/20 border-l-2 border-l-red-500 text-red-200 text-xs space-y-1">
-            <div class="flex items-center gap-2 font-semibold">
-                <span class="material-symbols-outlined text-base text-red-400">error</span>
-                <span>{{ __('Please check the form for errors:') }}</span>
-            </div>
-            <ul class="list-disc list-inside space-y-0.5 pt-1 text-[11px] text-red-300">
-                @foreach($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-        </div>
-    @endif
-
     <!-- Awaiting Your Review -->
     <div class="space-y-4">
         <div>
